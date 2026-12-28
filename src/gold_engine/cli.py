@@ -16,7 +16,7 @@ from .benchmark import (
     run_exit_experiment,
 )
 from .dashboard import write_dashboard
-from .data import generate_synthetic_gold_bars, load_market_data, save_csv
+from .data import load_market_data
 from .engine import EngineConfig, generate_latest_signal
 from .models import BacktestSummary, SignalResult
 from .notify import format_signal_message, send_notifications
@@ -82,16 +82,10 @@ def _append_history(history_path: Path, signal: SignalResult) -> list[dict[str, 
 
 def _render_markdown(signal: SignalResult, bt: BacktestSummary | None) -> str:
     tp = signal.trade_plan
-    demo_note = (
-        "\n> **Notice:** Generated from **synthetic demo data**. Configure `--source auto` "
-        "(default in GitHub Actions) for live Yahoo Finance `GC=F` / MT5 data.\n"
-        if signal.is_synthetic
-        else ""
-    )
     ml_str = f"{signal.ml_prob_up * 100:.1f}%" if signal.ml_prob_up is not None else "warming up"
     lines = [
         f"# Gold ({signal.symbol} {signal.timeframe}) — {signal.action}",
-        demo_note,
+        "",
         f"- **Bar time (UTC):** `{signal.bar_time}`",
         f"- **Source:** `{signal.source}` (`{signal.broker_symbol}`)",
         f"- **Price:** `${signal.price:.2f}`",
@@ -151,7 +145,7 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--symbol", default="XAUUSD", help="Gold symbol alias (default: XAUUSD)")
     p.add_argument("--timeframe", default="H1", choices=["M15", "M30", "H1", "H4", "D1"])
     p.add_argument("--bars", type=int, default=600, help="Number of historical bars to load")
-    p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "csv", "demo"])
+    p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "csv"])
     p.add_argument("--csv", default=None, help="Path to local gold OHLCV CSV (when --source csv)")
     p.add_argument("--dxy-csv", default=None, help="Optional DXY CSV path")
     p.add_argument("--us10y-csv", default=None, help="Optional US10Y CSV path")
@@ -211,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     cmp_p = sub.add_parser("compare", help="Benchmark multiple timeframes and strict filter presets")
     cmp_p.add_argument("--symbol", default="XAUUSD")
     cmp_p.add_argument("--timeframes", nargs="+", default=["H1", "H4", "D1"])
-    cmp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "demo"])
+    cmp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5"])
     cmp_p.add_argument("--horizon", type=int, default=6)
     cmp_p.add_argument("--spread-slippage", type=float, default=0.40)
     cmp_p.add_argument("--out", default="reports/benchmark.json")
@@ -221,26 +215,12 @@ def main(argv: list[str] | None = None) -> int:
     exp_p.add_argument("--symbol", default="XAUUSD")
     exp_p.add_argument("--timeframes", nargs="+", default=["H4", "D1"])
     exp_p.add_argument("--preset", default="trend_macro_ablation")
-    exp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "demo"])
+    exp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5"])
     exp_p.add_argument("--spread-slippage", type=float, default=0.40)
     exp_p.add_argument("--out", default="reports/exit_experiment.json")
     exp_p.add_argument("--write-report", default="reports/EXIT_EXPERIMENT.md")
 
-    samp_p = sub.add_parser("generate-sample", help="Write deterministic synthetic sample CSVs")
-    samp_p.add_argument("--out-dir", default="data")
-    samp_p.add_argument("--bars", type=int, default=720)
-    samp_p.add_argument("--timeframe", default="H1")
-
     args = parser.parse_args(argv)
-
-    if args.command == "generate-sample":
-        g, d, t = generate_synthetic_gold_bars(n_bars=args.bars, timeframe=args.timeframe)
-        out = Path(args.out_dir)
-        save_csv(g, out / "sample_xauusd_h1.csv")
-        save_csv(d, out / "sample_dxy_h1.csv")
-        save_csv(t, out / "sample_us10y_h1.csv")
-        print(f"Wrote {len(g)} synthetic bars to {out}")
-        return 0
 
     if args.command == "compare":
         report = run_benchmark(

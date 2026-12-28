@@ -260,7 +260,6 @@ def _build_live_chart_script(
         "defaultRiskPct": tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2),
         "engineClose": round(signal.price, 2),
         "brokerSymbol": signal.broker_symbol,
-        "isSynthetic": signal.is_synthetic,
     }
     safe_json = json.dumps(chart_payload).replace("</", "<\\/")
     return f"""
@@ -292,8 +291,8 @@ def _build_live_chart_script(
   const planUnitNote = document.getElementById("plan-unit-note");
 
   let currency = "USD";
-  let fxRate = 85.0; // editable fallback until live FX fetch succeeds
-  let fxSource = "fallback";
+  let fxRate = null; // fetched live from open.er-api.com / frankfurter.app (no hardcoded fake rate)
+  let fxSource = "loading";
   let lastSpot = null;
   let prevSpot = null;
   let liveBar = null;
@@ -316,29 +315,30 @@ def _build_live_chart_script(
   }}
 
   function mult() {{
-    return currency === "INR" ? fxRate : 1;
+    return (currency === "INR" && fxRate !== null) ? fxRate : 1;
   }}
 
   function fmtMoney(usdVal, decimals = 2) {{
     if (usdVal === null || usdVal === undefined || !Number.isFinite(usdVal)) return "—";
-    const v = usdVal * mult();
     if (currency === "INR") {{
-      return "₹" + v.toLocaleString("en-IN", {{ minimumFractionDigits: 0, maximumFractionDigits: decimals === 0 ? 0 : 0 }});
+      if (fxRate === null) return "FX unavailable";
+      const v = usdVal * fxRate;
+      return "₹" + v.toLocaleString("en-IN", {{ minimumFractionDigits: 0, maximumFractionDigits: 0 }});
     }}
-    return "$" + v.toLocaleString("en-US", {{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }});
+    return "$" + usdVal.toLocaleString("en-US", {{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }});
   }}
 
   function fmtSignedMoney(usdDelta) {{
+    if (currency === "INR" && fxRate === null) return "FX unavailable";
     const sign = usdDelta >= 0 ? "+" : "-";
     return sign + fmtMoney(Math.abs(usdDelta), 2);
   }}
 
   function fmtAxis(usdVal) {{
-    const v = usdVal * mult();
-    if (currency === "INR") {{
-      return "₹" + Math.round(v).toLocaleString("en-IN");
+    if (currency === "INR" && fxRate !== null) {{
+      return "₹" + Math.round(usdVal * fxRate).toLocaleString("en-IN");
     }}
-    return v.toFixed(1);
+    return usdVal.toFixed(1);
   }}
 
   function fmtIST(iso) {{
@@ -367,12 +367,19 @@ def _build_live_chart_script(
     }}
     if (balLabel) balLabel.textContent = currency === "INR" ? "Account Balance (₹)" : "Account Balance ($)";
     if (balInput) {{
-      const disp = currency === "INR" ? Math.round(balanceUsd * fxRate) : Number(balanceUsd.toFixed(2));
-      balInput.value = String(disp);
+      if (currency === "INR") {{
+        balInput.value = fxRate !== null ? String(Math.round(balanceUsd * fxRate)) : "";
+        balInput.placeholder = fxRate !== null ? "" : "Waiting for live FX rate";
+      }} else {{
+        balInput.value = String(Number(balanceUsd.toFixed(2)));
+        balInput.placeholder = "";
+      }}
     }}
     if (planUnitNote) {{
       planUnitNote.textContent = currency === "INR"
-        ? `Displayed in INR @ 1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}}). Gold spot conversion is per troy oz (31.10g); lot size stays XAUUSD standard (100 oz).`
+        ? (fxRate !== null
+            ? `Displayed in INR @ 1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}}). Gold spot conversion is per troy oz (31.10g); lot size stays XAUUSD standard (100 oz).`
+            : "Waiting for live USD→INR FX rate (or enter your rate manually above).")
         : "Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.";
     }}
   }}
@@ -391,7 +398,7 @@ def _build_live_chart_script(
       liveHero.textContent = fmtMoney(curPrice) + arrow;
     }}
     if (basisNote) {{
-      if (currency === "INR") {{
+      if (currency === "INR" && fxRate !== null) {{
         const per10gInr = (curPrice * fxRate) / GRAMS_PER_TROY_OZ * 10;
         const diffTxt = lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2
           ? ` · vs ${{DATA.brokerSymbol}}: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`
@@ -400,7 +407,7 @@ def _build_live_chart_script(
       }} else if (lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2) {{
         basisNote.textContent = `Spot XAU vs ${{DATA.brokerSymbol}} snapshot diff: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`;
       }} else {{
-        basisNote.textContent = `1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}})`;
+        basisNote.textContent = fxRate !== null ? `1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}})` : "Live USD→INR FX loading...";
       }}
     }}
 
@@ -587,6 +594,7 @@ def _build_live_chart_script(
     if (balInput) balInput.addEventListener("input", () => {{
       const v = Number(balInput.value);
       if (Number.isFinite(v) && v > 0) {{
+        if (currency === "INR" && fxRate === null) return;
         balanceUsd = currency === "INR" ? (v / fxRate) : v;
         try {{ localStorage.setItem("gold_engine_balance_usd", String(balanceUsd)); }} catch {{}}
         updateAllNumbers();
@@ -653,14 +661,10 @@ def _build_live_chart_script(
         }}
       }} catch {{}}
     }}
-    if (fxBadge) fxBadge.textContent = `1 USD = ₹${{fxRate.toFixed(2)}} (editable fallback)`;
+    if (fxBadge) fxBadge.textContent = "FX unavailable — enter rate";
   }}
 
   async function pollSpot() {{
-    if (DATA.isSynthetic) {{
-      if (liveStatus) liveStatus.textContent = "SYNTHETIC DEMO (live feed paused)";
-      return;
-    }}
     try {{
       const res = await fetch("https://api.gold-api.com/price/XAU", {{ cache: "no-store" }});
       if (!res.ok) throw new Error(`HTTP ${{res.status}}`);
@@ -716,11 +720,7 @@ def render_dashboard_html(
         "SELL": "#ef4444",
         "NEUTRAL": "#eab308",
     }[signal.action]
-    source_badge = (
-        '<span class="badge badge-warn">SYNTHETIC DEMO DATA</span>'
-        if signal.is_synthetic
-        else f'<span class="badge badge-live">ENGINE: {html.escape(signal.source.upper())}</span>'
-    )
+    source_badge = f'<span class="badge badge-live">ENGINE: {html.escape(signal.source.upper())}</span>'
 
     comp_rows = []
     for c in signal.components:
@@ -944,7 +944,7 @@ def render_dashboard_html(
     <section class="card">
       <div class="section-head">
         <h2 id="risk-plan-heading">Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
-        <span id="fx-rate-status" class="badge badge-info">1 USD = ₹85.00 (loading...)</span>
+        <span id="fx-rate-status" class="badge badge-info">FX loading...</span>
       </div>
       <div class="calc-bar">
         <div class="calc-field">
@@ -956,8 +956,8 @@ def render_dashboard_html(
           <input id="calc-risk-pct" type="number" min="0.1" max="10" step="0.1" value="{tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2):.2f}"/>
         </div>
         <div class="calc-field">
-          <label for="calc-fx-rate">USD → INR Rate (editable)</label>
-          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" value="85.00"/>
+          <label for="calc-fx-rate">USD → INR Rate (live / editable)</label>
+          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" placeholder="Live FX..."/>
         </div>
       </div>
       <div id="plan-unit-note" class="muted">Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.</div>

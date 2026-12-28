@@ -129,7 +129,6 @@ def run_benchmark(
         tf_meta[tf_u] = {
             "source": ds.source,
             "broker_symbol": ds.broker_symbol,
-            "is_synthetic": ds.is_synthetic,
             "bars_loaded": n,
             "dxy_bars": len(ds.dxy_bars),
             "us10y_bars": len(ds.us10y_bars),
@@ -198,9 +197,8 @@ def render_benchmark_markdown(report: dict[str, Any]) -> str:
         "|---|---|---:|---|---:|---:|---:|",
     ]
     for tf, m in report["timeframes"].items():
-        tag = " (synthetic)" if m["is_synthetic"] else ""
         lines.append(
-            f"| `{tf}` | `{m['source']}`{tag} | {m['bars_loaded']} | `{m['start']}` → `{m['end']}` | "
+            f"| `{tf}` | `{m['source']}` | {m['bars_loaded']} | `{m['start']}` → `{m['end']}` | "
             f"{m['dxy_bars']} | {m['us10y_bars']} | {m['warmup']} |"
         )
 
@@ -269,8 +267,8 @@ def run_exit_experiment(
 
         n = len(ds.bars)
         split_idx = int(n * 0.60)
-        train_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[:split_idx], ds.dxy_bars, ds.us10y_bars, ds.note, ds.is_synthetic)
-        hold_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[max(0, split_idx - 220):], ds.dxy_bars, ds.us10y_bars, ds.note, ds.is_synthetic)
+        train_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[:split_idx], ds.dxy_bars, ds.us10y_bars, ds.note)
+        hold_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[max(0, split_idx - 220):], ds.dxy_bars, ds.us10y_bars, ds.note)
         max_hold = 18 if tf_u == "H1" else (14 if tf_u == "H4" else 12)
         warmup_train = min(220, max(60, len(train_ds.bars) // 4))
         warmup_hold = min(220, max(60, len(hold_ds.bars) // 3))

@@ -11,18 +11,20 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from gold_engine.backtest import run_walk_forward_backtest
 from gold_engine.benchmark import render_benchmark_markdown, run_benchmark
 from gold_engine.cli import main as cli_main
 from gold_engine.dashboard import render_dashboard_html
-from gold_engine.data import load_market_data
+from gold_engine.data import save_csv
 from gold_engine.engine import EngineConfig, generate_latest_signal
+from fixtures import make_test_dataset
 
 
 class EngineAndBacktestTests(unittest.TestCase):
     def test_latest_signal_contract(self) -> None:
-        ds = load_market_data(symbol="GOLD", timeframe="H1", bars=320, source="demo")
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H1", n_bars=320)
         sig = generate_latest_signal(ds, EngineConfig(horizon_bars=6))
         payload = sig.to_dict()
         self.assertIn(payload["action"], ("BUY", "SELL", "NEUTRAL"))
@@ -35,7 +37,7 @@ class EngineAndBacktestTests(unittest.TestCase):
             self.assertGreaterEqual(payload["trade_plan"]["sl_distance"], 2.5)
 
     def test_walk_forward_backtest_and_dashboard(self) -> None:
-        ds = load_market_data(symbol="XAUUSD", timeframe="H1", bars=360, source="demo")
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H1", n_bars=360)
         summary, markers = run_walk_forward_backtest(
             ds, warmup_bars=120, spread_slippage_usd=0.40, retrain_every=15
         )
@@ -47,7 +49,8 @@ class EngineAndBacktestTests(unittest.TestCase):
         sig = generate_latest_signal(ds)
         html_doc = render_dashboard_html(ds.bars, sig, summary, markers)
         self.assertIn("Gold (XAUUSD) Probabilistic Signal Engine", html_doc)
-        self.assertIn("SYNTHETIC DEMO DATA", html_doc)
+        self.assertNotIn("SYNTHETIC DEMO", html_doc)
+        self.assertNotIn("85.00", html_doc)
         self.assertIn("Walk-Forward Out-of-Sample Backtest", html_doc)
         self.assertIn("embed-widget-advanced-chart.js", html_doc)
         self.assertIn("OANDA:XAUUSD", html_doc)
@@ -58,7 +61,10 @@ class EngineAndBacktestTests(unittest.TestCase):
         self.assertIn("open.er-api.com/v6/latest/USD", html_doc)
 
     def test_cli_writes_reports_and_docs(self) -> None:
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H1", n_bars=260)
         with tempfile.TemporaryDirectory() as tmp:
+            csv_p = Path(tmp) / "prices.csv"
+            save_csv(ds.bars, csv_p)
             rdir = Path(tmp) / "reports"
             ddir = Path(tmp) / "docs"
             with contextlib.redirect_stdout(io.StringIO()):
@@ -66,7 +72,9 @@ class EngineAndBacktestTests(unittest.TestCase):
                     [
                         "run",
                         "--source",
-                        "demo",
+                        "csv",
+                        "--csv",
+                        str(csv_p),
                         "--bars",
                         "260",
                         "--with-backtest",
@@ -89,7 +97,8 @@ class EngineAndBacktestTests(unittest.TestCase):
             self.assertEqual(parsed["symbol"], "XAUUSD")
 
     def test_strict_filters_and_benchmark(self) -> None:
-        ds = load_market_data(symbol="XAUUSD", timeframe="H1", bars=320, source="demo")
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H1", n_bars=320)
+        ds_h4 = make_test_dataset(symbol="XAUUSD", timeframe="H4", n_bars=240)
         base_sig = generate_latest_signal(ds, EngineConfig(horizon_bars=6))
         self.assertIn("ema_200", base_sig.key_levels)
 
@@ -114,8 +123,7 @@ class EngineAndBacktestTests(unittest.TestCase):
 
         report = run_benchmark(
             timeframes=["H1", "H4"],
-            source="demo",
-            bars_by_tf={"H1": 280, "H4": 240},
+            datasets_override={"H1": ds, "H4": ds_h4},
             retrain_every=30,
         )
         self.assertEqual(len(report["results"]), 14)  # 2 timeframes * 7 presets
@@ -126,15 +134,21 @@ class EngineAndBacktestTests(unittest.TestCase):
     def test_exit_modes_and_holdout_runner(self) -> None:
         from gold_engine.benchmark import render_exit_experiment_markdown, run_exit_experiment
 
-        ds = load_market_data(symbol="XAUUSD", timeframe="H4", bars=320, source="demo")
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H4", n_bars=320)
         for mode in ("fixed", "be_at_1r", "partial_1r", "atr_trail"):
             summary, _ = run_walk_forward_backtest(
                 ds, warmup_bars=100, spread_slippage_usd=0.40, retrain_every=30, exit_mode=mode
             )
             self.assertGreater(summary.bars_evaluated, 100)
-        exp = run_exit_experiment(timeframes=["H4"], source="demo", datasets_override={"H4": ds})
+        exp = run_exit_experiment(timeframes=["H4"], datasets_override={"H4": ds})
         self.assertEqual(len(exp["results"]), 6)
         self.assertIn("partial_1R_tp3", render_exit_experiment_markdown(exp))
+
+    def test_no_demo_mode_in_production_data(self) -> None:
+        from gold_engine.data import load_market_data
+
+        with self.assertRaises(ValueError):
+            load_market_data(source="demo")
 
 
 if __name__ == "__main__":

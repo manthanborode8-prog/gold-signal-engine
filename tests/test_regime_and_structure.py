@@ -9,11 +9,13 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gold_engine.data import generate_synthetic_gold_bars, load_market_data
+from gold_engine.data import normalize_symbol
 from gold_engine.engine import prepare_features
 from gold_engine.regime import classify_regime
 from gold_engine.structure import analyze_orb_breakout, confirmed_swings
+from fixtures import make_test_bars
 
 
 class RegimeAndStructureTests(unittest.TestCase):
@@ -59,7 +61,7 @@ class RegimeAndStructureTests(unittest.TestCase):
         self.assertNotIn(9, pivot_indices)
 
     def test_orb_breakout_up(self) -> None:
-        bars, _, _ = generate_synthetic_gold_bars(n_bars=40, timeframe="H1", seed=7)
+        bars, _, _ = make_test_bars(n_bars=40, timeframe="H1", seed=7)
         # Force Asian bars (00..06) inside 2900..2910 and bar 07 to break cleanly above
         from gold_engine.models import Bar
 
@@ -76,10 +78,10 @@ class RegimeAndStructureTests(unittest.TestCase):
         self.assertGreater(score, 0.5)
         self.assertEqual(meta["status"], "breakout_up")
 
-    def test_symbol_normalization_via_demo(self) -> None:
-        ds = load_market_data(symbol="XAUUSDm", timeframe="H1", bars=160, source="demo")
-        self.assertEqual(ds.symbol, "XAUUSD")
-        self.assertTrue(ds.is_synthetic)
+    def test_symbol_normalization(self) -> None:
+        self.assertEqual(normalize_symbol("XAUUSDm"), "XAUUSD")
+        self.assertEqual(normalize_symbol("GOLD"), "XAUUSD")
+        self.assertEqual(normalize_symbol("XAU/USD"), "XAUUSD")
 
 
 if __name__ == "__main__":

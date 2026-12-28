@@ -37,7 +37,6 @@ class MarketDataset:
     dxy_bars: list[Bar] = field(default_factory=list)
     us10y_bars: list[Bar] = field(default_factory=list)
     note: str = ""
-    is_synthetic: bool = False
 
 
 @dataclass(frozen=True)
@@ -106,7 +105,6 @@ class SignalResult:
     broker_symbol: str
     timeframe: str
     source: str
-    is_synthetic: bool
     price: float
     action: Action
     raw_score: float  # [-1.0, +1.0]
@@ -130,7 +128,6 @@ class SignalResult:
             "broker_symbol": self.broker_symbol,
             "timeframe": self.timeframe,
             "source": self.source,
-            "is_synthetic": self.is_synthetic,
             "price": round(self.price, 2),
             "action": self.action,
             "raw_score": round(self.raw_score, 4),

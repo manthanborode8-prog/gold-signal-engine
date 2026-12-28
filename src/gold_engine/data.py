@@ -328,102 +328,6 @@ def fetch_yahoo_ticker(ticker: str, timeframe: str, max_bars: int) -> tuple[str,
     raise RuntimeError(f"Failed to fetch {ticker} ({timeframe}): {detail}")
 
 
-def generate_synthetic_gold_bars(
-    n_bars: int = 720,
-    timeframe: str = "H1",
-    seed: int = 42,
-    start_price: float = 2900.0,
-) -> tuple[list[Bar], list[Bar], list[Bar]]:
-    """Generate deterministic multi-regime synthetic gold, DXY, and US10Y bars for tests/demo."""
-    import random
-
-    rng = random.Random(seed)
-    step_s = BAR_SECONDS.get(timeframe.upper(), 3600)
-    # Start on a Monday morning UTC
-    start_dt = datetime(2026, 9, 7, 0, 0, tzinfo=timezone.utc)
-    dt = start_dt
-
-    gold_bars: list[Bar] = []
-    dxy_bars: list[Bar] = []
-    us10y_bars: list[Bar] = []
-
-    price = start_price
-    dxy = 101.5
-    tnx = 4.15
-
-    # Regime schedule (trend up, range, volatile chop, pullback/trend down, quiet squeeze, breakout up)
-    regimes = [
-        (0.00045, 0.0022),  # steady uptrend
-        (0.00000, 0.0018),  # ranging
-        (-0.00042, 0.0026),  # downtrend
-        (0.00005, 0.0046),  # high volatility chop
-        (0.00002, 0.0009),  # quiet compression
-        (0.00055, 0.0025),  # breakout uptrend
-    ]
-    seg_len = max(60, n_bars // len(regimes))
-
-    for i in range(n_bars):
-        # Skip weekend hours for realism
-        while dt.weekday() >= 5:
-            dt += timedelta(seconds=step_s)
-
-        seg_idx = min(i // seg_len, len(regimes) - 1)
-        drift, vol = regimes[seg_idx]
-
-        # Session volatility multiplier (London/NY active vs Asian quiet)
-        hour = dt.hour
-        sess_mult = 1.35 if 12 <= hour <= 17 else (1.15 if 7 <= hour <= 20 else 0.72)
-
-        macro_shock = rng.gauss(0.0, 1.0)
-        dxy_ret = -0.35 * drift + 0.0009 * macro_shock + rng.gauss(0.0, 0.0006)
-        tnx_ret = -0.25 * drift + 0.0015 * macro_shock + rng.gauss(0.0, 0.0012)
-
-        # Gold reacts inversely to DXY shock plus its own trend/mean-reversion noise
-        gold_ret = drift - 0.55 * dxy_ret + rng.gauss(0.0, vol * sess_mult)
-
-        o = price
-        c = max(500.0, o * (1.0 + gold_ret))
-        wick_up = abs(rng.gauss(0.0, vol * sess_mult * 0.65)) * o
-        wick_dn = abs(rng.gauss(0.0, vol * sess_mult * 0.65)) * o
-        h = max(o, c) + wick_up
-        l = max(500.0, min(o, c) - wick_dn)
-        vol_qty = round((900 + abs(gold_ret) * 450000) * sess_mult * rng.uniform(0.7, 1.35))
-
-        ts = dt.isoformat()
-        gold_bars.append(Bar(ts, round(o, 2), round(h, 2), round(l, 2), round(c, 2), float(vol_qty)))
-
-        dxy_o = dxy
-        dxy_c = max(70.0, dxy_o * (1.0 + dxy_ret))
-        dxy_bars.append(
-            Bar(
-                ts,
-                round(dxy_o, 3),
-                round(max(dxy_o, dxy_c) * 1.0005, 3),
-                round(min(dxy_o, dxy_c) * 0.9995, 3),
-                round(dxy_c, 3),
-                1000.0,
-            )
-        )
-
-        tnx_o = tnx
-        tnx_c = max(0.5, tnx_o * (1.0 + tnx_ret))
-        us10y_bars.append(
-            Bar(
-                ts,
-                round(tnx_o, 3),
-                round(max(tnx_o, tnx_c) * 1.001, 3),
-                round(min(tnx_o, tnx_c) * 0.999, 3),
-                round(tnx_c, 3),
-                1000.0,
-            )
-        )
-
-        price, dxy, tnx = c, dxy_c, tnx_c
-        dt += timedelta(seconds=step_s)
-
-    return gold_bars, dxy_bars, us10y_bars
-
-
 def load_market_data(
     symbol: str = "XAUUSD",
     timeframe: str = "H1",
@@ -434,27 +338,13 @@ def load_market_data(
     us10y_csv_path: str | None = None,
     include_macro: bool = True,
 ) -> MarketDataset:
-    """Load gold and optional macro OHLCV data according to requested source."""
+    """Load real gold and optional macro OHLCV data according to requested source."""
     canon = normalize_symbol(symbol)
     tf = timeframe.upper()
     if tf not in YF_INTERVAL:
         raise ValueError(f"Unsupported timeframe '{timeframe}'. Choose from {sorted(YF_INTERVAL)}.")
 
     src = source.lower()
-    if src == "demo":
-        g, d, t = generate_synthetic_gold_bars(n_bars=bars, timeframe=tf)
-        return MarketDataset(
-            symbol=canon,
-            broker_symbol="SYNTHETIC_DEMO",
-            timeframe=tf,
-            source="synthetic_demo",
-            bars=g,
-            dxy_bars=d if include_macro else [],
-            us10y_bars=t if include_macro else [],
-            note="Deterministic synthetic multi-regime data for offline testing/demo only.",
-            is_synthetic=True,
-        )
-
     if src == "csv":
         if not csv_path:
             raise ValueError("--csv is required when --source csv")
@@ -469,8 +359,7 @@ def load_market_data(
             bars=gold_bars,
             dxy_bars=dxy_bars,
             us10y_bars=us10y_bars,
-            note=f"Loaded from local CSV ({Path(csv_path).name}).",
-            is_synthetic="sample" in Path(csv_path).name.lower(),
+            note=f"Loaded from user-provided CSV ({Path(csv_path).name}).",
         )
 
     if src in ("auto", "mt5"):
@@ -527,4 +416,4 @@ def load_market_data(
             note=note,
         )
 
-    raise ValueError(f"Unsupported source '{source}'. Choose from auto, yfinance, mt5, csv, demo.")
+    raise ValueError(f"Unsupported source '{source}'. Choose from auto, yfinance, mt5, csv.")

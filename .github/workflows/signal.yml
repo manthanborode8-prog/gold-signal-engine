@@ -40,14 +40,13 @@ on:
           - be_at_1r
           - fixed
       source:
-        description: "Data source (use 'demo' only for testing)"
+        description: "Live data source"
         required: false
         default: "auto"
         type: choice
         options:
           - auto
           - yfinance
-          - demo
       horizon:
         description: "ML prediction horizon in bars"
         required: false

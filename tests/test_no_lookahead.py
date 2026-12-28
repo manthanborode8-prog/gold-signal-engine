@@ -7,15 +7,16 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gold_engine.data import generate_synthetic_gold_bars
 from gold_engine.engine import EngineConfig, evaluate_bar, prepare_features
 from gold_engine.models import Bar, MarketDataset
+from fixtures import make_test_bars
 
 
 class NoLookaheadTests(unittest.TestCase):
     def test_future_perturbation_cannot_change_past_signal(self) -> None:
-        gold, dxy, tnx = generate_synthetic_gold_bars(n_bars=280, timeframe="H1", seed=99)
+        gold, dxy, tnx = make_test_bars(n_bars=280, timeframe="H1", seed=99)
         cut = 210
 
         # Wildly alter gold, DXY, and US10Y strictly AFTER `cut`
@@ -32,8 +33,8 @@ class NoLookaheadTests(unittest.TestCase):
             for b in tnx[cut + 1 :]
         ]
 
-        ds_orig = MarketDataset("XAUUSD", "TEST", "H1", "test", gold, dxy, tnx, is_synthetic=True)
-        ds_alt = MarketDataset("XAUUSD", "TEST", "H1", "test", gold_alt, dxy_alt, tnx_alt, is_synthetic=True)
+        ds_orig = MarketDataset("XAUUSD", "TEST", "H1", "test", gold, dxy, tnx)
+        ds_alt = MarketDataset("XAUUSD", "TEST", "H1", "test", gold_alt, dxy_alt, tnx_alt)
 
         cfg = EngineConfig(
             horizon_bars=6,

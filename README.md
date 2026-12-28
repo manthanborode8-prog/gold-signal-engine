@@ -18,7 +18,7 @@ A lightweight, **leak-free**, regime-adaptive **BUY / SELL / NEUTRAL** probabili
 
 Plus:
 - **Gold-calibrated risk gates:** SL minimum (`max(2.50, 1.0×ATR, 1.5×ATR×regime_mult)`), rollover thin-liquidity warning (21:00–23:00 UTC), Asian quiet-session note, volatility dampener, and DXY conflict warning.
-- **Walk-forward out-of-sample backtester:** fills at **next bar open**, deducts round-trip spread/slippage (default `$0.40/oz`), uses conservative SL-before-TP intrabar order, and reports win rate, profit factor, max drawdown, directional hit rate, ML Brier score, and comparison vs Buy & Hold.
+- **Walk-forward out-of-sample backtester:** fills at **next bar open**, deducts round-trip spread/slippage (default `$0.40/oz`), uses conservative SL-before-TP intrabar order, supports `partial_1r` / `atr_trail` / `be_at_1r` / `fixed` exits, and reports win rate, profit factor, max drawdown, directional hit rate, and comparison vs Buy & Hold.
 - **Standalone GitHub Pages dashboard (`docs/index.html`):** zero-CDN dark/gold HTML report with SVG candlesticks, historical BUY/SELL arrows, equity curve, component breakdown, and recent log.
 - **Optional Alerts:** Telegram or Discord webhooks configured through GitHub Repository Secrets.
 
@@ -29,8 +29,7 @@ gold-signal-engine/
 ├── .github/workflows/
 │   ├── signal.yml          # Scheduled GitHub Actions bot (every 4h Mon-Fri + manual run)
 │   └── test.yml            # Automated test suite
-├── data/                   # Deterministic synthetic sample CSVs for offline testing
-├── docs/index.html         # Generated GitHub Pages dashboard
+├── docs/index.html         # Generated GitHub Pages dashboard (live XAU spot + TradingView + USD/INR)
 ├── reports/                # latest_signal.json, LATEST_SIGNAL.md, backtest_summary.json, signal_history.csv
 ├── src/gold_engine/        # Core engine (pure Python + NumPy; yfinance optional for live fetch)
 └── tests/                  # Unit tests + explicit anti-lookahead verification
@@ -43,14 +42,7 @@ pip install -r requirements.txt
 pip install --no-deps -e .
 
 # Live data from Yahoo Finance (GC=F + DXY + US10Y; or local MT5 if running)
-python -m gold_engine.cli run --timeframe H1 --source auto --with-backtest --write-reports --build-docs
-
-# Offline test using bundled synthetic sample CSVs
-python -m gold_engine.cli run --source csv \
-  --csv data/sample_xauusd_h1.csv \
-  --dxy-csv data/sample_dxy_h1.csv \
-  --us10y-csv data/sample_us10y_h1.csv \
-  --with-backtest --write-reports --build-docs
+python -m gold_engine.cli run --timeframe H4 --bars 1400 --preset trend_macro_ablation --exit-mode partial_1r --source auto --with-backtest --write-reports --build-docs
 
 # Walk-forward backtest JSON only
 python -m gold_engine.cli backtest --timeframe H1 --source auto --spread-slippage 0.40

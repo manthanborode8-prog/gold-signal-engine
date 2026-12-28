@@ -13,9 +13,8 @@ from .models import SignalResult
 def format_signal_message(signal: SignalResult) -> str:
     """Format a compact plain-text signal alert."""
     tp = signal.trade_plan
-    tag = " [SYNTHETIC DEMO]" if signal.is_synthetic else ""
     lines = [
-        f"Gold ({signal.symbol} {signal.timeframe}){tag}: {signal.action} (Grade {signal.grade})",
+        f"Gold ({signal.symbol} {signal.timeframe}): {signal.action} (Grade {signal.grade})",
         f"Price: ${signal.price:.2f} | Score: {signal.raw_score:+.3f} | Conf: {signal.confidence * 100:.0f}%",
         f"Regime: {signal.regime.regime} | Session: {signal.session}",
     ]

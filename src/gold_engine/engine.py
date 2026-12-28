@@ -573,7 +573,6 @@ def evaluate_bar(
         broker_symbol=pf.dataset.broker_symbol,
         timeframe=pf.dataset.timeframe,
         source=pf.dataset.source,
-        is_synthetic=pf.dataset.is_synthetic,
         price=price,
         action=action,
         raw_score=raw_score,
