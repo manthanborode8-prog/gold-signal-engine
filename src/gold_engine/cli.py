@@ -106,6 +106,7 @@ def _render_markdown(signal: SignalResult, bt: BacktestSummary | None) -> str:
         lines.extend(
             [
                 f"- Entry: `${tp.entry:.2f}` | SL: `${tp.stop_loss:.2f}` (`${tp.sl_distance:.2f}` risk) | TP1: `${tp.take_profit_1:.2f}` ({tp.risk_reward_tp1:.1f}R) | TP2: `${tp.take_profit_2:.2f}` ({tp.risk_reward_tp2:.1f}R)",
+                f"- Management tip (`partial_1r`): book 50% at 1R (`${(tp.entry + tp.sl_distance if tp.direction == 'BUY' else tp.entry - tp.sl_distance):.2f}`), move SL to breakeven, let runner target TP2 (3R)",
                 f"- Suggested Lots (`{tp.risk_pct:.2f}%` of `${tp.account_balance:,.0f}`): `{tp.suggested_lots:.2f}`",
                 f"- Invalidation: {tp.invalidation}",
             ]
@@ -158,6 +159,12 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--account-balance", type=float, default=10_000.0)
     p.add_argument("--risk-pct", type=float, default=1.0)
     p.add_argument("--spread-slippage", type=float, default=0.40, help="Round-trip cost in USD/oz")
+    p.add_argument(
+        "--exit-mode",
+        default="fixed",
+        choices=["fixed", "be_at_1r", "partial_1r", "atr_trail"],
+        help="Exit-management rule for backtesting (partial_1r = 50% @ 1R + BE -> 3R)",
+    )
     p.add_argument(
         "--preset",
         default=None,
@@ -307,6 +314,7 @@ def main(argv: list[str] | None = None) -> int:
             warmup_bars=args.warmup,
             spread_slippage_usd=args.spread_slippage,
             retrain_every=args.retrain_every,
+            exit_mode=args.exit_mode,
         )
         payload = json.dumps(summary.to_dict(), indent=2)
         if args.out:
@@ -325,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
             ds,
             config=cfg,
             spread_slippage_usd=args.spread_slippage,
+            exit_mode=args.exit_mode,
         )
 
     history_rows: list[dict[str, str]] = []

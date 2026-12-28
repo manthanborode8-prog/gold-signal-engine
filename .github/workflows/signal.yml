@@ -29,6 +29,16 @@ on:
           - trending_only
           - no_volatile
           - baseline
+      exit_mode:
+        description: "Exit-management rule (60/40 holdout validated)"
+        required: false
+        default: "partial_1r"
+        type: choice
+        options:
+          - partial_1r
+          - atr_trail
+          - be_at_1r
+          - fixed
       source:
         description: "Data source (use 'demo' only for testing)"
         required: false
@@ -57,6 +67,7 @@ jobs:
     env:
       TIMEFRAME: ${{ github.event.inputs.timeframe || 'H4' }}
       PRESET: ${{ github.event.inputs.preset || 'trend_macro_ablation' }}
+      EXIT_MODE: ${{ github.event.inputs.exit_mode || 'partial_1r' }}
       SOURCE: ${{ github.event.inputs.source || 'auto' }}
       HORIZON: ${{ github.event.inputs.horizon || '6' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -85,6 +96,7 @@ jobs:
             --timeframe "$TIMEFRAME" \
             --bars 1400 \
             --preset "$PRESET" \
+            --exit-mode "$EXIT_MODE" \
             --source "$SOURCE" \
             --horizon "$HORIZON" \
             --with-backtest \
