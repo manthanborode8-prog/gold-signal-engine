@@ -91,7 +91,7 @@
     <header>
       <div>
         <h1>Gold (XAUUSD) Probabilistic Signal Engine</h1>
-        <div class="muted">Updated 2026-12-28 11:44:14 UTC · Bar 2026-12-28 08:00 UTC · H4</div>
+        <div class="muted">Updated 2026-12-28 11:57:37 UTC · Bar 2026-12-28 08:00 UTC · H4</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
         <div class="curr-toggle" role="group" aria-label="Currency selector">
@@ -108,19 +108,19 @@
       <div>
         <div class="muted">Latest Engine Guess (Not Financial Advice)</div>
         <div class="signal-word">SELL</div>
-        <div class="muted">Grade: <strong>A</strong> · Score: <strong>-0.540</strong> · Confidence: <strong>76%</strong> · ML P(up): <strong>52.0%</strong></div>
+        <div class="muted">Grade: <strong>A</strong> · Score: <strong>-0.549</strong> · Confidence: <strong>77%</strong> · ML P(up): <strong>56.1%</strong></div>
       </div>
       <div style="text-align:right">
-        <div id="hero-price-sub" class="muted">Live Spot XAU/USD (Engine GC=F: $3612.60)</div>
-        <div id="live-hero-price" style="font-size:1.9rem;font-weight:700;transition:color 0.25s">$3612.60</div>
-        <div id="live-basis-note" class="muted">ADX 24.7 · ER 0.11</div>
+        <div id="hero-price-sub" class="muted">Live Spot XAU/USD (Engine GC=F: $3610.30)</div>
+        <div id="live-hero-price" style="font-size:1.9rem;font-weight:700;transition:color 0.25s">$3610.30</div>
+        <div id="live-basis-note" class="muted">ADX 24.7 · ER 0.12</div>
       </div>
     </section>
 
     <section class="card">
       <div class="section-head">
         <h2 id="risk-plan-heading">Illustrative Risk Plan (0.80% risk on $10,000)</h2>
-        <span id="fx-rate-status" class="badge badge-info">1 USD = ₹85.00 (loading...)</span>
+        <span id="fx-rate-status" class="badge badge-info">FX loading...</span>
       </div>
       <div class="calc-bar">
         <div class="calc-field">
@@ -132,15 +132,15 @@
           <input id="calc-risk-pct" type="number" min="0.1" max="10" step="0.1" value="0.80"/>
         </div>
         <div class="calc-field">
-          <label for="calc-fx-rate">USD → INR Rate (editable)</label>
-          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" value="85.00"/>
+          <label for="calc-fx-rate">USD → INR Rate (live / editable)</label>
+          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" placeholder="Live FX..."/>
         </div>
       </div>
       <div id="plan-unit-note" class="muted">Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.</div>
-      <div class="grid-3"><div class="metric"><span class="muted">Entry</span><strong id="plan-entry">$3612.60</strong></div><div class="metric"><span class="muted">Stop Loss</span><strong id="plan-sl">$3648.37</strong></div><div class="metric"><span class="muted">Take Profit 1 (2R)</span><strong id="plan-tp1">$3541.06</strong></div><div class="metric"><span class="muted">Take Profit 2 (3R)</span><strong id="plan-tp2">$3505.29</strong></div><div class="metric"><span class="muted">Suggested Lots</span><strong id="plan-lots">0.02</strong></div><div class="metric"><span class="muted">ATR (14)</span><strong id="plan-atr">$26.50 (0.73%)</strong></div></div>
+      <div class="grid-3"><div class="metric"><span class="muted">Entry</span><strong id="plan-entry">$3610.30</strong></div><div class="metric"><span class="muted">Stop Loss</span><strong id="plan-sl">$3646.07</strong></div><div class="metric"><span class="muted">Take Profit 1 (2R)</span><strong id="plan-tp1">$3538.76</strong></div><div class="metric"><span class="muted">Take Profit 2 (3R)</span><strong id="plan-tp2">$3502.99</strong></div><div class="metric"><span class="muted">Suggested Lots</span><strong id="plan-lots">0.02</strong></div><div class="metric"><span class="muted">ATR (14)</span><strong id="plan-atr">$26.50 (0.73%)</strong></div></div>
       <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
       <p id="plan-1r-note" class="muted" style="margin:8px 0 0"><strong>Management:</strong> Book 50% at 1R, move SL to breakeven, let runner target TP2 (3R).</p>
-      <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> Close above 3648.37 invalidates bearish setup</p>
+      <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> Close above 3646.07 invalidates bearish setup</p>
     </section>
 
     <section class="card">
@@ -150,250 +150,250 @@
       </div>
       <svg id="signal-chart" viewBox="0 0 920 340" class="chart-svg" role="img" aria-label="Gold live signal chart">
 <line x1="14" y1="312.0" x2="812" y2="312.0" stroke="#232938" stroke-width="1"/>
-<text x="820" y="316.0" fill="#8b95ad" font-size="10">3513.8</text>
+<text x="820" y="316.0" fill="#8b95ad" font-size="10">3511.4</text>
 <line x1="14" y1="239.5" x2="812" y2="239.5" stroke="#232938" stroke-width="1"/>
-<text x="820" y="243.5" fill="#8b95ad" font-size="10">3612.5</text>
+<text x="820" y="243.5" fill="#8b95ad" font-size="10">3610.7</text>
 <line x1="14" y1="167.0" x2="812" y2="167.0" stroke="#232938" stroke-width="1"/>
-<text x="820" y="171.0" fill="#8b95ad" font-size="10">3711.1</text>
+<text x="820" y="171.0" fill="#8b95ad" font-size="10">3710.0</text>
 <line x1="14" y1="94.5" x2="812" y2="94.5" stroke="#232938" stroke-width="1"/>
-<text x="820" y="98.5" fill="#8b95ad" font-size="10">3809.8</text>
+<text x="820" y="98.5" fill="#8b95ad" font-size="10">3809.3</text>
 <line x1="14" y1="22.0" x2="812" y2="22.0" stroke="#232938" stroke-width="1"/>
-<text x="820" y="26.0" fill="#8b95ad" font-size="10">3908.4</text>
-<line x1="14.0" y1="172.1" x2="14.0" y2="227.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="11.8" y="185.5" width="4.5" height="40.8" fill="#ef4444" rx="0.6"/>
-<line x1="21.3" y1="217.4" x2="21.3" y2="233.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="19.1" y="218.2" width="4.5" height="8.2" fill="#22c55e" rx="0.6"/>
-<line x1="28.6" y1="215.8" x2="28.6" y2="235.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="26.4" y="218.0" width="4.5" height="16.5" fill="#ef4444" rx="0.6"/>
-<line x1="36.0" y1="228.2" x2="36.0" y2="252.5" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="33.7" y="234.3" width="4.5" height="5.6" fill="#ef4444" rx="0.6"/>
-<line x1="43.3" y1="215.9" x2="43.3" y2="240.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="41.0" y="221.2" width="4.5" height="18.7" fill="#22c55e" rx="0.6"/>
-<line x1="50.6" y1="202.7" x2="50.6" y2="221.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="48.4" y="205.0" width="4.5" height="15.6" fill="#22c55e" rx="0.6"/>
-<line x1="57.9" y1="170.8" x2="57.9" y2="207.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="55.7" y="193.2" width="4.5" height="12.0" fill="#22c55e" rx="0.6"/>
-<line x1="65.2" y1="181.3" x2="65.2" y2="201.1" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="63.0" y="183.3" width="4.5" height="9.7" fill="#22c55e" rx="0.6"/>
-<line x1="72.6" y1="178.4" x2="72.6" y2="199.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="70.3" y="183.3" width="4.5" height="15.9" fill="#ef4444" rx="0.6"/>
-<line x1="79.9" y1="171.9" x2="79.9" y2="202.4" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="77.6" y="179.7" width="4.5" height="19.3" fill="#22c55e" rx="0.6"/>
-<line x1="87.2" y1="163.3" x2="87.2" y2="197.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="85.0" y="179.7" width="4.5" height="3.5" fill="#ef4444" rx="0.6"/>
-<line x1="94.5" y1="120.8" x2="94.5" y2="195.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="92.3" y="128.4" width="4.5" height="54.8" fill="#22c55e" rx="0.6"/>
-<line x1="101.9" y1="99.0" x2="101.9" y2="137.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="99.6" y="120.3" width="4.5" height="8.5" fill="#22c55e" rx="0.6"/>
-<line x1="109.2" y1="106.7" x2="109.2" y2="129.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="106.9" y="115.4" width="4.5" height="4.9" fill="#22c55e" rx="0.6"/>
-<line x1="116.5" y1="112.0" x2="116.5" y2="137.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="114.2" y="115.0" width="4.5" height="21.4" fill="#ef4444" rx="0.6"/>
-<line x1="123.8" y1="117.3" x2="123.8" y2="167.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="121.6" y="136.4" width="4.5" height="28.6" fill="#ef4444" rx="0.6"/>
-<line x1="131.1" y1="164.2" x2="131.1" y2="208.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="128.9" y="165.2" width="4.5" height="43.5" fill="#ef4444" rx="0.6"/>
-<line x1="138.5" y1="188.6" x2="138.5" y2="209.1" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="136.2" y="190.5" width="4.5" height="18.4" fill="#22c55e" rx="0.6"/>
-<line x1="145.8" y1="126.4" x2="145.8" y2="208.9" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="143.5" y="133.4" width="4.5" height="57.1" fill="#22c55e" rx="0.6"/>
-<line x1="153.1" y1="91.4" x2="153.1" y2="133.4" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="150.9" y="95.1" width="4.5" height="38.1" fill="#22c55e" rx="0.6"/>
-<line x1="160.4" y1="85.7" x2="160.4" y2="114.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="158.2" y="94.0" width="4.5" height="19.9" fill="#ef4444" rx="0.6"/>
-<line x1="167.7" y1="69.9" x2="167.7" y2="87.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="165.5" y="76.0" width="4.5" height="10.4" fill="#22c55e" rx="0.6"/>
-<line x1="175.1" y1="66.5" x2="175.1" y2="117.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="172.8" y="76.0" width="4.5" height="32.2" fill="#ef4444" rx="0.6"/>
-<line x1="182.4" y1="102.5" x2="182.4" y2="117.9" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="180.1" y="106.8" width="4.5" height="1.8" fill="#22c55e" rx="0.6"/>
-<line x1="189.7" y1="84.7" x2="189.7" y2="112.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="187.5" y="106.7" width="4.5" height="5.7" fill="#ef4444" rx="0.6"/>
-<line x1="197.0" y1="91.5" x2="197.0" y2="120.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="194.8" y="111.5" width="4.5" height="3.7" fill="#ef4444" rx="0.6"/>
-<line x1="204.3" y1="105.7" x2="204.3" y2="122.6" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="202.1" y="106.8" width="4.5" height="8.4" fill="#22c55e" rx="0.6"/>
-<line x1="211.7" y1="86.3" x2="211.7" y2="106.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="209.4" y="99.5" width="4.5" height="7.0" fill="#22c55e" rx="0.6"/>
-<line x1="219.0" y1="87.7" x2="219.0" y2="111.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="216.7" y="91.2" width="4.5" height="7.8" fill="#22c55e" rx="0.6"/>
-<line x1="226.3" y1="90.1" x2="226.3" y2="108.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="224.1" y="91.2" width="4.5" height="5.7" fill="#ef4444" rx="0.6"/>
-<line x1="233.6" y1="92.6" x2="233.6" y2="104.2" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="231.4" y="95.9" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
-<line x1="241.0" y1="82.4" x2="241.0" y2="115.3" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="238.7" y="95.7" width="4.5" height="6.2" fill="#ef4444" rx="0.6"/>
-<line x1="248.3" y1="96.3" x2="248.3" y2="112.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="246.0" y="101.9" width="4.5" height="8.7" fill="#ef4444" rx="0.6"/>
-<line x1="255.6" y1="107.0" x2="255.6" y2="120.6" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="253.3" y="110.6" width="4.5" height="9.2" fill="#ef4444" rx="0.6"/>
-<line x1="262.9" y1="99.7" x2="262.9" y2="130.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="260.7" y="100.3" width="4.5" height="19.0" fill="#22c55e" rx="0.6"/>
-<line x1="270.2" y1="94.8" x2="270.2" y2="121.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="268.0" y="100.3" width="4.5" height="5.6" fill="#ef4444" rx="0.6"/>
-<line x1="277.6" y1="92.4" x2="277.6" y2="115.8" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="275.3" y="100.1" width="4.5" height="7.3" fill="#22c55e" rx="0.6"/>
-<line x1="284.9" y1="71.0" x2="284.9" y2="106.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="282.6" y="84.7" width="4.5" height="15.3" fill="#22c55e" rx="0.6"/>
-<line x1="292.2" y1="83.4" x2="292.2" y2="145.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="290.0" y="84.8" width="4.5" height="5.6" fill="#ef4444" rx="0.6"/>
-<line x1="299.5" y1="42.0" x2="299.5" y2="126.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="297.3" y="66.9" width="4.5" height="23.2" fill="#22c55e" rx="0.6"/>
-<line x1="306.8" y1="61.4" x2="306.8" y2="118.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="304.6" y="66.7" width="4.5" height="34.2" fill="#ef4444" rx="0.6"/>
-<line x1="314.2" y1="82.6" x2="314.2" y2="110.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="311.9" y="101.4" width="4.5" height="8.7" fill="#ef4444" rx="0.6"/>
-<line x1="321.5" y1="92.3" x2="321.5" y2="117.8" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="319.2" y="98.4" width="4.5" height="11.7" fill="#22c55e" rx="0.6"/>
-<line x1="328.8" y1="59.1" x2="328.8" y2="138.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="326.6" y="98.7" width="4.5" height="33.7" fill="#ef4444" rx="0.6"/>
-<line x1="336.1" y1="117.3" x2="336.1" y2="163.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="333.9" y="132.9" width="4.5" height="26.6" fill="#ef4444" rx="0.6"/>
-<line x1="343.4" y1="156.3" x2="343.4" y2="185.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="341.2" y="159.7" width="4.5" height="24.9" fill="#ef4444" rx="0.6"/>
-<line x1="350.8" y1="171.7" x2="350.8" y2="202.3" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="348.5" y="184.4" width="4.5" height="15.1" fill="#ef4444" rx="0.6"/>
-<line x1="358.1" y1="157.8" x2="358.1" y2="202.9" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="355.8" y="159.6" width="4.5" height="40.1" fill="#22c55e" rx="0.6"/>
-<line x1="365.4" y1="128.8" x2="365.4" y2="160.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="363.2" y="130.8" width="4.5" height="28.9" fill="#22c55e" rx="0.6"/>
-<line x1="372.7" y1="130.8" x2="372.7" y2="172.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="370.5" y="131.0" width="4.5" height="32.6" fill="#ef4444" rx="0.6"/>
-<line x1="380.1" y1="138.6" x2="380.1" y2="165.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="377.8" y="142.9" width="4.5" height="20.6" fill="#22c55e" rx="0.6"/>
-<line x1="387.4" y1="134.8" x2="387.4" y2="146.1" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="385.1" y="143.1" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
-<line x1="394.7" y1="127.8" x2="394.7" y2="138.4" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="392.4" y="131.1" width="4.5" height="5.9" fill="#22c55e" rx="0.6"/>
-<line x1="402.0" y1="123.4" x2="402.0" y2="158.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="399.8" y="131.1" width="4.5" height="25.6" fill="#ef4444" rx="0.6"/>
-<line x1="409.3" y1="147.6" x2="409.3" y2="160.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="407.1" y="156.9" width="4.5" height="1.8" fill="#ef4444" rx="0.6"/>
-<line x1="416.7" y1="156.1" x2="416.7" y2="177.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="414.4" y="158.9" width="4.5" height="7.1" fill="#ef4444" rx="0.6"/>
-<line x1="424.0" y1="146.0" x2="424.0" y2="185.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="421.7" y="166.7" width="4.5" height="14.1" fill="#ef4444" rx="0.6"/>
-<line x1="431.3" y1="175.0" x2="431.3" y2="193.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="429.1" y="180.8" width="4.5" height="5.6" fill="#ef4444" rx="0.6"/>
-<line x1="438.6" y1="182.5" x2="438.6" y2="194.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="436.4" y="185.9" width="4.5" height="1.5" fill="#ef4444" rx="0.6"/>
-<line x1="445.9" y1="159.2" x2="445.9" y2="192.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="443.7" y="163.3" width="4.5" height="22.8" fill="#22c55e" rx="0.6"/>
-<line x1="453.3" y1="150.6" x2="453.3" y2="166.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="451.0" y="153.7" width="4.5" height="10.2" fill="#22c55e" rx="0.6"/>
-<line x1="460.6" y1="151.1" x2="460.6" y2="164.6" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="458.3" y="153.9" width="4.5" height="7.6" fill="#ef4444" rx="0.6"/>
-<line x1="467.9" y1="149.8" x2="467.9" y2="180.3" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="465.7" y="160.8" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
-<line x1="475.2" y1="139.8" x2="475.2" y2="165.7" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="473.0" y="148.6" width="4.5" height="12.1" fill="#22c55e" rx="0.6"/>
-<line x1="482.6" y1="142.5" x2="482.6" y2="164.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="480.3" y="148.6" width="4.5" height="15.2" fill="#ef4444" rx="0.6"/>
-<line x1="489.9" y1="156.3" x2="489.9" y2="182.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="487.6" y="163.3" width="4.5" height="3.9" fill="#ef4444" rx="0.6"/>
-<line x1="497.2" y1="164.5" x2="497.2" y2="178.7" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="494.9" y="168.0" width="4.5" height="10.3" fill="#ef4444" rx="0.6"/>
-<line x1="504.5" y1="177.1" x2="504.5" y2="199.5" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="502.3" y="178.4" width="4.5" height="14.0" fill="#ef4444" rx="0.6"/>
-<line x1="511.8" y1="188.5" x2="511.8" y2="221.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="509.6" y="192.5" width="4.5" height="28.6" fill="#ef4444" rx="0.6"/>
-<line x1="519.2" y1="199.9" x2="519.2" y2="224.6" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="516.9" y="200.0" width="4.5" height="20.9" fill="#22c55e" rx="0.6"/>
-<line x1="526.5" y1="178.3" x2="526.5" y2="203.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="524.2" y="190.5" width="4.5" height="9.7" fill="#22c55e" rx="0.6"/>
-<line x1="533.8" y1="172.2" x2="533.8" y2="196.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="531.5" y="176.6" width="4.5" height="14.0" fill="#22c55e" rx="0.6"/>
-<line x1="541.1" y1="170.5" x2="541.1" y2="179.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="538.9" y="175.5" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
-<line x1="548.4" y1="170.5" x2="548.4" y2="183.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="546.2" y="175.7" width="4.5" height="1.7" fill="#ef4444" rx="0.6"/>
-<line x1="555.8" y1="161.8" x2="555.8" y2="190.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="553.5" y="176.9" width="4.5" height="5.2" fill="#ef4444" rx="0.6"/>
-<line x1="563.1" y1="146.4" x2="563.1" y2="183.9" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="560.8" y="150.4" width="4.5" height="31.6" fill="#22c55e" rx="0.6"/>
-<line x1="570.4" y1="149.0" x2="570.4" y2="170.0" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="568.2" y="150.6" width="4.5" height="17.3" fill="#ef4444" rx="0.6"/>
-<line x1="577.7" y1="151.8" x2="577.7" y2="179.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="575.5" y="167.2" width="4.5" height="11.0" fill="#ef4444" rx="0.6"/>
-<line x1="585.0" y1="176.3" x2="585.0" y2="186.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="582.8" y="178.1" width="4.5" height="6.1" fill="#ef4444" rx="0.6"/>
-<line x1="592.4" y1="179.7" x2="592.4" y2="203.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="590.1" y="184.4" width="4.5" height="15.7" fill="#ef4444" rx="0.6"/>
-<line x1="599.7" y1="191.7" x2="599.7" y2="216.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="597.4" y="199.8" width="4.5" height="8.0" fill="#ef4444" rx="0.6"/>
-<line x1="607.0" y1="189.2" x2="607.0" y2="209.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="604.8" y="195.8" width="4.5" height="11.9" fill="#22c55e" rx="0.6"/>
-<line x1="614.3" y1="191.4" x2="614.3" y2="201.4" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="612.1" y="191.4" width="4.5" height="4.5" fill="#22c55e" rx="0.6"/>
-<line x1="621.7" y1="179.8" x2="621.7" y2="188.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="619.4" y="181.2" width="4.5" height="6.6" fill="#22c55e" rx="0.6"/>
-<line x1="629.0" y1="169.3" x2="629.0" y2="203.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="626.7" y="181.4" width="4.5" height="12.1" fill="#ef4444" rx="0.6"/>
-<line x1="636.3" y1="184.0" x2="636.3" y2="201.5" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="634.0" y="193.4" width="4.5" height="5.0" fill="#ef4444" rx="0.6"/>
-<line x1="643.6" y1="197.7" x2="643.6" y2="206.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="641.4" y="198.3" width="4.5" height="6.1" fill="#ef4444" rx="0.6"/>
-<line x1="650.9" y1="200.5" x2="650.9" y2="227.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="648.7" y="204.1" width="4.5" height="10.1" fill="#ef4444" rx="0.6"/>
-<line x1="658.3" y1="212.1" x2="658.3" y2="226.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="656.0" y="214.1" width="4.5" height="9.0" fill="#ef4444" rx="0.6"/>
-<line x1="665.6" y1="214.6" x2="665.6" y2="227.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="663.3" y="217.9" width="4.5" height="5.1" fill="#22c55e" rx="0.6"/>
-<line x1="672.9" y1="215.8" x2="672.9" y2="233.8" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="670.7" y="218.5" width="4.5" height="9.0" fill="#ef4444" rx="0.6"/>
-<line x1="680.2" y1="227.1" x2="680.2" y2="244.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="678.0" y="227.6" width="4.5" height="12.0" fill="#ef4444" rx="0.6"/>
-<line x1="687.5" y1="233.4" x2="687.5" y2="250.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="685.3" y="239.8" width="4.5" height="4.2" fill="#ef4444" rx="0.6"/>
-<line x1="694.9" y1="220.5" x2="694.9" y2="260.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="692.6" y="233.8" width="4.5" height="10.4" fill="#22c55e" rx="0.6"/>
-<line x1="702.2" y1="232.3" x2="702.2" y2="247.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="699.9" y="233.9" width="4.5" height="6.6" fill="#ef4444" rx="0.6"/>
-<line x1="709.5" y1="232.1" x2="709.5" y2="245.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="707.3" y="233.6" width="4.5" height="6.9" fill="#22c55e" rx="0.6"/>
-<line x1="716.8" y1="229.0" x2="716.8" y2="242.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="714.6" y="234.0" width="4.5" height="8.1" fill="#ef4444" rx="0.6"/>
-<line x1="724.1" y1="229.9" x2="724.1" y2="251.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="721.9" y="230.7" width="4.5" height="11.3" fill="#22c55e" rx="0.6"/>
-<line x1="731.5" y1="227.7" x2="731.5" y2="236.7" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="729.2" y="230.5" width="4.5" height="5.3" fill="#ef4444" rx="0.6"/>
-<line x1="738.8" y1="232.2" x2="738.8" y2="262.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="736.5" y="235.6" width="4.5" height="18.8" fill="#ef4444" rx="0.6"/>
-<line x1="746.1" y1="228.4" x2="746.1" y2="256.6" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="743.9" y="229.2" width="4.5" height="25.1" fill="#22c55e" rx="0.6"/>
-<line x1="753.4" y1="216.1" x2="753.4" y2="230.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="751.2" y="224.9" width="4.5" height="4.3" fill="#22c55e" rx="0.6"/>
-<line x1="760.8" y1="210.5" x2="760.8" y2="233.0" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="758.5" y="211.6" width="4.5" height="13.1" fill="#22c55e" rx="0.6"/>
-<line x1="768.1" y1="206.0" x2="768.1" y2="213.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="765.8" y="206.4" width="4.5" height="4.9" fill="#22c55e" rx="0.6"/>
-<line x1="775.4" y1="202.1" x2="775.4" y2="215.4" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="773.1" y="205.7" width="4.5" height="6.8" fill="#ef4444" rx="0.6"/>
-<line x1="782.7" y1="210.1" x2="782.7" y2="219.1" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="780.5" y="212.5" width="4.5" height="3.2" fill="#ef4444" rx="0.6"/>
-<line x1="790.0" y1="204.7" x2="790.0" y2="222.2" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="787.8" y="204.8" width="4.5" height="17.3" fill="#ef4444" rx="0.6"/>
-<line x1="797.4" y1="206.6" x2="797.4" y2="249.9" stroke="#ef4444" stroke-width="1.1"/>
-<rect x="795.1" y="221.9" width="4.5" height="27.2" fill="#ef4444" rx="0.6"/>
-<line x1="804.7" y1="225.7" x2="804.7" y2="250.5" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="802.4" y="242.9" width="4.5" height="5.9" fill="#22c55e" rx="0.6"/>
-<line x1="812.0" y1="235.2" x2="812.0" y2="243.2" stroke="#22c55e" stroke-width="1.1"/>
-<rect x="809.8" y="239.4" width="4.5" height="3.7" fill="#22c55e" rx="0.6"/>
+<text x="820" y="26.0" fill="#8b95ad" font-size="10">3908.6</text>
+<line x1="14.0" y1="171.2" x2="14.0" y2="225.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="11.8" y="184.5" width="4.5" height="40.4" fill="#ef4444" rx="0.6"/>
+<line x1="21.3" y1="216.3" x2="21.3" y2="232.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="19.1" y="217.0" width="4.5" height="8.1" fill="#22c55e" rx="0.6"/>
+<line x1="28.6" y1="214.7" x2="28.6" y2="234.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="26.4" y="216.8" width="4.5" height="16.4" fill="#ef4444" rx="0.6"/>
+<line x1="36.0" y1="226.9" x2="36.0" y2="251.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="33.7" y="233.1" width="4.5" height="5.5" fill="#ef4444" rx="0.6"/>
+<line x1="43.3" y1="214.7" x2="43.3" y2="239.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="41.0" y="220.0" width="4.5" height="18.6" fill="#22c55e" rx="0.6"/>
+<line x1="50.6" y1="201.7" x2="50.6" y2="220.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="48.4" y="203.9" width="4.5" height="15.6" fill="#22c55e" rx="0.6"/>
+<line x1="57.9" y1="169.9" x2="57.9" y2="206.6" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="55.7" y="192.2" width="4.5" height="11.9" fill="#22c55e" rx="0.6"/>
+<line x1="65.2" y1="180.3" x2="65.2" y2="200.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="63.0" y="182.4" width="4.5" height="9.8" fill="#22c55e" rx="0.6"/>
+<line x1="72.6" y1="177.5" x2="72.6" y2="198.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="70.3" y="182.3" width="4.5" height="15.8" fill="#ef4444" rx="0.6"/>
+<line x1="79.9" y1="171.0" x2="79.9" y2="201.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="77.6" y="178.8" width="4.5" height="19.1" fill="#22c55e" rx="0.6"/>
+<line x1="87.2" y1="162.5" x2="87.2" y2="196.0" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="85.0" y="178.8" width="4.5" height="3.1" fill="#ef4444" rx="0.6"/>
+<line x1="94.5" y1="120.3" x2="94.5" y2="194.5" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="92.3" y="127.9" width="4.5" height="54.3" fill="#22c55e" rx="0.6"/>
+<line x1="101.9" y1="98.7" x2="101.9" y2="137.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="99.6" y="119.2" width="4.5" height="8.9" fill="#22c55e" rx="0.6"/>
+<line x1="109.2" y1="106.2" x2="109.2" y2="128.9" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="106.9" y="114.9" width="4.5" height="4.8" fill="#22c55e" rx="0.6"/>
+<line x1="116.5" y1="111.5" x2="116.5" y2="137.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="114.2" y="114.6" width="4.5" height="21.1" fill="#ef4444" rx="0.6"/>
+<line x1="123.8" y1="116.8" x2="123.8" y2="166.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="121.6" y="135.7" width="4.5" height="28.4" fill="#ef4444" rx="0.6"/>
+<line x1="131.1" y1="163.4" x2="131.1" y2="207.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="128.9" y="164.4" width="4.5" height="43.2" fill="#ef4444" rx="0.6"/>
+<line x1="138.5" y1="187.6" x2="138.5" y2="207.9" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="136.2" y="189.5" width="4.5" height="18.5" fill="#22c55e" rx="0.6"/>
+<line x1="145.8" y1="125.8" x2="145.8" y2="207.8" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="143.5" y="132.7" width="4.5" height="56.7" fill="#22c55e" rx="0.6"/>
+<line x1="153.1" y1="91.1" x2="153.1" y2="132.7" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="150.9" y="94.8" width="4.5" height="37.8" fill="#22c55e" rx="0.6"/>
+<line x1="160.4" y1="85.4" x2="160.4" y2="113.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="158.2" y="94.3" width="4.5" height="19.1" fill="#ef4444" rx="0.6"/>
+<line x1="167.7" y1="69.7" x2="167.7" y2="87.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="165.5" y="75.7" width="4.5" height="10.9" fill="#22c55e" rx="0.6"/>
+<line x1="175.1" y1="66.4" x2="175.1" y2="116.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="172.8" y="75.2" width="4.5" height="32.6" fill="#ef4444" rx="0.6"/>
+<line x1="182.4" y1="102.1" x2="182.4" y2="117.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="180.1" y="106.3" width="4.5" height="1.8" fill="#22c55e" rx="0.6"/>
+<line x1="189.7" y1="84.4" x2="189.7" y2="112.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="187.5" y="106.2" width="4.5" height="5.6" fill="#ef4444" rx="0.6"/>
+<line x1="197.0" y1="91.1" x2="197.0" y2="119.9" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="194.8" y="111.4" width="4.5" height="3.1" fill="#ef4444" rx="0.6"/>
+<line x1="204.3" y1="105.2" x2="204.3" y2="122.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="202.1" y="106.3" width="4.5" height="8.1" fill="#22c55e" rx="0.6"/>
+<line x1="211.7" y1="86.0" x2="211.7" y2="106.2" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="209.4" y="99.2" width="4.5" height="6.9" fill="#22c55e" rx="0.6"/>
+<line x1="219.0" y1="87.4" x2="219.0" y2="111.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="216.7" y="90.9" width="4.5" height="7.7" fill="#22c55e" rx="0.6"/>
+<line x1="226.3" y1="89.7" x2="226.3" y2="107.6" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="224.1" y="90.8" width="4.5" height="5.7" fill="#ef4444" rx="0.6"/>
+<line x1="233.6" y1="92.2" x2="233.6" y2="103.8" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="231.4" y="95.5" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
+<line x1="241.0" y1="82.1" x2="241.0" y2="114.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="238.7" y="95.3" width="4.5" height="6.2" fill="#ef4444" rx="0.6"/>
+<line x1="248.3" y1="96.0" x2="248.3" y2="112.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="246.0" y="101.5" width="4.5" height="8.6" fill="#ef4444" rx="0.6"/>
+<line x1="255.6" y1="106.6" x2="255.6" y2="120.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="253.3" y="110.1" width="4.5" height="9.1" fill="#ef4444" rx="0.6"/>
+<line x1="262.9" y1="99.3" x2="262.9" y2="130.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="260.7" y="99.9" width="4.5" height="18.8" fill="#22c55e" rx="0.6"/>
+<line x1="270.2" y1="94.5" x2="270.2" y2="120.7" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="268.0" y="99.9" width="4.5" height="5.5" fill="#ef4444" rx="0.6"/>
+<line x1="277.6" y1="92.1" x2="277.6" y2="115.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="275.3" y="99.7" width="4.5" height="6.4" fill="#22c55e" rx="0.6"/>
+<line x1="284.9" y1="70.8" x2="284.9" y2="106.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="282.6" y="84.4" width="4.5" height="15.3" fill="#22c55e" rx="0.6"/>
+<line x1="292.2" y1="83.1" x2="292.2" y2="145.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="290.0" y="84.5" width="4.5" height="5.5" fill="#ef4444" rx="0.6"/>
+<line x1="299.5" y1="42.0" x2="299.5" y2="125.9" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="297.3" y="66.7" width="4.5" height="23.3" fill="#22c55e" rx="0.6"/>
+<line x1="306.8" y1="61.3" x2="306.8" y2="118.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="304.6" y="66.5" width="4.5" height="33.9" fill="#ef4444" rx="0.6"/>
+<line x1="314.2" y1="82.3" x2="314.2" y2="110.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="311.9" y="101.0" width="4.5" height="8.7" fill="#ef4444" rx="0.6"/>
+<line x1="321.5" y1="92.0" x2="321.5" y2="117.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="319.2" y="98.1" width="4.5" height="11.9" fill="#22c55e" rx="0.6"/>
+<line x1="328.8" y1="58.9" x2="328.8" y2="137.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="326.6" y="98.3" width="4.5" height="33.5" fill="#ef4444" rx="0.6"/>
+<line x1="336.1" y1="116.8" x2="336.1" y2="162.6" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="333.9" y="132.4" width="4.5" height="26.4" fill="#ef4444" rx="0.6"/>
+<line x1="343.4" y1="155.5" x2="343.4" y2="184.9" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="341.2" y="159.1" width="4.5" height="24.6" fill="#ef4444" rx="0.6"/>
+<line x1="350.8" y1="170.8" x2="350.8" y2="201.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="348.5" y="183.4" width="4.5" height="15.0" fill="#ef4444" rx="0.6"/>
+<line x1="358.1" y1="157.1" x2="358.1" y2="201.8" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="355.8" y="158.8" width="4.5" height="39.9" fill="#22c55e" rx="0.6"/>
+<line x1="365.4" y1="128.2" x2="365.4" y2="159.5" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="363.2" y="130.2" width="4.5" height="28.6" fill="#22c55e" rx="0.6"/>
+<line x1="372.7" y1="130.2" x2="372.7" y2="171.1" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="370.5" y="130.4" width="4.5" height="32.4" fill="#ef4444" rx="0.6"/>
+<line x1="380.1" y1="137.9" x2="380.1" y2="164.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="377.8" y="142.4" width="4.5" height="20.2" fill="#22c55e" rx="0.6"/>
+<line x1="387.4" y1="134.1" x2="387.4" y2="145.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="385.1" y="142.4" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
+<line x1="394.7" y1="127.2" x2="394.7" y2="137.8" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="392.4" y="130.5" width="4.5" height="5.8" fill="#22c55e" rx="0.6"/>
+<line x1="402.0" y1="122.8" x2="402.0" y2="157.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="399.8" y="130.5" width="4.5" height="25.4" fill="#ef4444" rx="0.6"/>
+<line x1="409.3" y1="146.9" x2="409.3" y2="159.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="407.1" y="156.1" width="4.5" height="1.8" fill="#ef4444" rx="0.6"/>
+<line x1="416.7" y1="155.4" x2="416.7" y2="176.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="414.4" y="158.1" width="4.5" height="7.1" fill="#ef4444" rx="0.6"/>
+<line x1="424.0" y1="145.3" x2="424.0" y2="184.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="421.7" y="165.8" width="4.5" height="13.7" fill="#ef4444" rx="0.6"/>
+<line x1="431.3" y1="174.1" x2="431.3" y2="192.0" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="429.1" y="179.8" width="4.5" height="5.7" fill="#ef4444" rx="0.6"/>
+<line x1="438.6" y1="181.6" x2="438.6" y2="193.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="436.4" y="184.9" width="4.5" height="1.5" fill="#ef4444" rx="0.6"/>
+<line x1="445.9" y1="158.4" x2="445.9" y2="191.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="443.7" y="162.5" width="4.5" height="22.6" fill="#22c55e" rx="0.6"/>
+<line x1="453.3" y1="149.9" x2="453.3" y2="165.5" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="451.0" y="153.1" width="4.5" height="10.0" fill="#22c55e" rx="0.6"/>
+<line x1="460.6" y1="150.4" x2="460.6" y2="163.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="458.3" y="153.0" width="4.5" height="7.7" fill="#ef4444" rx="0.6"/>
+<line x1="467.9" y1="149.1" x2="467.9" y2="179.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="465.7" y="160.0" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
+<line x1="475.2" y1="139.1" x2="475.2" y2="164.9" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="473.0" y="147.9" width="4.5" height="12.1" fill="#22c55e" rx="0.6"/>
+<line x1="482.6" y1="141.8" x2="482.6" y2="163.6" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="480.3" y="147.9" width="4.5" height="15.1" fill="#ef4444" rx="0.6"/>
+<line x1="489.9" y1="155.5" x2="489.9" y2="181.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="487.6" y="162.8" width="4.5" height="3.6" fill="#ef4444" rx="0.6"/>
+<line x1="497.2" y1="163.7" x2="497.2" y2="177.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="494.9" y="167.1" width="4.5" height="10.2" fill="#ef4444" rx="0.6"/>
+<line x1="504.5" y1="176.2" x2="504.5" y2="198.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="502.3" y="177.5" width="4.5" height="13.9" fill="#ef4444" rx="0.6"/>
+<line x1="511.8" y1="187.5" x2="511.8" y2="220.6" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="509.6" y="191.2" width="4.5" height="28.6" fill="#ef4444" rx="0.6"/>
+<line x1="519.2" y1="198.8" x2="519.2" y2="223.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="516.9" y="199.0" width="4.5" height="21.0" fill="#22c55e" rx="0.6"/>
+<line x1="526.5" y1="177.4" x2="526.5" y2="202.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="524.2" y="189.5" width="4.5" height="9.9" fill="#22c55e" rx="0.6"/>
+<line x1="533.8" y1="171.4" x2="533.8" y2="195.5" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="531.5" y="175.7" width="4.5" height="13.9" fill="#22c55e" rx="0.6"/>
+<line x1="541.1" y1="169.6" x2="541.1" y2="178.6" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="538.9" y="174.7" width="4.5" height="1.5" fill="#22c55e" rx="0.6"/>
+<line x1="548.4" y1="169.7" x2="548.4" y2="182.0" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="546.2" y="174.6" width="4.5" height="1.9" fill="#ef4444" rx="0.6"/>
+<line x1="555.8" y1="161.0" x2="555.8" y2="189.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="553.5" y="176.2" width="4.5" height="5.0" fill="#ef4444" rx="0.6"/>
+<line x1="563.1" y1="145.7" x2="563.1" y2="182.9" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="560.8" y="149.7" width="4.5" height="31.4" fill="#22c55e" rx="0.6"/>
+<line x1="570.4" y1="148.3" x2="570.4" y2="169.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="568.2" y="149.8" width="4.5" height="17.2" fill="#ef4444" rx="0.6"/>
+<line x1="577.7" y1="151.1" x2="577.7" y2="178.9" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="575.5" y="166.8" width="4.5" height="10.6" fill="#ef4444" rx="0.6"/>
+<line x1="585.0" y1="175.4" x2="585.0" y2="185.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="582.8" y="177.1" width="4.5" height="6.1" fill="#ef4444" rx="0.6"/>
+<line x1="592.4" y1="178.8" x2="592.4" y2="202.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="590.1" y="182.8" width="4.5" height="16.3" fill="#ef4444" rx="0.6"/>
+<line x1="599.7" y1="190.7" x2="599.7" y2="215.0" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="597.4" y="198.7" width="4.5" height="8.0" fill="#ef4444" rx="0.6"/>
+<line x1="607.0" y1="188.2" x2="607.0" y2="208.4" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="604.8" y="194.8" width="4.5" height="11.8" fill="#22c55e" rx="0.6"/>
+<line x1="614.3" y1="190.4" x2="614.3" y2="200.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="612.1" y="190.4" width="4.5" height="4.5" fill="#22c55e" rx="0.6"/>
+<line x1="621.7" y1="178.9" x2="621.7" y2="187.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="619.4" y="180.3" width="4.5" height="6.6" fill="#22c55e" rx="0.6"/>
+<line x1="629.0" y1="168.4" x2="629.0" y2="202.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="626.7" y="180.3" width="4.5" height="12.2" fill="#ef4444" rx="0.6"/>
+<line x1="636.3" y1="183.0" x2="636.3" y2="200.4" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="634.0" y="192.4" width="4.5" height="5.0" fill="#ef4444" rx="0.6"/>
+<line x1="643.6" y1="196.6" x2="643.6" y2="205.3" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="641.4" y="197.4" width="4.5" height="5.9" fill="#ef4444" rx="0.6"/>
+<line x1="650.9" y1="199.5" x2="650.9" y2="225.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="648.7" y="203.1" width="4.5" height="10.1" fill="#ef4444" rx="0.6"/>
+<line x1="658.3" y1="210.9" x2="658.3" y2="224.9" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="656.0" y="212.8" width="4.5" height="9.1" fill="#ef4444" rx="0.6"/>
+<line x1="665.6" y1="213.4" x2="665.6" y2="226.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="663.3" y="216.7" width="4.5" height="5.1" fill="#22c55e" rx="0.6"/>
+<line x1="672.9" y1="214.7" x2="672.9" y2="232.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="670.7" y="217.3" width="4.5" height="8.9" fill="#ef4444" rx="0.6"/>
+<line x1="680.2" y1="225.9" x2="680.2" y2="243.6" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="678.0" y="226.6" width="4.5" height="11.7" fill="#ef4444" rx="0.6"/>
+<line x1="687.5" y1="232.1" x2="687.5" y2="248.7" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="685.3" y="238.2" width="4.5" height="4.5" fill="#ef4444" rx="0.6"/>
+<line x1="694.9" y1="219.3" x2="694.9" y2="259.0" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="692.6" y="232.5" width="4.5" height="10.3" fill="#22c55e" rx="0.6"/>
+<line x1="702.2" y1="231.0" x2="702.2" y2="245.8" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="699.9" y="232.6" width="4.5" height="6.6" fill="#ef4444" rx="0.6"/>
+<line x1="709.5" y1="230.8" x2="709.5" y2="243.6" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="707.3" y="232.3" width="4.5" height="6.9" fill="#22c55e" rx="0.6"/>
+<line x1="716.8" y1="227.7" x2="716.8" y2="241.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="714.6" y="232.6" width="4.5" height="8.1" fill="#ef4444" rx="0.6"/>
+<line x1="724.1" y1="228.7" x2="724.1" y2="249.6" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="721.9" y="229.4" width="4.5" height="11.2" fill="#22c55e" rx="0.6"/>
+<line x1="731.5" y1="226.4" x2="731.5" y2="235.4" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="729.2" y="229.3" width="4.5" height="5.3" fill="#ef4444" rx="0.6"/>
+<line x1="738.8" y1="230.9" x2="738.8" y2="260.7" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="736.5" y="234.3" width="4.5" height="18.7" fill="#ef4444" rx="0.6"/>
+<line x1="746.1" y1="227.1" x2="746.1" y2="255.2" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="743.9" y="227.9" width="4.5" height="25.0" fill="#22c55e" rx="0.6"/>
+<line x1="753.4" y1="214.9" x2="753.4" y2="229.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="751.2" y="223.6" width="4.5" height="4.5" fill="#22c55e" rx="0.6"/>
+<line x1="760.8" y1="209.3" x2="760.8" y2="231.7" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="758.5" y="210.5" width="4.5" height="13.0" fill="#22c55e" rx="0.6"/>
+<line x1="768.1" y1="204.9" x2="768.1" y2="212.3" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="765.8" y="205.3" width="4.5" height="4.9" fill="#22c55e" rx="0.6"/>
+<line x1="775.4" y1="201.0" x2="775.4" y2="214.2" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="773.1" y="204.9" width="4.5" height="6.3" fill="#ef4444" rx="0.6"/>
+<line x1="782.7" y1="209.0" x2="782.7" y2="217.9" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="780.5" y="211.2" width="4.5" height="3.4" fill="#ef4444" rx="0.6"/>
+<line x1="790.0" y1="203.6" x2="790.0" y2="221.0" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="787.8" y="203.7" width="4.5" height="17.2" fill="#ef4444" rx="0.6"/>
+<line x1="797.4" y1="205.5" x2="797.4" y2="248.5" stroke="#ef4444" stroke-width="1.1"/>
+<rect x="795.1" y="221.2" width="4.5" height="26.5" fill="#ef4444" rx="0.6"/>
+<line x1="804.7" y1="224.4" x2="804.7" y2="249.1" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="802.4" y="241.6" width="4.5" height="5.8" fill="#22c55e" rx="0.6"/>
+<line x1="812.0" y1="233.9" x2="812.0" y2="241.8" stroke="#22c55e" stroke-width="1.1"/>
+<rect x="809.8" y="239.8" width="4.5" height="2.0" fill="#22c55e" rx="0.6"/>
 <line x1="14" y1="292.0" x2="812" y2="292.0" stroke="#22c55e" stroke-width="1.2" stroke-dasharray="5,4" opacity="0.88"/>
 <rect x="814.0" y="283.0" width="102" height="18" rx="4" fill="#0b1220" stroke="#22c55e" stroke-width="0.9"/>
-<text x="819.0" y="296.0" fill="#22c55e" font-size="10" font-weight="700">TP1 3541.1</text>
-<line x1="14" y1="239.4" x2="812" y2="239.4" stroke="#eab308" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.88"/>
-<rect x="814.0" y="230.4" width="102" height="18" rx="4" fill="#0b1220" stroke="#eab308" stroke-width="0.9"/>
-<text x="819.0" y="243.4" fill="#eab308" font-size="10" font-weight="700">ENT 3612.6</text>
-<line x1="14" y1="213.1" x2="812" y2="213.1" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="5,4" opacity="0.88"/>
-<rect x="814.0" y="204.1" width="102" height="18" rx="4" fill="#0b1220" stroke="#ef4444" stroke-width="0.9"/>
-<text x="819.0" y="217.1" fill="#ef4444" font-size="10" font-weight="700">SL 3648.4</text>
-<polygon points="36.0,223.2 31.0,214.2 41.0,214.2" fill="#ef4444"/>
-<polygon points="380.1,133.6 375.1,124.6 385.1,124.6" fill="#ef4444"/>
-<polygon points="497.2,159.5 492.2,150.5 502.2,150.5" fill="#ef4444"/>
-<polygon points="533.8,167.2 528.8,158.2 538.8,158.2" fill="#ef4444"/>
-<polygon points="636.3,179.0 631.3,170.0 641.3,170.0" fill="#ef4444"/>
-<polygon points="775.4,197.1 770.4,188.1 780.4,188.1" fill="#ef4444"/>
+<text x="819.0" y="296.0" fill="#22c55e" font-size="10" font-weight="700">TP1 3538.8</text>
+<line x1="14" y1="239.8" x2="812" y2="239.8" stroke="#eab308" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.88"/>
+<rect x="814.0" y="230.8" width="102" height="18" rx="4" fill="#0b1220" stroke="#eab308" stroke-width="0.9"/>
+<text x="819.0" y="243.8" fill="#eab308" font-size="10" font-weight="700">ENT 3610.3</text>
+<line x1="14" y1="213.7" x2="812" y2="213.7" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="5,4" opacity="0.88"/>
+<rect x="814.0" y="204.7" width="102" height="18" rx="4" fill="#0b1220" stroke="#ef4444" stroke-width="0.9"/>
+<text x="819.0" y="217.7" fill="#ef4444" font-size="10" font-weight="700">SL 3646.1</text>
+<polygon points="36.0,221.9 31.0,212.9 41.0,212.9" fill="#ef4444"/>
+<polygon points="380.1,132.9 375.1,123.9 385.1,123.9" fill="#ef4444"/>
+<polygon points="497.2,158.7 492.2,149.7 502.2,149.7" fill="#ef4444"/>
+<polygon points="533.8,166.4 528.8,157.4 538.8,157.4" fill="#ef4444"/>
+<polygon points="636.3,178.0 631.3,169.0 641.3,169.0" fill="#ef4444"/>
+<polygon points="775.4,196.0 770.4,187.0 780.4,187.0" fill="#ef4444"/>
 <text x="14.0" y="332" fill="#8b95ad" font-size="10" text-anchor="start">12-01 12:00</text>
 <text x="416.7" y="332" fill="#8b95ad" font-size="10" text-anchor="middle">12-14 08:00</text>
 <text x="812.0" y="332" fill="#8b95ad" font-size="10" text-anchor="end">12-28 08:00</text>
@@ -443,19 +443,19 @@
             <div class="comp-row">
               <div class="comp-meta">
                 <strong>Trend</strong>
-                <span class="muted">w=40% · -0.81</span>
+                <span class="muted">w=40% · -0.82</span>
               </div>
-              <div class="comp-track"><div class="comp-fill" style="width:40.0%;margin-left:10.0%;background:#ef4444;"></div></div>
-              <div class="comp-desc muted">EMA12/26/50 bearish stack (close 3612.60 vs EMA50 3656.76)</div>
+              <div class="comp-track"><div class="comp-fill" style="width:40.5%;margin-left:9.5%;background:#ef4444;"></div></div>
+              <div class="comp-desc muted">EMA12/26/50 bearish stack (close 3610.30 vs EMA50 3656.68)</div>
             </div>
             
             <div class="comp-row">
               <div class="comp-meta">
                 <strong>Momentum</strong>
-                <span class="muted">w=20% · -0.29</span>
+                <span class="muted">w=20% · -0.32</span>
               </div>
-              <div class="comp-track"><div class="comp-fill" style="width:14.0%;margin-left:36.0%;background:#ef4444;"></div></div>
-              <div class="comp-desc muted">RSI 43.0, MACD hist +0.66, +DI/-DI 13.5/24.5</div>
+              <div class="comp-track"><div class="comp-fill" style="width:15.5%;margin-left:34.5%;background:#ef4444;"></div></div>
+              <div class="comp-desc muted">RSI 42.3, MACD hist +0.50, +DI/-DI 13.5/24.5</div>
             </div>
             
             <div class="comp-row">
@@ -482,7 +482,7 @@
                 <span class="muted">w=0% · +0.00</span>
               </div>
               <div class="comp-track"><div class="comp-fill" style="width:0.0%;margin-left:50%;background:#64748b;"></div></div>
-              <div class="comp-desc muted">Mid-range (BB %B=0.35, RSI=43.0)</div>
+              <div class="comp-desc muted">Mid-range (BB %B=0.32, RSI=42.3)</div>
             </div>
             
             <div class="comp-row">
@@ -490,23 +490,23 @@
                 <strong>Macro Dxy Yield</strong>
                 <span class="muted">w=15% · -0.48</span>
               </div>
-              <div class="comp-track"><div class="comp-fill" style="width:23.5%;margin-left:26.5%;background:#ef4444;"></div></div>
-              <div class="comp-desc muted">DXY +0.14% rising (bearish gold); US10Y +0.36% rising</div>
+              <div class="comp-track"><div class="comp-fill" style="width:24.0%;margin-left:26.0%;background:#ef4444;"></div></div>
+              <div class="comp-desc muted">DXY +0.13% rising (bearish gold); US10Y +0.44% rising</div>
             </div>
             
             <div class="comp-row">
               <div class="comp-meta">
                 <strong>Ml Probability</strong>
-                <span class="muted">w=0% · +0.04</span>
+                <span class="muted">w=0% · +0.12</span>
               </div>
-              <div class="comp-track"><div class="comp-fill" style="width:2.0%;margin-left:50%;background:#22c55e;"></div></div>
-              <div class="comp-desc muted">Causal logistic P(up in 6 bars) = 52.0%</div>
+              <div class="comp-track"><div class="comp-fill" style="width:6.0%;margin-left:50%;background:#22c55e;"></div></div>
+              <div class="comp-desc muted">Causal logistic P(up in 6 bars) = 56.1%</div>
             </div>
             
       </section>
       <section class="card">
         <h2>Key Drivers</h2>
-        <ul><li>EMA12/26/50 bearish stack (close 3612.60 vs EMA50 3656.76)</li><li>Bearish LH/LL structure (3663.40 -&gt; 3581.60)</li><li>DXY +0.14% rising (bearish gold); US10Y +0.36% rising</li><li>RSI 43.0, MACD hist +0.66, +DI/-DI 13.5/24.5</li></ul>
+        <ul><li>EMA12/26/50 bearish stack (close 3610.30 vs EMA50 3656.68)</li><li>Bearish LH/LL structure (3663.40 -&gt; 3581.60)</li><li>DXY +0.13% rising (bearish gold); US10Y +0.44% rising</li><li>RSI 42.3, MACD hist +0.50, +DI/-DI 13.5/24.5</li></ul>
         <h2 style="margin-top:16px">Risk Gates &amp; Warnings</h2>
         <ul><li>Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread</li><li>Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)</li></ul>
       </section>
@@ -519,26 +519,26 @@
             <span class="muted">1279 bars · spread/slippage $0.40</span>
           </div>
           <div class="grid-4">
-            <div class="metric"><span class="muted">Strategy Return</span><strong>+8.74%</strong></div>
-            <div class="metric"><span class="muted">Buy &amp; Hold</span><strong>-32.36%</strong></div>
-            <div class="metric"><span class="muted">Win Rate (82 trades)</span><strong>53.7%</strong></div>
-            <div class="metric"><span class="muted">Profit Factor</span><strong>1.29</strong></div>
-            <div class="metric"><span class="muted">Max Drawdown</span><strong>7.53%</strong></div>
-            <div class="metric"><span class="muted">Avg R / Trade</span><strong>+0.13R</strong></div>
-            <div class="metric"><span class="muted">Directional Hit (6b)</span><strong>52.1%</strong></div>
+            <div class="metric"><span class="muted">Strategy Return</span><strong>+8.16%</strong></div>
+            <div class="metric"><span class="muted">Buy &amp; Hold</span><strong>-30.60%</strong></div>
+            <div class="metric"><span class="muted">Win Rate (84 trades)</span><strong>52.4%</strong></div>
+            <div class="metric"><span class="muted">Profit Factor</span><strong>1.30</strong></div>
+            <div class="metric"><span class="muted">Max Drawdown</span><strong>7.55%</strong></div>
+            <div class="metric"><span class="muted">Avg R / Trade</span><strong>+0.14R</strong></div>
+            <div class="metric"><span class="muted">Directional Hit (6b)</span><strong>52.5%</strong></div>
             <div class="metric"><span class="muted">ML Brier Score</span><strong>0.2681</strong></div>
           </div>
           <svg viewBox="0 0 920 210" class="chart-svg" role="img" aria-label="Equity curve">
 <line x1="14" y1="186.0" x2="858" y2="186.0" stroke="#232938" stroke-width="1"/>
-<text x="864" y="190.0" fill="#8b95ad" font-size="11">63.0</text>
+<text x="864" y="190.0" fill="#8b95ad" font-size="11">64.9</text>
 <line x1="14" y1="129.3" x2="858" y2="129.3" stroke="#232938" stroke-width="1"/>
-<text x="864" y="133.3" fill="#8b95ad" font-size="11">79.6</text>
+<text x="864" y="133.3" fill="#8b95ad" font-size="11">80.7</text>
 <line x1="14" y1="72.7" x2="858" y2="72.7" stroke="#232938" stroke-width="1"/>
-<text x="864" y="76.7" fill="#8b95ad" font-size="11">96.3</text>
+<text x="864" y="76.7" fill="#8b95ad" font-size="11">96.4</text>
 <line x1="14" y1="16.0" x2="858" y2="16.0" stroke="#232938" stroke-width="1"/>
-<text x="864" y="20.0" fill="#8b95ad" font-size="11">112.9</text>
-<polyline fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3" points="14.0,60.0 20.6,70.5 27.2,72.1 33.8,71.1 40.4,69.6 47.0,74.6 53.6,80.6 60.2,90.3 66.8,100.4 73.3,119.9 79.9,108.7 86.5,117.9 93.1,108.6 99.7,98.4 106.3,100.7 112.9,101.8 119.5,98.6 126.1,95.5 132.7,94.5 139.3,91.6 145.9,88.8 152.5,94.2 159.1,98.0 165.7,98.1 172.2,101.8 178.8,109.7 185.4,107.9 192.0,111.8 198.6,100.9 205.2,99.8 211.8,98.1 218.4,100.5 225.0,106.0 231.6,110.6 238.2,114.8 244.8,111.3 251.4,113.1 258.0,118.8 264.6,109.1 271.2,111.6 277.8,114.3 284.3,122.2 290.9,122.3 297.5,139.4 304.1,130.7 310.7,122.7 317.3,126.5 323.9,132.2 330.5,138.0 337.1,141.8 343.7,140.2 350.3,143.5 356.9,140.5 363.5,134.3 370.1,140.9 376.7,137.2 383.2,144.0 389.8,143.5 396.4,146.2 403.0,143.5 409.6,136.8 416.2,142.2 422.8,139.7 429.4,143.9 436.0,134.8 442.6,137.8 449.2,136.8 455.8,124.9 462.4,120.5 469.0,117.2 475.6,118.3 482.2,117.6 488.8,116.6 495.3,110.1 501.9,102.5 508.5,101.7 515.1,102.3 521.7,108.8 528.3,114.4 534.9,117.6 541.5,112.8 548.1,116.6 554.7,122.9 561.3,124.6 567.9,122.1 574.5,120.9 581.1,121.1 587.7,119.9 594.2,126.9 600.8,130.8 607.4,132.1 614.0,131.9 620.6,134.5 627.2,133.2 633.8,136.3 640.4,131.7 647.0,132.1 653.6,134.9 660.2,133.4 666.8,136.3 673.4,136.4 680.0,144.4 686.6,143.6 693.2,139.8 699.8,147.0 706.3,148.2 712.9,141.7 719.5,141.3 726.1,136.2 732.7,142.1 739.3,150.3 745.9,154.3 752.5,159.7 759.1,170.4 765.7,169.7 772.3,174.3 778.9,163.3 785.5,169.0 792.1,165.3 798.7,159.3 805.2,157.7 811.8,158.1 818.4,161.8 825.0,162.7 831.6,165.9 838.2,167.4 844.8,169.1 851.4,169.3 858.0,170.5"/>
-<polyline fill="none" stroke="#eab308" stroke-width="2.4" points="14.0,62.8 20.6,62.8 27.2,64.7 33.8,64.7 40.4,67.4 47.0,64.4 53.6,64.4 60.2,57.7 66.8,49.1 73.3,56.1 79.9,54.8 86.5,54.8 93.1,57.5 99.7,57.5 106.3,57.5 112.9,57.5 119.5,57.5 126.1,57.5 132.7,57.5 139.3,57.5 145.9,57.5 152.5,57.5 159.1,58.0 165.7,58.0 172.2,52.5 178.8,56.0 185.4,52.7 192.0,52.7 198.6,55.5 205.2,55.5 211.8,55.5 218.4,55.5 225.0,50.0 231.6,48.2 238.2,48.2 244.8,41.8 251.4,41.8 258.0,45.4 264.6,48.3 271.2,48.3 277.8,46.9 284.3,34.0 290.9,34.0 297.5,37.7 304.1,40.6 310.7,40.6 317.3,43.5 323.9,38.6 330.5,38.6 337.1,36.7 343.7,36.7 350.3,33.8 356.9,36.8 363.5,36.8 370.1,36.8 376.7,39.6 383.2,39.6 389.8,36.3 396.4,36.3 403.0,39.2 409.6,41.4 416.2,41.4 422.8,44.3 429.4,43.3 436.0,46.1 442.6,46.1 449.2,46.1 455.8,39.1 462.4,39.1 469.0,37.3 475.6,37.3 482.2,35.4 488.8,35.4 495.3,29.6 501.9,29.6 508.5,27.7 515.1,34.4 521.7,37.4 528.3,37.4 534.9,37.4 541.5,40.3 548.1,40.3 554.7,40.3 561.3,40.3 567.9,43.2 574.5,45.3 581.1,45.3 587.7,48.2 594.2,44.0 600.8,44.0 607.4,47.5 614.0,51.1 620.6,48.4 627.2,48.4 633.8,51.2 640.4,54.0 647.0,54.0 653.6,53.0 660.2,55.8 666.8,54.4 673.4,54.4 680.0,52.4 686.6,52.4 693.2,52.4 699.8,46.9 706.3,48.7 712.9,52.2 719.5,52.2 726.1,52.2 732.7,46.6 739.3,46.0 745.9,46.0 752.5,40.3 759.1,33.2 765.7,36.8 772.3,35.4 778.9,35.4 785.5,35.4 792.1,38.3 798.7,38.3 805.2,38.3 811.8,38.3 818.4,36.9 825.0,36.9 831.6,35.8 838.2,34.7 844.8,33.3 851.4,33.3 858.0,30.3"/>
+<text x="864" y="20.0" fill="#8b95ad" font-size="11">112.2</text>
+<polyline fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4,3" points="14.0,59.8 20.6,47.6 27.2,65.4 33.8,61.7 40.4,68.1 47.0,57.4 53.6,60.8 60.2,72.2 66.8,73.3 73.3,84.0 79.9,108.1 86.5,113.9 93.1,108.7 99.7,104.6 106.3,102.5 112.9,88.2 119.5,93.9 126.1,83.5 132.7,86.5 139.3,91.7 145.9,82.9 152.5,84.6 159.1,89.4 165.7,94.7 172.2,92.0 178.8,94.9 185.4,101.5 192.0,100.8 198.6,98.4 205.2,103.4 211.8,94.0 218.4,92.3 225.0,94.0 231.6,94.3 238.2,105.4 244.8,105.0 251.4,105.1 258.0,106.9 264.6,107.5 271.2,106.6 277.8,105.9 284.3,107.6 290.9,107.8 297.5,120.9 304.1,126.0 310.7,135.4 317.3,119.1 323.9,118.4 330.5,125.0 337.1,128.5 343.7,138.6 350.3,141.7 356.9,140.1 363.5,143.8 370.1,133.4 376.7,133.6 383.2,137.1 389.8,135.9 396.4,143.7 403.0,140.9 409.6,133.6 416.2,139.4 422.8,136.7 429.4,141.3 436.0,131.4 442.6,134.7 449.2,133.6 455.8,120.7 462.4,115.9 469.0,112.3 475.6,113.5 482.2,112.7 488.8,111.7 495.3,104.6 501.9,96.3 508.5,95.5 515.1,96.1 521.7,103.2 528.3,109.3 534.9,112.7 541.5,107.5 548.1,111.7 554.7,118.5 561.3,120.4 567.9,117.6 574.5,116.3 581.1,116.6 587.7,115.2 594.2,122.8 600.8,127.1 607.4,128.5 614.0,128.3 620.6,131.1 627.2,129.7 633.8,133.0 640.4,128.0 647.0,128.5 653.6,131.5 660.2,129.9 666.8,133.1 673.4,133.2 680.0,141.8 686.6,140.9 693.2,136.8 699.8,144.6 706.3,145.9 712.9,138.9 719.5,138.5 726.1,132.9 732.7,139.4 739.3,148.2 745.9,152.5 752.5,158.5 759.1,170.1 765.7,169.3 772.3,174.3 778.9,162.3 785.5,168.5 792.1,164.5 798.7,158.0 805.2,156.3 811.8,156.8 818.4,160.7 825.0,161.7 831.6,165.2 838.2,166.8 844.8,168.7 851.4,168.8 858.0,170.1"/>
+<polyline fill="none" stroke="#eab308" stroke-width="2.4" points="14.0,55.5 20.6,58.4 27.2,61.3 33.8,62.0 40.4,64.8 47.0,62.2 53.6,62.2 60.2,58.7 66.8,58.7 73.3,51.5 79.9,44.1 86.5,51.6 93.1,50.1 99.7,50.1 106.3,53.1 112.9,53.1 119.5,53.1 126.1,53.1 132.7,53.1 139.3,53.1 145.9,53.1 152.5,53.1 159.1,53.1 165.7,56.0 172.2,53.6 178.8,53.6 185.4,47.7 192.0,51.4 198.6,47.9 205.2,47.9 211.8,50.9 218.4,50.9 225.0,50.9 231.6,50.9 238.2,45.0 244.8,43.1 251.4,41.6 258.0,36.2 264.6,36.2 271.2,43.1 277.8,43.1 284.3,41.6 290.9,35.6 297.5,27.9 304.1,27.9 310.7,31.9 317.3,35.0 323.9,35.0 330.5,38.1 337.1,32.8 343.7,30.8 350.3,30.8 356.9,29.3 363.5,27.7 370.1,30.9 376.7,30.9 383.2,37.1 389.8,31.0 396.4,34.9 403.0,34.9 409.6,38.0 416.2,38.0 422.8,41.0 429.4,39.9 436.0,43.0 442.6,43.0 449.2,43.0 455.8,43.0 462.4,35.4 469.0,37.4 475.6,37.4 482.2,39.0 488.8,39.0 495.3,32.9 501.9,32.9 508.5,31.0 515.1,38.0 521.7,41.0 528.3,41.0 534.9,41.0 541.5,41.0 548.1,41.0 554.7,41.0 561.3,41.0 567.9,44.1 574.5,46.3 581.1,46.3 587.7,49.3 594.2,44.9 600.8,44.9 607.4,48.6 614.0,52.4 620.6,49.5 627.2,49.5 633.8,52.5 640.4,55.5 647.0,55.5 653.6,54.4 660.2,57.3 666.8,55.9 673.4,55.9 680.0,53.8 686.6,53.8 693.2,53.8 699.8,47.9 706.3,49.8 712.9,53.6 719.5,53.6 726.1,53.6 732.7,47.7 739.3,47.0 745.9,47.0 752.5,41.1 759.1,33.5 765.7,37.4 772.3,35.9 778.9,35.9 785.5,35.9 792.1,39.0 798.7,39.0 805.2,39.0 811.8,39.0 818.4,37.4 825.0,37.4 831.6,36.3 838.2,35.2 844.8,33.7 851.4,33.7 858.0,30.4"/>
 <text x="20" y="28" fill="#eab308" font-size="11" font-weight="600">Strategy (base 100)</text>
 <text x="149" y="28" fill="#94a3b8" font-size="11">Buy &amp; Hold (base 100)</text>
 </svg>
@@ -550,7 +550,7 @@
           <div class="table-wrap">
             <table>
               <thead><tr><th>Bar Time (UTC)</th><th>Signal</th><th>Price</th><th>Score</th><th>Conf</th><th>Regime</th><th>Source</th></tr></thead>
-              <tbody><tr><td>2026-12-28 08:00</td><td style='color:#ef4444;font-weight:700'>SELL</td><td class='hist-price' data-usd='3613.40'>$3613.40</td><td>-0.5281</td><td>0.7488</td><td>ranging</td><td>yfinance</td></tr><tr><td>2026-12-28 10:00</td><td style='color:#eab308;font-weight:700'>NEUTRAL</td><td class='hist-price' data-usd='3610.90'>$3610.90</td><td>-0.1514</td><td>0.3486</td><td>volatile</td><td>yfinance</td></tr><tr><td>2026-10-16 23:00</td><td style='color:#eab308;font-weight:700'>NEUTRAL</td><td class='hist-price' data-usd='3050.83'>$3050.83</td><td>+0.1933</td><td>0.3067</td><td>volatile</td><td>csv</td></tr></tbody>
+              <tbody><tr><td>2026-12-28 08:00</td><td style='color:#ef4444;font-weight:700'>SELL</td><td class='hist-price' data-usd='3613.40'>$3613.40</td><td>-0.5281</td><td>0.7488</td><td>ranging</td><td>yfinance</td></tr><tr><td>2026-12-28 10:00</td><td style='color:#eab308;font-weight:700'>NEUTRAL</td><td class='hist-price' data-usd='3610.90'>$3610.90</td><td>-0.1514</td><td>0.3486</td><td>volatile</td><td>yfinance</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -563,7 +563,7 @@
   
 <script>
 (() => {
-  const DATA = {"bars": [{"t": "2026-12-01T12:00:00+00:00", "o": 3686.0, "h": 3704.2, "l": 3629.5, "c": 3630.5}, {"t": "2026-12-01T16:00:00+00:00", "o": 3630.3, "h": 3642.5, "l": 3620.4, "c": 3641.5}, {"t": "2026-12-01T20:00:00+00:00", "o": 3641.8, "h": 3644.7, "l": 3618.1, "c": 3619.4}, {"t": "2026-12-02T00:00:00+00:00", "o": 3619.5, "h": 3627.9, "l": 3594.8, "c": 3611.9}, {"t": "2026-12-02T04:00:00+00:00", "o": 3611.9, "h": 3644.6, "l": 3610.8, "c": 3637.4}, {"t": "2026-12-02T08:00:00+00:00", "o": 3638.2, "h": 3662.5, "l": 3637.2, "c": 3659.4}, {"t": "2026-12-02T12:00:00+00:00", "o": 3659.2, "h": 3706.0, "l": 3655.8, "c": 3675.5}, {"t": "2026-12-02T16:00:00+00:00", "o": 3675.7, "h": 3691.7, "l": 3664.8, "c": 3688.9}, {"t": "2026-12-02T20:00:00+00:00", "o": 3689.0, "h": 3695.6, "l": 3666.4, "c": 3667.3}, {"t": "2026-12-03T00:00:00+00:00", "o": 3667.6, "h": 3704.5, "l": 3662.9, "c": 3693.8}, {"t": "2026-12-03T04:00:00+00:00", "o": 3693.8, "h": 3716.2, "l": 3670.2, "c": 3689.1}, {"t": "2026-12-03T08:00:00+00:00", "o": 3689.0, "h": 3774.0, "l": 3672.3, "c": 3763.6}, {"t": "2026-12-03T12:00:00+00:00", "o": 3763.2, "h": 3803.6, "l": 3751.0, "c": 3774.7}, {"t": "2026-12-03T16:00:00+00:00", "o": 3774.7, "h": 3793.2, "l": 3762.2, "c": 3781.3}, {"t": "2026-12-03T20:00:00+00:00", "o": 3781.9, "h": 3786.0, "l": 3750.9, "c": 3752.8}, {"t": "2026-12-04T00:00:00+00:00", "o": 3752.8, "h": 3778.7, "l": 3711.0, "c": 3713.9}, {"t": "2026-12-04T04:00:00+00:00", "o": 3713.6, "h": 3714.9, "l": 3654.1, "c": 3654.4}, {"t": "2026-12-04T08:00:00+00:00", "o": 3654.1, "h": 3681.7, "l": 3653.9, "c": 3679.2}, {"t": "2026-12-04T12:00:00+00:00", "o": 3679.2, "h": 3766.4, "l": 3654.1, "c": 3756.9}, {"t": "2026-12-04T16:00:00+00:00", "o": 3757.1, "h": 3814.0, "l": 3756.9, "c": 3808.9}, {"t": "2026-12-04T20:00:00+00:00", "o": 3810.4, "h": 3821.8, "l": 3783.3, "c": 3783.3}, {"t": "2026-12-06T20:00:00+00:00", "o": 3820.8, "h": 3843.2, "l": 3819.5, "c": 3835.0}, {"t": "2026-12-07T00:00:00+00:00", "o": 3834.9, "h": 3847.8, "l": 3779.1, "c": 3791.1}, {"t": "2026-12-07T04:00:00+00:00", "o": 3790.7, "h": 3798.9, "l": 3778.0, "c": 3793.1}, {"t": "2026-12-07T08:00:00+00:00", "o": 3793.2, "h": 3823.1, "l": 3784.9, "c": 3785.5}, {"t": "2026-12-07T12:00:00+00:00", "o": 3786.7, "h": 3813.9, "l": 3774.5, "c": 3781.7}, {"t": "2026-12-07T16:00:00+00:00", "o": 3781.7, "h": 3794.6, "l": 3771.6, "c": 3793.1}, {"t": "2026-12-07T20:00:00+00:00", "o": 3793.4, "h": 3820.9, "l": 3793.2, "c": 3802.9}, {"t": "2026-12-08T00:00:00+00:00", "o": 3803.6, "h": 3819.0, "l": 3786.6, "c": 3814.2}, {"t": "2026-12-08T04:00:00+00:00", "o": 3814.3, "h": 3815.8, "l": 3791.4, "c": 3806.5}, {"t": "2026-12-08T08:00:00+00:00", "o": 3806.3, "h": 3812.4, "l": 3796.6, "c": 3807.9}, {"t": "2026-12-08T12:00:00+00:00", "o": 3808.2, "h": 3826.3, "l": 3781.5, "c": 3799.7}, {"t": "2026-12-08T16:00:00+00:00", "o": 3799.7, "h": 3807.3, "l": 3784.7, "c": 3787.9}, {"t": "2026-12-08T20:00:00+00:00", "o": 3787.9, "h": 3792.7, "l": 3774.2, "c": 3775.4}, {"t": "2026-12-09T00:00:00+00:00", "o": 3776.1, "h": 3802.7, "l": 3760.5, "c": 3801.9}, {"t": "2026-12-09T04:00:00+00:00", "o": 3801.9, "h": 3809.3, "l": 3773.4, "c": 3794.3}, {"t": "2026-12-09T08:00:00+00:00", "o": 3792.2, "h": 3812.6, "l": 3780.8, "c": 3802.1}, {"t": "2026-12-09T12:00:00+00:00", "o": 3802.3, "h": 3841.7, "l": 3793.4, "c": 3823.1}, {"t": "2026-12-09T16:00:00+00:00", "o": 3823.0, "h": 3824.9, "l": 3740.0, "c": 3815.4}, {"t": "2026-12-09T20:00:00+00:00", "o": 3815.8, "h": 3881.2, "l": 3766.3, "c": 3847.3}, {"t": "2026-12-10T00:00:00+00:00", "o": 3847.6, "h": 3854.8, "l": 3776.7, "c": 3801.1}, {"t": "2026-12-10T04:00:00+00:00", "o": 3800.4, "h": 3826.0, "l": 3787.6, "c": 3788.5}, {"t": "2026-12-10T08:00:00+00:00", "o": 3788.5, "h": 3812.7, "l": 3778.1, "c": 3804.4}, {"t": "2026-12-10T12:00:00+00:00", "o": 3804.0, "h": 3858.0, "l": 3750.0, "c": 3758.2}, {"t": "2026-12-10T16:00:00+00:00", "o": 3757.5, "h": 3778.8, "l": 3716.0, "c": 3721.3}, {"t": "2026-12-10T20:00:00+00:00", "o": 3721.0, "h": 3725.7, "l": 3685.4, "c": 3687.1}, {"t": "2026-12-11T00:00:00+00:00", "o": 3687.5, "h": 3704.8, "l": 3663.1, "c": 3666.9}, {"t": "2026-12-11T04:00:00+00:00", "o": 3666.6, "h": 3723.6, "l": 3662.3, "c": 3721.2}, {"t": "2026-12-11T08:00:00+00:00", "o": 3721.1, "h": 3763.1, "l": 3720.2, "c": 3760.4}, {"t": "2026-12-11T12:00:00+00:00", "o": 3760.1, "h": 3760.4, "l": 3704.3, "c": 3715.7}, {"t": "2026-12-11T16:00:00+00:00", "o": 3715.9, "h": 3749.8, "l": 3713.5, "c": 3743.9}, {"t": "2026-12-11T20:00:00+00:00", "o": 3743.3, "h": 3755.0, "l": 3739.5, "c": 3743.7}, {"t": "2026-12-13T20:00:00+00:00", "o": 3752.0, "h": 3764.5, "l": 3750.0, "c": 3760.0}, {"t": "2026-12-14T00:00:00+00:00", "o": 3760.0, "h": 3770.5, "l": 3723.2, "c": 3725.2}, {"t": "2026-12-14T04:00:00+00:00", "o": 3724.9, "h": 3737.5, "l": 3720.7, "c": 3722.5}, {"t": "2026-12-14T08:00:00+00:00", "o": 3722.2, "h": 3725.9, "l": 3696.5, "c": 3712.5}, {"t": "2026-12-14T12:00:00+00:00", "o": 3711.6, "h": 3739.7, "l": 3686.4, "c": 3692.4}, {"t": "2026-12-14T16:00:00+00:00", "o": 3692.3, "h": 3700.2, "l": 3675.8, "c": 3684.7}, {"t": "2026-12-14T20:00:00+00:00", "o": 3685.4, "h": 3690.0, "l": 3673.3, "c": 3685.2}, {"t": "2026-12-15T00:00:00+00:00", "o": 3685.1, "h": 3721.7, "l": 3677.1, "c": 3716.1}, {"t": "2026-12-15T04:00:00+00:00", "o": 3715.3, "h": 3733.4, "l": 3712.1, "c": 3729.2}, {"t": "2026-12-15T08:00:00+00:00", "o": 3729.0, "h": 3732.7, "l": 3714.4, "c": 3718.7}, {"t": "2026-12-15T12:00:00+00:00", "o": 3718.9, "h": 3734.5, "l": 3693.0, "c": 3719.6}, {"t": "2026-12-15T16:00:00+00:00", "o": 3719.7, "h": 3748.2, "l": 3712.9, "c": 3736.1}, {"t": "2026-12-15T20:00:00+00:00", "o": 3736.2, "h": 3744.5, "l": 3714.7, "c": 3715.5}, {"t": "2026-12-16T00:00:00+00:00", "o": 3716.2, "h": 3725.7, "l": 3690.5, "c": 3710.9}, {"t": "2026-12-16T04:00:00+00:00", "o": 3709.8, "h": 3714.5, "l": 3695.2, "c": 3695.8}, {"t": "2026-12-16T08:00:00+00:00", "o": 3695.6, "h": 3697.4, "l": 3666.9, "c": 3676.5}, {"t": "2026-12-16T12:00:00+00:00", "o": 3676.5, "h": 3681.9, "l": 3636.5, "c": 3637.6}, {"t": "2026-12-16T16:00:00+00:00", "o": 3637.7, "h": 3666.4, "l": 3632.7, "c": 3666.2}, {"t": "2026-12-16T20:00:00+00:00", "o": 3665.9, "h": 3695.8, "l": 3662.1, "c": 3679.1}, {"t": "2026-12-17T00:00:00+00:00", "o": 3679.0, "h": 3704.0, "l": 3671.0, "c": 3698.1}, {"t": "2026-12-17T04:00:00+00:00", "o": 3698.7, "h": 3706.4, "l": 3694.1, "c": 3699.6}, {"t": "2026-12-17T08:00:00+00:00", "o": 3699.3, "h": 3706.3, "l": 3689.4, "c": 3697.0}, {"t": "2026-12-17T12:00:00+00:00", "o": 3697.6, "h": 3718.2, "l": 3679.5, "c": 3690.5}, {"t": "2026-12-17T16:00:00+00:00", "o": 3690.7, "h": 3739.1, "l": 3688.2, "c": 3733.7}, {"t": "2026-12-17T20:00:00+00:00", "o": 3733.5, "h": 3735.6, "l": 3707.0, "c": 3710.0}, {"t": "2026-12-18T00:00:00+00:00", "o": 3710.9, "h": 3731.8, "l": 3693.7, "c": 3696.0}, {"t": "2026-12-18T04:00:00+00:00", "o": 3696.0, "h": 3698.5, "l": 3685.0, "c": 3687.7}, {"t": "2026-12-18T08:00:00+00:00", "o": 3687.5, "h": 3693.8, "l": 3661.0, "c": 3666.1}, {"t": "2026-12-18T12:00:00+00:00", "o": 3666.5, "h": 3677.5, "l": 3644.2, "c": 3655.6}, {"t": "2026-12-18T16:00:00+00:00", "o": 3655.7, "h": 3680.9, "l": 3653.3, "c": 3671.9}, {"t": "2026-12-18T20:00:00+00:00", "o": 3671.8, "h": 3677.9, "l": 3664.3, "c": 3677.9}, {"t": "2026-12-20T20:00:00+00:00", "o": 3682.8, "h": 3693.7, "l": 3682.5, "c": 3691.8}, {"t": "2026-12-21T00:00:00+00:00", "o": 3691.5, "h": 3708.0, "l": 3661.6, "c": 3675.1}, {"t": "2026-12-21T04:00:00+00:00", "o": 3675.2, "h": 3688.0, "l": 3664.2, "c": 3668.4}, {"t": "2026-12-21T08:00:00+00:00", "o": 3668.6, "h": 3669.4, "l": 3657.5, "c": 3660.3}, {"t": "2026-12-21T12:00:00+00:00", "o": 3660.6, "h": 3665.5, "l": 3629.4, "c": 3646.9}, {"t": "2026-12-21T16:00:00+00:00", "o": 3647.0, "h": 3649.8, "l": 3630.7, "c": 3634.8}, {"t": "2026-12-21T20:00:00+00:00", "o": 3634.9, "h": 3646.4, "l": 3628.8, "c": 3641.9}, {"t": "2026-12-22T00:00:00+00:00", "o": 3641.1, "h": 3644.7, "l": 3620.3, "c": 3628.9}, {"t": "2026-12-22T04:00:00+00:00", "o": 3628.7, "h": 3629.3, "l": 3605.1, "c": 3612.4}, {"t": "2026-12-22T08:00:00+00:00", "o": 3612.1, "h": 3620.8, "l": 3598.1, "c": 3606.4}, {"t": "2026-12-22T12:00:00+00:00", "o": 3606.1, "h": 3638.4, "l": 3583.9, "c": 3620.2}, {"t": "2026-12-22T16:00:00+00:00", "o": 3620.1, "h": 3622.3, "l": 3602.1, "c": 3611.1}, {"t": "2026-12-22T20:00:00+00:00", "o": 3611.1, "h": 3622.6, "l": 3605.0, "c": 3620.5}, {"t": "2026-12-23T00:00:00+00:00", "o": 3620.0, "h": 3626.8, "l": 3607.9, "c": 3609.0}, {"t": "2026-12-23T04:00:00+00:00", "o": 3609.1, "h": 3625.5, "l": 3596.9, "c": 3624.5}, {"t": "2026-12-23T08:00:00+00:00", "o": 3624.7, "h": 3628.6, "l": 3616.3, "c": 3617.5}, {"t": "2026-12-23T12:00:00+00:00", "o": 3617.8, "h": 3622.4, "l": 3581.6, "c": 3592.2}, {"t": "2026-12-23T16:00:00+00:00", "o": 3592.3, "h": 3627.6, "l": 3589.2, "c": 3626.5}, {"t": "2026-12-23T20:00:00+00:00", "o": 3626.4, "h": 3644.3, "l": 3624.7, "c": 3632.3}, {"t": "2026-12-24T00:00:00+00:00", "o": 3632.6, "h": 3652.0, "l": 3621.4, "c": 3650.4}, {"t": "2026-12-24T04:00:00+00:00", "o": 3650.8, "h": 3658.1, "l": 3647.9, "c": 3657.5}, {"t": "2026-12-24T12:00:00+00:00", "o": 3658.5, "h": 3663.4, "l": 3645.3, "c": 3649.3}, {"t": "2026-12-24T16:00:00+00:00", "o": 3649.2, "h": 3652.5, "l": 3640.2, "c": 3644.8}, {"t": "2026-12-27T20:00:00+00:00", "o": 3659.7, "h": 3659.9, "l": 3636.0, "c": 3636.1}, {"t": "2026-12-28T00:00:00+00:00", "o": 3636.4, "h": 3657.2, "l": 3598.4, "c": 3599.4}, {"t": "2026-12-28T04:00:00+00:00", "o": 3599.8, "h": 3631.3, "l": 3597.5, "c": 3607.8}, {"t": "2026-12-28T08:00:00+00:00", "o": 3607.5, "h": 3618.3, "l": 3607.5, "c": 3612.6}], "markers": [{"t": "2026-03-03T04:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-03-05T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": -0.73}, {"t": "2026-03-10T12:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-03-12T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.13}, {"t": "2026-03-17T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-03-19T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-03-19T20:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-03-23T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-03-23T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-03-25T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-03-29T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-21T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-22T08:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.85}, {"t": "2026-04-27T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-04-29T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-30T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.96}, {"t": "2026-05-05T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-05-14T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-05-18T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-05-20T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-05-21T20:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.78}, {"t": "2026-05-28T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-05-28T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-03T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-04T12:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-06-05T20:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-06-10T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-12T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-17T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-18T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.74}, {"t": "2026-06-24T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-29T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-30T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-07-01T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-08T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-08T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-09T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.06}, {"t": "2026-07-14T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.9}, {"t": "2026-07-17T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-20T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.01}, {"t": "2026-07-24T08:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-28T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-07-29T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-08-06T04:00:00+00:00", "a": "BUY", "o": "TP", "r": 2.0}, {"t": "2026-08-11T04:00:00+00:00", "a": "BUY", "o": "TP", "r": 0.5}, {"t": "2026-08-13T16:00:00+00:00", "a": "BUY", "o": "TIME", "r": 0.64}, {"t": "2026-08-19T12:00:00+00:00", "a": "BUY", "o": "TP", "r": 2.0}, {"t": "2026-08-24T04:00:00+00:00", "a": "BUY", "o": "TP", "r": 0.5}, {"t": "2026-08-25T08:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-26T20:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-27T12:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-09-04T04:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-09-15T08:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-16T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-22T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-23T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-09-28T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-30T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-02T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.97}, {"t": "2026-10-07T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-08T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-14T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-10-15T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.01}, {"t": "2026-10-19T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-10-22T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 1.99}, {"t": "2026-10-23T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-29T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 1.99}, {"t": "2026-10-30T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-02T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-11-03T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-11T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-12T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.18}, {"t": "2026-11-17T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-19T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-20T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-23T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-02T00:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-12-11T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-16T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-17T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-21T04:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.64}, {"t": "2026-12-24T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.02}], "action": "SELL", "entry": 3612.6, "sl": 3648.37, "tp1": 3541.06, "tp2": 3505.29, "slDist": 35.77, "atr": 26.5, "atrPct": 0.7334, "defaultBalanceUsd": 10000.0, "defaultRiskPct": 0.8, "engineClose": 3612.6, "brokerSymbol": "GC=F", "isSynthetic": false};
+  const DATA = {"bars": [{"t": "2026-12-01T12:00:00+00:00", "o": 3686.0, "h": 3704.2, "l": 3629.5, "c": 3630.6}, {"t": "2026-12-01T16:00:00+00:00", "o": 3630.4, "h": 3642.5, "l": 3620.4, "c": 3641.5}, {"t": "2026-12-01T20:00:00+00:00", "o": 3641.8, "h": 3644.7, "l": 3618.1, "c": 3619.4}, {"t": "2026-12-02T00:00:00+00:00", "o": 3619.4, "h": 3627.9, "l": 3594.8, "c": 3611.9}, {"t": "2026-12-02T04:00:00+00:00", "o": 3611.9, "h": 3644.6, "l": 3610.8, "c": 3637.4}, {"t": "2026-12-02T08:00:00+00:00", "o": 3638.0, "h": 3662.5, "l": 3637.2, "c": 3659.4}, {"t": "2026-12-02T12:00:00+00:00", "o": 3659.2, "h": 3706.0, "l": 3655.8, "c": 3675.5}, {"t": "2026-12-02T16:00:00+00:00", "o": 3675.5, "h": 3691.7, "l": 3664.8, "c": 3688.9}, {"t": "2026-12-02T20:00:00+00:00", "o": 3689.0, "h": 3695.6, "l": 3666.4, "c": 3667.3}, {"t": "2026-12-03T00:00:00+00:00", "o": 3667.6, "h": 3704.5, "l": 3662.9, "c": 3693.8}, {"t": "2026-12-03T04:00:00+00:00", "o": 3693.8, "h": 3716.2, "l": 3670.2, "c": 3689.6}, {"t": "2026-12-03T08:00:00+00:00", "o": 3689.1, "h": 3774.0, "l": 3672.3, "c": 3763.5}, {"t": "2026-12-03T12:00:00+00:00", "o": 3763.3, "h": 3803.6, "l": 3751.0, "c": 3775.5}, {"t": "2026-12-03T16:00:00+00:00", "o": 3774.7, "h": 3793.2, "l": 3762.2, "c": 3781.3}, {"t": "2026-12-03T20:00:00+00:00", "o": 3781.7, "h": 3786.0, "l": 3750.9, "c": 3752.8}, {"t": "2026-12-04T00:00:00+00:00", "o": 3752.8, "h": 3778.7, "l": 3711.0, "c": 3713.9}, {"t": "2026-12-04T04:00:00+00:00", "o": 3713.5, "h": 3714.9, "l": 3654.1, "c": 3654.3}, {"t": "2026-12-04T08:00:00+00:00", "o": 3653.9, "h": 3681.7, "l": 3653.9, "c": 3679.2}, {"t": "2026-12-04T12:00:00+00:00", "o": 3679.2, "h": 3766.4, "l": 3654.1, "c": 3756.9}, {"t": "2026-12-04T16:00:00+00:00", "o": 3757.1, "h": 3814.0, "l": 3756.9, "c": 3808.9}, {"t": "2026-12-04T20:00:00+00:00", "o": 3809.5, "h": 3821.8, "l": 3783.3, "c": 3783.3}, {"t": "2026-12-06T20:00:00+00:00", "o": 3820.1, "h": 3843.2, "l": 3819.5, "c": 3835.0}, {"t": "2026-12-07T00:00:00+00:00", "o": 3835.7, "h": 3847.8, "l": 3779.1, "c": 3791.1}, {"t": "2026-12-07T04:00:00+00:00", "o": 3790.6, "h": 3798.9, "l": 3778.0, "c": 3793.1}, {"t": "2026-12-07T08:00:00+00:00", "o": 3793.2, "h": 3823.1, "l": 3784.9, "c": 3785.5}, {"t": "2026-12-07T12:00:00+00:00", "o": 3786.1, "h": 3813.9, "l": 3774.5, "c": 3781.8}, {"t": "2026-12-07T16:00:00+00:00", "o": 3782.0, "h": 3794.6, "l": 3771.6, "c": 3793.1}, {"t": "2026-12-07T20:00:00+00:00", "o": 3793.4, "h": 3820.9, "l": 3793.2, "c": 3802.9}, {"t": "2026-12-08T00:00:00+00:00", "o": 3803.6, "h": 3819.0, "l": 3786.6, "c": 3814.2}, {"t": "2026-12-08T04:00:00+00:00", "o": 3814.3, "h": 3815.8, "l": 3791.4, "c": 3806.5}, {"t": "2026-12-08T08:00:00+00:00", "o": 3806.3, "h": 3812.4, "l": 3796.6, "c": 3807.9}, {"t": "2026-12-08T12:00:00+00:00", "o": 3808.2, "h": 3826.3, "l": 3781.5, "c": 3799.7}, {"t": "2026-12-08T16:00:00+00:00", "o": 3799.7, "h": 3807.3, "l": 3784.7, "c": 3787.9}, {"t": "2026-12-08T20:00:00+00:00", "o": 3787.9, "h": 3792.7, "l": 3774.2, "c": 3775.4}, {"t": "2026-12-09T00:00:00+00:00", "o": 3776.2, "h": 3802.7, "l": 3760.5, "c": 3801.9}, {"t": "2026-12-09T04:00:00+00:00", "o": 3801.9, "h": 3809.3, "l": 3773.4, "c": 3794.3}, {"t": "2026-12-09T08:00:00+00:00", "o": 3793.4, "h": 3812.6, "l": 3780.8, "c": 3802.1}, {"t": "2026-12-09T12:00:00+00:00", "o": 3802.2, "h": 3841.7, "l": 3793.4, "c": 3823.1}, {"t": "2026-12-09T16:00:00+00:00", "o": 3823.0, "h": 3824.9, "l": 3740.0, "c": 3815.4}, {"t": "2026-12-09T20:00:00+00:00", "o": 3815.4, "h": 3881.2, "l": 3766.3, "c": 3847.3}, {"t": "2026-12-10T00:00:00+00:00", "o": 3847.6, "h": 3854.8, "l": 3776.7, "c": 3801.1}, {"t": "2026-12-10T04:00:00+00:00", "o": 3800.4, "h": 3826.0, "l": 3787.6, "c": 3788.5}, {"t": "2026-12-10T08:00:00+00:00", "o": 3788.1, "h": 3812.7, "l": 3778.1, "c": 3804.4}, {"t": "2026-12-10T12:00:00+00:00", "o": 3804.1, "h": 3858.0, "l": 3750.0, "c": 3758.2}, {"t": "2026-12-10T16:00:00+00:00", "o": 3757.4, "h": 3778.8, "l": 3716.0, "c": 3721.3}, {"t": "2026-12-10T20:00:00+00:00", "o": 3720.8, "h": 3725.7, "l": 3685.4, "c": 3687.1}, {"t": "2026-12-11T00:00:00+00:00", "o": 3687.5, "h": 3704.8, "l": 3663.1, "c": 3666.9}, {"t": "2026-12-11T04:00:00+00:00", "o": 3666.6, "h": 3723.6, "l": 3662.3, "c": 3721.2}, {"t": "2026-12-11T08:00:00+00:00", "o": 3721.2, "h": 3763.1, "l": 3720.2, "c": 3760.4}, {"t": "2026-12-11T12:00:00+00:00", "o": 3760.1, "h": 3760.4, "l": 3704.3, "c": 3715.7}, {"t": "2026-12-11T16:00:00+00:00", "o": 3716.0, "h": 3749.8, "l": 3713.5, "c": 3743.7}, {"t": "2026-12-11T20:00:00+00:00", "o": 3743.7, "h": 3755.0, "l": 3739.5, "c": 3743.7}, {"t": "2026-12-13T20:00:00+00:00", "o": 3752.0, "h": 3764.5, "l": 3750.0, "c": 3760.0}, {"t": "2026-12-14T00:00:00+00:00", "o": 3760.0, "h": 3770.5, "l": 3723.2, "c": 3725.2}, {"t": "2026-12-14T04:00:00+00:00", "o": 3724.9, "h": 3737.5, "l": 3720.7, "c": 3722.5}, {"t": "2026-12-14T08:00:00+00:00", "o": 3722.2, "h": 3725.9, "l": 3696.5, "c": 3712.5}, {"t": "2026-12-14T12:00:00+00:00", "o": 3711.6, "h": 3739.7, "l": 3686.4, "c": 3692.9}, {"t": "2026-12-14T16:00:00+00:00", "o": 3692.5, "h": 3700.2, "l": 3675.8, "c": 3684.7}, {"t": "2026-12-14T20:00:00+00:00", "o": 3685.4, "h": 3690.0, "l": 3673.3, "c": 3685.2}, {"t": "2026-12-15T00:00:00+00:00", "o": 3685.1, "h": 3721.7, "l": 3677.1, "c": 3716.1}, {"t": "2026-12-15T04:00:00+00:00", "o": 3715.3, "h": 3733.4, "l": 3712.1, "c": 3729.0}, {"t": "2026-12-15T08:00:00+00:00", "o": 3729.2, "h": 3732.7, "l": 3714.4, "c": 3718.7}, {"t": "2026-12-15T12:00:00+00:00", "o": 3718.7, "h": 3734.5, "l": 3693.0, "c": 3719.6}, {"t": "2026-12-15T16:00:00+00:00", "o": 3719.5, "h": 3748.2, "l": 3712.9, "c": 3736.1}, {"t": "2026-12-15T20:00:00+00:00", "o": 3736.2, "h": 3744.5, "l": 3714.7, "c": 3715.5}, {"t": "2026-12-16T00:00:00+00:00", "o": 3715.8, "h": 3725.7, "l": 3690.5, "c": 3710.9}, {"t": "2026-12-16T04:00:00+00:00", "o": 3709.8, "h": 3714.5, "l": 3695.2, "c": 3695.8}, {"t": "2026-12-16T08:00:00+00:00", "o": 3695.6, "h": 3697.4, "l": 3666.9, "c": 3676.5}, {"t": "2026-12-16T12:00:00+00:00", "o": 3676.8, "h": 3681.9, "l": 3636.5, "c": 3637.6}, {"t": "2026-12-16T16:00:00+00:00", "o": 3637.5, "h": 3666.4, "l": 3632.7, "c": 3666.2}, {"t": "2026-12-16T20:00:00+00:00", "o": 3665.6, "h": 3695.8, "l": 3662.1, "c": 3679.1}, {"t": "2026-12-17T00:00:00+00:00", "o": 3679.0, "h": 3704.0, "l": 3671.0, "c": 3698.1}, {"t": "2026-12-17T04:00:00+00:00", "o": 3698.4, "h": 3706.4, "l": 3694.1, "c": 3699.5}, {"t": "2026-12-17T08:00:00+00:00", "o": 3699.6, "h": 3706.3, "l": 3689.4, "c": 3697.0}, {"t": "2026-12-17T12:00:00+00:00", "o": 3697.4, "h": 3718.2, "l": 3679.5, "c": 3690.5}, {"t": "2026-12-17T16:00:00+00:00", "o": 3690.7, "h": 3739.1, "l": 3688.2, "c": 3733.7}, {"t": "2026-12-17T20:00:00+00:00", "o": 3733.5, "h": 3735.6, "l": 3707.0, "c": 3710.0}, {"t": "2026-12-18T00:00:00+00:00", "o": 3710.3, "h": 3731.8, "l": 3693.7, "c": 3695.8}, {"t": "2026-12-18T04:00:00+00:00", "o": 3696.1, "h": 3698.5, "l": 3685.0, "c": 3687.7}, {"t": "2026-12-18T08:00:00+00:00", "o": 3688.4, "h": 3693.8, "l": 3661.0, "c": 3666.1}, {"t": "2026-12-18T12:00:00+00:00", "o": 3666.5, "h": 3677.5, "l": 3644.2, "c": 3655.6}, {"t": "2026-12-18T16:00:00+00:00", "o": 3655.7, "h": 3680.9, "l": 3653.3, "c": 3671.9}, {"t": "2026-12-18T20:00:00+00:00", "o": 3671.8, "h": 3677.9, "l": 3664.3, "c": 3677.9}, {"t": "2026-12-20T20:00:00+00:00", "o": 3682.8, "h": 3693.7, "l": 3682.5, "c": 3691.8}, {"t": "2026-12-21T00:00:00+00:00", "o": 3691.8, "h": 3708.0, "l": 3661.6, "c": 3675.1}, {"t": "2026-12-21T04:00:00+00:00", "o": 3675.2, "h": 3688.0, "l": 3664.2, "c": 3668.4}, {"t": "2026-12-21T08:00:00+00:00", "o": 3668.4, "h": 3669.4, "l": 3657.5, "c": 3660.3}, {"t": "2026-12-21T12:00:00+00:00", "o": 3660.6, "h": 3665.5, "l": 3629.4, "c": 3646.8}, {"t": "2026-12-21T16:00:00+00:00", "o": 3647.3, "h": 3649.8, "l": 3630.7, "c": 3634.8}, {"t": "2026-12-21T20:00:00+00:00", "o": 3634.9, "h": 3646.4, "l": 3628.8, "c": 3641.9}, {"t": "2026-12-22T00:00:00+00:00", "o": 3641.1, "h": 3644.7, "l": 3620.3, "c": 3628.9}, {"t": "2026-12-22T04:00:00+00:00", "o": 3628.4, "h": 3629.3, "l": 3605.1, "c": 3612.4}, {"t": "2026-12-22T08:00:00+00:00", "o": 3612.5, "h": 3620.8, "l": 3598.1, "c": 3606.4}, {"t": "2026-12-22T12:00:00+00:00", "o": 3606.1, "h": 3638.4, "l": 3583.9, "c": 3620.2}, {"t": "2026-12-22T16:00:00+00:00", "o": 3620.1, "h": 3622.3, "l": 3602.1, "c": 3611.1}, {"t": "2026-12-22T20:00:00+00:00", "o": 3611.1, "h": 3622.6, "l": 3605.0, "c": 3620.5}, {"t": "2026-12-23T00:00:00+00:00", "o": 3620.1, "h": 3626.8, "l": 3607.9, "c": 3609.0}, {"t": "2026-12-23T04:00:00+00:00", "o": 3609.1, "h": 3625.5, "l": 3596.9, "c": 3624.5}, {"t": "2026-12-23T08:00:00+00:00", "o": 3624.7, "h": 3628.6, "l": 3616.3, "c": 3617.5}, {"t": "2026-12-23T12:00:00+00:00", "o": 3617.8, "h": 3622.4, "l": 3581.6, "c": 3592.2}, {"t": "2026-12-23T16:00:00+00:00", "o": 3592.3, "h": 3627.6, "l": 3589.2, "c": 3626.5}, {"t": "2026-12-23T20:00:00+00:00", "o": 3626.4, "h": 3644.3, "l": 3624.7, "c": 3632.5}, {"t": "2026-12-24T00:00:00+00:00", "o": 3632.6, "h": 3652.0, "l": 3621.4, "c": 3650.4}, {"t": "2026-12-24T04:00:00+00:00", "o": 3650.8, "h": 3658.1, "l": 3647.9, "c": 3657.5}, {"t": "2026-12-24T12:00:00+00:00", "o": 3658.1, "h": 3663.4, "l": 3645.3, "c": 3649.5}, {"t": "2026-12-24T16:00:00+00:00", "o": 3649.4, "h": 3652.5, "l": 3640.2, "c": 3644.8}, {"t": "2026-12-27T20:00:00+00:00", "o": 3659.7, "h": 3659.9, "l": 3636.0, "c": 3636.1}, {"t": "2026-12-28T00:00:00+00:00", "o": 3635.7, "h": 3657.2, "l": 3598.4, "c": 3599.4}, {"t": "2026-12-28T04:00:00+00:00", "o": 3599.8, "h": 3631.3, "l": 3597.5, "c": 3607.8}, {"t": "2026-12-28T08:00:00+00:00", "o": 3607.5, "h": 3618.3, "l": 3607.5, "c": 3610.3}], "markers": [{"t": "2026-02-26T12:00:00+00:00", "a": "BUY", "o": "TP", "r": 2.0}, {"t": "2026-03-02T00:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-03-02T20:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-03-03T20:00:00+00:00", "a": "SELL", "o": "TIME", "r": -0.22}, {"t": "2026-03-08T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-03-10T08:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.93}, {"t": "2026-03-13T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.23}, {"t": "2026-03-18T12:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-03-19T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-03-23T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-03-23T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-03-25T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-03-29T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-21T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-22T08:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.85}, {"t": "2026-04-27T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-04-29T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-04-30T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.96}, {"t": "2026-05-05T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-05-14T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-05-18T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-05-20T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-05-21T20:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.78}, {"t": "2026-05-28T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-05-28T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-03T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-04T12:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-06-05T20:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-06-10T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-12T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-17T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-06-18T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.74}, {"t": "2026-06-24T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-29T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-06-30T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-07-01T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-08T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-08T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-09T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-07-16T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-20T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-24T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-07-28T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-07-29T12:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-08-06T12:00:00+00:00", "a": "BUY", "o": "TP", "r": 2.0}, {"t": "2026-08-11T00:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-11T08:00:00+00:00", "a": "BUY", "o": "TP", "r": 0.5}, {"t": "2026-08-13T08:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-14T04:00:00+00:00", "a": "BUY", "o": "TP", "r": 0.5}, {"t": "2026-08-19T12:00:00+00:00", "a": "BUY", "o": "TP", "r": 2.0}, {"t": "2026-08-24T04:00:00+00:00", "a": "BUY", "o": "TP", "r": 0.5}, {"t": "2026-08-25T08:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-26T20:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-08-27T12:00:00+00:00", "a": "BUY", "o": "SL", "r": -1.0}, {"t": "2026-09-15T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-16T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-22T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-23T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-09-28T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-09-30T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-02T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.97}, {"t": "2026-10-07T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-08T20:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-14T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-10-15T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.01}, {"t": "2026-10-19T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-10-22T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 1.99}, {"t": "2026-10-23T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-10-29T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 1.99}, {"t": "2026-10-30T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-02T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-11-03T16:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-11T08:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-12T16:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.18}, {"t": "2026-11-17T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-19T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 2.0}, {"t": "2026-11-20T04:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-11-23T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-02T00:00:00+00:00", "a": "SELL", "o": "SL", "r": -1.0}, {"t": "2026-12-11T16:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-16T04:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-17T00:00:00+00:00", "a": "SELL", "o": "TP", "r": 0.5}, {"t": "2026-12-21T04:00:00+00:00", "a": "SELL", "o": "TIME", "r": 0.64}, {"t": "2026-12-24T12:00:00+00:00", "a": "SELL", "o": "TIME", "r": 1.05}], "action": "SELL", "entry": 3610.3, "sl": 3646.07, "tp1": 3538.76, "tp2": 3502.99, "slDist": 35.77, "atr": 26.5, "atrPct": 0.7339, "defaultBalanceUsd": 10000.0, "defaultRiskPct": 0.8, "engineClose": 3610.3, "brokerSymbol": "GC=F"};
   const SVG_NS = "http://www.w3.org/2000/svg";
   const W = 920, H = 340, PAD_L = 14, PAD_R = 108, PAD_T = 22, PAD_B = 28;
   const CW = W - PAD_L - PAD_R, CH = H - PAD_T - PAD_B;
@@ -589,8 +589,8 @@
   const planUnitNote = document.getElementById("plan-unit-note");
 
   let currency = "USD";
-  let fxRate = 85.0; // editable fallback until live FX fetch succeeds
-  let fxSource = "fallback";
+  let fxRate = null; // fetched live from open.er-api.com / frankfurter.app (no hardcoded fake rate)
+  let fxSource = "loading";
   let lastSpot = null;
   let prevSpot = null;
   let liveBar = null;
@@ -613,29 +613,30 @@
   }
 
   function mult() {
-    return currency === "INR" ? fxRate : 1;
+    return (currency === "INR" && fxRate !== null) ? fxRate : 1;
   }
 
   function fmtMoney(usdVal, decimals = 2) {
     if (usdVal === null || usdVal === undefined || !Number.isFinite(usdVal)) return "—";
-    const v = usdVal * mult();
     if (currency === "INR") {
-      return "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: decimals === 0 ? 0 : 0 });
+      if (fxRate === null) return "FX unavailable";
+      const v = usdVal * fxRate;
+      return "₹" + v.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
-    return "$" + v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    return "$" + usdVal.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   }
 
   function fmtSignedMoney(usdDelta) {
+    if (currency === "INR" && fxRate === null) return "FX unavailable";
     const sign = usdDelta >= 0 ? "+" : "-";
     return sign + fmtMoney(Math.abs(usdDelta), 2);
   }
 
   function fmtAxis(usdVal) {
-    const v = usdVal * mult();
-    if (currency === "INR") {
-      return "₹" + Math.round(v).toLocaleString("en-IN");
+    if (currency === "INR" && fxRate !== null) {
+      return "₹" + Math.round(usdVal * fxRate).toLocaleString("en-IN");
     }
-    return v.toFixed(1);
+    return usdVal.toFixed(1);
   }
 
   function fmtIST(iso) {
@@ -664,12 +665,19 @@
     }
     if (balLabel) balLabel.textContent = currency === "INR" ? "Account Balance (₹)" : "Account Balance ($)";
     if (balInput) {
-      const disp = currency === "INR" ? Math.round(balanceUsd * fxRate) : Number(balanceUsd.toFixed(2));
-      balInput.value = String(disp);
+      if (currency === "INR") {
+        balInput.value = fxRate !== null ? String(Math.round(balanceUsd * fxRate)) : "";
+        balInput.placeholder = fxRate !== null ? "" : "Waiting for live FX rate";
+      } else {
+        balInput.value = String(Number(balanceUsd.toFixed(2)));
+        balInput.placeholder = "";
+      }
     }
     if (planUnitNote) {
       planUnitNote.textContent = currency === "INR"
-        ? `Displayed in INR @ 1 USD = ₹${fxRate.toFixed(2)} (${fxSource}). Gold spot conversion is per troy oz (31.10g); lot size stays XAUUSD standard (100 oz).`
+        ? (fxRate !== null
+            ? `Displayed in INR @ 1 USD = ₹${fxRate.toFixed(2)} (${fxSource}). Gold spot conversion is per troy oz (31.10g); lot size stays XAUUSD standard (100 oz).`
+            : "Waiting for live USD→INR FX rate (or enter your rate manually above).")
         : "Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.";
     }
   }
@@ -688,7 +696,7 @@
       liveHero.textContent = fmtMoney(curPrice) + arrow;
     }
     if (basisNote) {
-      if (currency === "INR") {
+      if (currency === "INR" && fxRate !== null) {
         const per10gInr = (curPrice * fxRate) / GRAMS_PER_TROY_OZ * 10;
         const diffTxt = lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2
           ? ` · vs ${DATA.brokerSymbol}: ${fmtSignedMoney(lastSpot - DATA.engineClose)}`
@@ -697,7 +705,7 @@
       } else if (lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2) {
         basisNote.textContent = `Spot XAU vs ${DATA.brokerSymbol} snapshot diff: ${fmtSignedMoney(lastSpot - DATA.engineClose)}`;
       } else {
-        basisNote.textContent = `1 USD = ₹${fxRate.toFixed(2)} (${fxSource})`;
+        basisNote.textContent = fxRate !== null ? `1 USD = ₹${fxRate.toFixed(2)} (${fxSource})` : "Live USD→INR FX loading...";
       }
     }
 
@@ -884,6 +892,7 @@
     if (balInput) balInput.addEventListener("input", () => {
       const v = Number(balInput.value);
       if (Number.isFinite(v) && v > 0) {
+        if (currency === "INR" && fxRate === null) return;
         balanceUsd = currency === "INR" ? (v / fxRate) : v;
         try { localStorage.setItem("gold_engine_balance_usd", String(balanceUsd)); } catch {}
         updateAllNumbers();
@@ -950,14 +959,10 @@
         }
       } catch {}
     }
-    if (fxBadge) fxBadge.textContent = `1 USD = ₹${fxRate.toFixed(2)} (editable fallback)`;
+    if (fxBadge) fxBadge.textContent = "FX unavailable — enter rate";
   }
 
   async function pollSpot() {
-    if (DATA.isSynthetic) {
-      if (liveStatus) liveStatus.textContent = "SYNTHETIC DEMO (live feed paused)";
-      return;
-    }
     try {
       const res = await fetch("https://api.gold-api.com/price/XAU", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
