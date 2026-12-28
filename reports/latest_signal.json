@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-28T11:35:48.357453+00:00",
+  "generated_at": "2026-12-28T11:39:25.994679+00:00",
   "bar_time": "2026-12-28T08:00:00+00:00",
   "symbol": "XAUUSD",
   "broker_symbol": "GC=F",
   "timeframe": "H4",
   "source": "yfinance",
   "is_synthetic": false,
-  "price": 3611.6,
+  "price": 3611.0,
   "action": "SELL",
-  "raw_score": -0.5404,
-  "confidence": 0.7593,
-  "ml_prob_up": 0.5366,
+  "raw_score": -0.5451,
+  "confidence": 0.7633,
+  "ml_prob_up": 0.5464,
   "grade": "A",
   "regime": {
     "regime": "ranging",
     "confidence": 0.7,
     "adx": 24.7,
-    "bb_width_pct": 1.9205,
-    "efficiency_ratio": 0.1153,
-    "atr_pct": 0.7336,
+    "bb_width_pct": 1.9228,
+    "efficiency_ratio": 0.1179,
+    "atr_pct": 0.7338,
     "ma_aligned_up": false,
     "ma_aligned_down": true,
     "position_size_mult": 0.8,
@@ -30,25 +30,25 @@
   "components": [
     {
       "name": "trend",
-      "score": -0.8113,
+      "score": -0.813,
       "weight": 0.4,
-      "weighted_score": -0.3245,
-      "summary": "EMA12/26/50 bearish stack (close 3611.60 vs EMA50 3656.72)",
+      "weighted_score": -0.3252,
+      "summary": "EMA12/26/50 bearish stack (close 3611.00 vs EMA50 3656.69)",
       "metrics": {
-        "ema_12": 3624.9,
-        "ema_26": 3636.03,
-        "ema_50": 3656.72
+        "ema_12": 3624.81,
+        "ema_26": 3635.99,
+        "ema_50": 3656.69
       }
     },
     {
       "name": "momentum",
-      "score": -0.3017,
+      "score": -0.3091,
       "weight": 0.2,
-      "weighted_score": -0.0603,
-      "summary": "RSI 42.7, MACD hist +0.59, +DI/-DI 13.5/24.5",
+      "weighted_score": -0.0618,
+      "summary": "RSI 42.5, MACD hist +0.55, +DI/-DI 13.5/24.5",
       "metrics": {
-        "rsi_14": 42.66,
-        "macd_hist": 0.593,
+        "rsi_14": 42.48,
+        "macd_hist": 0.554,
         "plus_di": 13.47,
         "minus_di": 24.53
       }
@@ -66,7 +66,7 @@
         "liquidity_sweep": "none",
         "bull_fvgs": 0,
         "bear_fvgs": 1,
-        "range_position": 0.18
+        "range_position": 0.176
       }
     },
     {
@@ -86,39 +86,39 @@
       "score": 0.0,
       "weight": 0.0,
       "weighted_score": 0.0,
-      "summary": "Mid-range (BB %B=0.34, RSI=42.7)",
+      "summary": "Mid-range (BB %B=0.33, RSI=42.5)",
       "metrics": {
-        "bb_pct_b": 0.337,
-        "rsi_14": 42.66
+        "bb_pct_b": 0.329,
+        "rsi_14": 42.48
       }
     },
     {
       "name": "macro_dxy_yield",
-      "score": -0.4534,
+      "score": -0.4705,
       "weight": 0.15,
-      "weighted_score": -0.068,
-      "summary": "DXY +0.12% rising (bearish gold); US10Y +0.36% rising",
+      "weighted_score": -0.0706,
+      "summary": "DXY +0.13% rising (bearish gold); US10Y +0.36% rising",
       "metrics": {
-        "dxy_chg_pct": 0.122,
+        "dxy_chg_pct": 0.133,
         "us10y_chg_pct": 0.359
       }
     },
     {
       "name": "ml_probability",
-      "score": 0.0732,
+      "score": 0.0929,
       "weight": 0.0,
       "weighted_score": 0.0,
-      "summary": "Causal logistic P(up in 6 bars) = 53.7%",
+      "summary": "Causal logistic P(up in 6 bars) = 54.6%",
       "metrics": {
-        "prob_up": 0.5366
+        "prob_up": 0.5464
       }
     }
   ],
   "reasons": [
-    "EMA12/26/50 bearish stack (close 3611.60 vs EMA50 3656.72)",
+    "EMA12/26/50 bearish stack (close 3611.00 vs EMA50 3656.69)",
     "Bearish LH/LL structure (3663.40 -> 3581.60)",
-    "DXY +0.12% rising (bearish gold); US10Y +0.36% rising",
-    "RSI 42.7, MACD hist +0.59, +DI/-DI 13.5/24.5"
+    "DXY +0.13% rising (bearish gold); US10Y +0.36% rising",
+    "RSI 42.5, MACD hist +0.55, +DI/-DI 13.5/24.5"
   ],
   "warnings": [
     "Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread",
@@ -126,25 +126,25 @@
   ],
   "trade_plan": {
     "direction": "SELL",
-    "entry": 3611.6,
-    "stop_loss": 3647.37,
-    "take_profit_1": 3540.06,
-    "take_profit_2": 3504.29,
+    "entry": 3611.0,
+    "stop_loss": 3646.77,
+    "take_profit_1": 3539.46,
+    "take_profit_2": 3503.69,
     "sl_distance": 35.77,
     "risk_reward_tp1": 2.0,
     "risk_reward_tp2": 3.0,
     "suggested_lots": 0.02,
     "account_balance": 10000.0,
     "risk_pct": 0.8,
-    "invalidation": "Close above 3647.37 invalidates bearish setup"
+    "invalidation": "Close above 3646.77 invalidates bearish setup"
   },
   "key_levels": {
-    "ema_12": 3624.9,
-    "ema_26": 3636.03,
-    "ema_50": 3656.72,
+    "ema_12": 3624.81,
+    "ema_26": 3635.99,
+    "ema_50": 3656.69,
     "ema_200": 3760.07,
-    "bb_upper": 3657.71,
-    "bb_lower": 3588.13,
+    "bb_upper": 3657.72,
+    "bb_lower": 3588.06,
     "swing_high": 3663.4,
     "swing_low": 3581.6,
     "orb_high": null,
