@@ -95,7 +95,7 @@ def get_preset_config(
 
 def run_benchmark(
     timeframes: list[str],
-    source: str = "auto",
+    source: str = "mt5",
     symbol: str = "XAUUSD",
     bars_by_tf: dict[str, int] | None = None,
     spread_slippage_usd: float = 0.40,
@@ -241,7 +241,7 @@ def render_benchmark_markdown(report: dict[str, Any]) -> str:
 def run_exit_experiment(
     timeframes: list[str] | None = None,
     preset_name: str = "trend_macro_ablation",
-    source: str = "auto",
+    source: str = "mt5",
     symbol: str = "XAUUSD",
     spread_slippage_usd: float = 0.40,
     datasets_override: dict[str, MarketDataset] | None = None,

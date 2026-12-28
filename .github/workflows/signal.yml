@@ -1,9 +1,8 @@
-name: Gold Signal Engine
+name: Gold Signal Engine (Cloud Yahoo Reference)
 
 on:
-  schedule:
-    # Every 4 hours Mon-Fri at :05 UTC (just after H4 close)
-    - cron: "5 */4 * * 1-5"
+  # NOTE: Broker MT5 runs ONLY locally on Windows (RUN_LOCAL.bat).
+  # Automatic cron is disabled so delayed Yahoo GC=F never overwrites MT5 data silently.
   workflow_dispatch:
     inputs:
       timeframe:
@@ -18,7 +17,7 @@ on:
           - M30
           - M15
       preset:
-        description: "Strategy preset (validated across H1/H4/D1 benchmark)"
+        description: "Strategy preset"
         required: false
         default: "trend_macro_ablation"
         type: choice
@@ -30,7 +29,7 @@ on:
           - no_volatile
           - baseline
       exit_mode:
-        description: "Exit-management rule (60/40 holdout validated)"
+        description: "Exit-management rule"
         required: false
         default: "partial_1r"
         type: choice
@@ -39,19 +38,6 @@ on:
           - atr_trail
           - be_at_1r
           - fixed
-      source:
-        description: "Live data source"
-        required: false
-        default: "auto"
-        type: choice
-        options:
-          - auto
-          - yfinance
-      horizon:
-        description: "ML prediction horizon in bars"
-        required: false
-        default: "6"
-        type: string
 
 permissions:
   contents: write
@@ -67,8 +53,6 @@ jobs:
       TIMEFRAME: ${{ github.event.inputs.timeframe || 'H4' }}
       PRESET: ${{ github.event.inputs.preset || 'trend_macro_ablation' }}
       EXIT_MODE: ${{ github.event.inputs.exit_mode || 'partial_1r' }}
-      SOURCE: ${{ github.event.inputs.source || 'auto' }}
-      HORIZON: ${{ github.event.inputs.horizon || '6' }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
@@ -88,7 +72,7 @@ jobs:
           pip install -r requirements.txt
           pip install --no-deps -e .
 
-      - name: Run Gold Signal Engine & build dashboard
+      - name: Run explicit delayed Yahoo GC=F reference (NOT MT5)
         run: |
           python -m gold_engine.cli run \
             --symbol XAUUSD \
@@ -96,8 +80,7 @@ jobs:
             --bars 1400 \
             --preset "$PRESET" \
             --exit-mode "$EXIT_MODE" \
-            --source "$SOURCE" \
-            --horizon "$HORIZON" \
+            --source yfinance \
             --with-backtest \
             --write-reports \
             --build-docs \
@@ -120,7 +103,7 @@ jobs:
             docs/index.html
           retention-days: 14
 
-      - name: Commit updated reports and dashboard
+      - name: Commit updated reference reports and dashboard
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -128,6 +111,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore(signal): update gold signal (${TIMEFRAME}, ${PRESET}, ${SOURCE})"
+            git commit -m "chore(signal): update cloud Yahoo reference (${TIMEFRAME}, ${PRESET})"
             git push
           fi

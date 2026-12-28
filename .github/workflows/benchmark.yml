@@ -44,7 +44,7 @@ jobs:
           python -m gold_engine.cli compare \
             --symbol XAUUSD \
             --timeframes H1 H4 D1 \
-            --source auto \
+            --source yfinance \
             --horizon "$HORIZON" \
             --spread-slippage "$SPREAD_SLIPPAGE" \
             --out reports/benchmark.json \

@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 import numpy as np
 
+from .data import BAR_SECONDS
 from .indicators import adx, atr, bollinger, efficiency_ratio, ema, macd, rsi
 from .macro import analyze_macro
 from .ml_model import CausalLogisticModel, build_feature_matrix, fit_and_predict_at
@@ -299,12 +300,47 @@ def _score_mean_reversion(pf: PreparedFeatures, idx: int) -> tuple[float, str, d
     return score, f"{state} (BB %B={pb:.2f}, RSI={r:.1f})", {"bb_pct_b": round(pb, 3), "rsi_14": round(r, 2)}
 
 
+def compute_staleness(
+    bar_time: str,
+    timeframe: str,
+    live_tick_time: str | None = None,
+    now_utc: datetime | None = None,
+) -> tuple[bool, str, float]:
+    """Return (is_stale, reason, bar_age_minutes_since_close)."""
+    now = now_utc if now_utc is not None else datetime.now(timezone.utc)
+    bar_s = BAR_SECONDS.get(timeframe.upper(), 3600)
+    bar_open = datetime.fromisoformat(bar_time.replace("Z", "+00:00")).astimezone(timezone.utc)
+    bar_close_ts = bar_open.timestamp() + bar_s
+    age_s = max(0.0, now.timestamp() - bar_close_ts)
+    age_min = age_s / 60.0
+
+    # Weekend market closure check (gold spot closed Sat 00:00 UTC through Sun 22:00 UTC)
+    is_weekend_closed = (now.weekday() == 5) or (now.weekday() == 6 and now.hour < 22)
+    if is_weekend_closed:
+        return True, f"STALE: Gold market closed for weekend (last closed bar {age_min / 60.0:.1f}h ago)", age_min
+
+    # Check live MT5 tick freshness first if present
+    if live_tick_time is not None:
+        tick_dt = datetime.fromisoformat(live_tick_time.replace("Z", "+00:00")).astimezone(timezone.utc)
+        tick_age = max(0.0, (now - tick_dt).total_seconds())
+        if tick_age > 120.0:
+            return True, f"STALE: MT5 tick is {tick_age:.0f}s old (>120s). Check MT5 connection/internet.", age_min
+
+    # Closed-bar freshness: allow 2 bar intervals (+ 15 min buffer) during open market
+    max_age_s = max(2 * bar_s + 900, 2700)
+    if age_s > max_age_s:
+        return True, f"STALE: Last closed {timeframe} bar is {age_min / 60.0:.1f}h old (> {max_age_s / 3600.0:.1f}h limit).", age_min
+
+    return False, "", age_min
+
+
 def evaluate_bar(
     pf: PreparedFeatures,
     idx: int,
     config: EngineConfig | None = None,
     cached_ml_model: CausalLogisticModel | None = None,
     fit_ml: bool = True,
+    now_utc: datetime | None = None,
 ) -> tuple[SignalResult, CausalLogisticModel | None]:
     """Compute a complete, strictly causal signal at bar index `idx`."""
     cfg = config or EngineConfig()
@@ -337,6 +373,10 @@ def evaluate_bar(
     macro_s, macro_m, macro_lbl = analyze_macro(
         bar.time, pf.dataset.dxy_bars, pf.dxy_times, pf.dataset.us10y_bars, pf.us10y_times
     )
+    if pf.dataset.macro_source == "yahoo_delayed" and macro_s is not None:
+        macro_lbl = f"{macro_lbl} (delayed Yahoo)"
+    elif pf.dataset.macro_source == "mt5" and macro_s is not None:
+        macro_lbl = f"{macro_lbl} (MT5)"
 
     ml_prob: float | None = None
     model_out = cached_ml_model
@@ -438,7 +478,19 @@ def evaluate_bar(
         conf *= 0.78
 
     if pf.dataset.source in ("yfinance", "yahoo_http"):
-        warnings.append("Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread")
+        warnings.append("Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread (NOT MT5 spot)")
+    if pf.dataset.macro_source == "yahoo_delayed":
+        warnings.append("Macro DXY/US10Y loaded from Yahoo Finance (delayed) because broker MT5 lacked those symbols")
+    is_latest_bar = idx == len(pf.dataset.bars) - 1
+    if is_latest_bar:
+        tick_time = pf.dataset.live_tick.time if pf.dataset.live_tick is not None else None
+        is_stale, stale_reason, bar_age_min = compute_staleness(
+            bar.time, pf.dataset.timeframe, live_tick_time=tick_time, now_utc=now_utc
+        )
+        if is_stale:
+            warnings.insert(0, stale_reason)
+    else:
+        is_stale, stale_reason, bar_age_min = False, "", 0.0
     warnings.append("Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)")
 
     # Optional strict quality / risk filter gates
@@ -567,12 +619,19 @@ def evaluate_bar(
     }
 
     result = SignalResult(
-        generated_at=datetime.now(timezone.utc).isoformat(),
+        generated_at=(now_utc or datetime.now(timezone.utc)).isoformat(),
         bar_time=bar.time,
         symbol=pf.dataset.symbol,
         broker_symbol=pf.dataset.broker_symbol,
+        broker_name=pf.dataset.broker_name,
         timeframe=pf.dataset.timeframe,
         source=pf.dataset.source,
+        macro_source=pf.dataset.macro_source,
+        server_utc_offset_hours=pf.dataset.server_utc_offset_hours,
+        is_stale=is_stale,
+        stale_reason=stale_reason,
+        bar_age_minutes=bar_age_min,
+        live_tick=pf.dataset.live_tick if is_latest_bar else None,
         price=price,
         action=action,
         raw_score=raw_score,
@@ -592,11 +651,13 @@ def evaluate_bar(
 
 
 def generate_latest_signal(
-    dataset: MarketDataset, config: EngineConfig | None = None
+    dataset: MarketDataset,
+    config: EngineConfig | None = None,
+    now_utc: datetime | None = None,
 ) -> SignalResult:
-    """Evaluate the latest closed/available bar of a dataset."""
+    """Evaluate the latest CLOSED bar of a dataset."""
     if len(dataset.bars) < 55:
-        raise ValueError(f"Need at least 55 bars to analyze gold; received {len(dataset.bars)}.")
+        raise ValueError(f"Need at least 55 closed bars to analyze gold; received {len(dataset.bars)}.")
     pf = prepare_features(dataset)
-    res, _ = evaluate_bar(pf, len(dataset.bars) - 1, config=config, fit_ml=True)
+    res, _ = evaluate_bar(pf, len(dataset.bars) - 1, config=config, fit_ml=True, now_utc=now_utc)
     return res

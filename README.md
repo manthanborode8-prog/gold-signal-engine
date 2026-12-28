@@ -1,82 +1,53 @@
-# Gold (XAUUSD) Signal Engine — GitHub Actions Edition
+# Gold (XAUUSD) Strict MT5 Signal Engine
 
-A lightweight, **leak-free**, regime-adaptive **BUY / SELL / NEUTRAL** probabilistic signal engine for **Gold (`XAUUSD` / `GC=F`)** designed to run automatically on **GitHub Actions** and publish a live dashboard via **GitHub Pages**.
+A **MetaTrader 5 (MT5)-first**, leak-free gold (`XAUUSD`) `BUY / SELL / NEUTRAL` calculation engine designed for a **Windows PC** connected to your own broker's MT5 terminal (demo account is enough).
 
-> **Disclaimer:** This project is for **research and educational use only**. It outputs probabilistic directional estimates — **not financial advice**. No algorithm or model can guarantee gold prices or profits.
+> **Disclaimer:** Price can be exact from your broker's MT5; `BUY / SELL` is strictly a probabilistic calculation — **not** a guarantee and **not** financial advice.
 
-## What It Combines
+## Key Safeguards Built In
 
-| Component | Method | Purpose |
-|---|---|---|
-| **Regime Classifier** | ADX, Kaufman Efficiency Ratio, EMA alignment, causal BB/ATR percentiles | Detects `trending_up`, `trending_down`, `ranging`, `volatile`, or `quiet` and adapts ensemble weights & stop width |
-| **Trend & Momentum** | EMA 12/26/50 stack, EMA slope, Wilder RSI, MACD histogram, +DI/-DI | Captures directional persistence |
-| **Mean Reversion** | Bollinger `%B` & RSI extremes | Active in `ranging` regimes, dampened in strong trends |
-| **Structure & Liquidity (ICT/SMC)** | Strictly confirmed swing highs/lows (no lookahead), BOS, liquidity sweeps, unfilled FVGs | Detects institutional breakouts and stop-hunts |
-| **Opening Range Breakout (ORB)** | Asian-session range (00:00–06:59 UTC) breakout | Gold-specific London/NY breakout signal |
-| **Macro Context** | Causal inverse `DXY` (`DX-Y.NYB`) & `US10Y` (`^TNX`) momentum | Flags USD/yield tailwinds and decorrelation conflicts |
-| **Causal ML Probability** | Pure-NumPy L2-regularized Logistic Regression trained **only** on resolved past labels (`j + horizon <= t`) | Estimates `P(gold higher in N bars)` with zero future leakage |
+1. **Strict MT5-only default (`--source mt5`)** — NO silent fallback to Yahoo `GC=F` futures. If MT5 is closed, logged out, or the symbol isn't in Market Watch, the engine stops with a clear error. (`--source yfinance` exists only as an explicit flag for cloud research.)
+2. **Closed candles only** — reads MT5 via `copy_rates_from_pos(..., start_pos=1, ...)` and filters trailing unclosed UTC candles so forming candles never trigger premature signals.
+3. **Broker server time → UTC fix** — MT5 returns bar/tick epochs in broker server time (commonly UTC+2 / UTC+3). The engine converts timestamps to true UTC using either `--server-utc-offset <HOURS>` or auto-detection against UTC rounded to 15 min.
+4. **Single price source on the dashboard** — `gold-api.com` is removed. Local mode (`gold-engine serve`) serves `docs/` and streams **only your MT5 Bid/Ask/Spread tick** via `/api/live`.
+5. **Live `STALE` warnings** — flags old closed bars, stale ticks (>120s), disconnected MT5, and weekend market closures in both `LATEST_SIGNAL.md` and a prominent red dashboard banner.
+6. **Test data strictly separated** — no `data/` sample CSVs or demo modes exist in production code. Test math fixtures live exclusively inside `tests/fixtures.py`, and `_append_history()` refuses `csv`/test rows.
+7. **Transparent macro labelling** — checks broker MT5 first for DXY/US10Y; if missing in MT5, loads them from Yahoo Finance and labels them **`delayed Yahoo`** everywhere.
 
-Plus:
-- **Gold-calibrated risk gates:** SL minimum (`max(2.50, 1.0×ATR, 1.5×ATR×regime_mult)`), rollover thin-liquidity warning (21:00–23:00 UTC), Asian quiet-session note, volatility dampener, and DXY conflict warning.
-- **Walk-forward out-of-sample backtester:** fills at **next bar open**, deducts round-trip spread/slippage (default `$0.40/oz`), uses conservative SL-before-TP intrabar order, supports `partial_1r` / `atr_trail` / `be_at_1r` / `fixed` exits, and reports win rate, profit factor, max drawdown, directional hit rate, and comparison vs Buy & Hold.
-- **Standalone GitHub Pages dashboard (`docs/index.html`):** zero-CDN dark/gold HTML report with SVG candlesticks, historical BUY/SELL arrows, equity curve, component breakdown, and recent log.
-- **Optional Alerts:** Telegram or Discord webhooks configured through GitHub Repository Secrets.
+## Requirements
 
-## Project Structure
+- **Windows PC** (MT5 Python API runs on Windows only — **cannot** run on GitHub Actions)
+- **Broker MetaTrader 5 terminal** installed and logged in (demo account is fine)
+- **Python 3.10+**
 
-```text
-gold-signal-engine/
-├── .github/workflows/
-│   ├── signal.yml          # Scheduled GitHub Actions bot (every 4h Mon-Fri + manual run)
-│   └── test.yml            # Automated test suite
-├── docs/index.html         # Generated GitHub Pages dashboard (live XAU spot + TradingView + USD/INR)
-├── reports/                # latest_signal.json, LATEST_SIGNAL.md, backtest_summary.json, signal_history.csv
-├── src/gold_engine/        # Core engine (pure Python + NumPy; yfinance optional for live fetch)
-└── tests/                  # Unit tests + explicit anti-lookahead verification
-```
+## Quick Start (One-Click on Windows)
 
-## Quick Start (Local)
+1. Open your broker's **MetaTrader 5** terminal and log in.
+2. Enable your gold symbol in **Market Watch** (e.g. `XAUUSD`, `XAUUSDm`, `GOLD`).
+3. Double-click **`RUN_LOCAL.bat`** (creates `.venv`, installs dependencies + `MetaTrader5`, runs strict MT5 on closed `H4` candles, and launches the live dashboard at `http://127.0.0.1:8765/`).
 
-```bash
+## Manual CLI Usage
+
+```powershell
 pip install -r requirements.txt
+pip install MetaTrader5
 pip install --no-deps -e .
 
-# Live data from Yahoo Finance (GC=F + DXY + US10Y; or local MT5 if running)
-python -m gold_engine.cli run --timeframe H4 --bars 1400 --preset trend_macro_ablation --exit-mode partial_1r --source auto --with-backtest --write-reports --build-docs
+# Strict MT5 run on closed H4 candles
+python -m gold_engine.cli run `
+  --source mt5 `
+  --mt5-symbol XAUUSDm `
+  --server-utc-offset 2 `
+  --timeframe H4 `
+  --bars 1400 `
+  --preset trend_macro_ablation `
+  --exit-mode partial_1r `
+  --with-backtest --write-reports --build-docs
 
-# Walk-forward backtest JSON only
-python -m gold_engine.cli backtest --timeframe H1 --source auto --spread-slippage 0.40
+# Serve dashboard locally with live MT5 /api/live ticks (Bid/Ask/Spread)
+python -m gold_engine.cli serve --docs-dir docs --mt5-symbol XAUUSDm --server-utc-offset 2
 
-# Run tests
+# Run test suite
 pytest -v
 ```
-
-## Deploy on GitHub (Free)
-
-1. **Create a GitHub repository** (e.g., `gold-signal-engine`) and push this folder:
-   ```bash
-   git init
-   git add .
-   git commit -m "feat: initial gold signal engine"
-   git branch -M main
-   git remote add origin https://github.com/<YOUR_USER>/gold-signal-engine.git
-   git push -u origin main
-   ```
-2. **Enable Actions write permissions** (so the workflow can commit updated `reports/` and `docs/index.html`):
-   - Repo **Settings → Actions → General → Workflow permissions → Read and write permissions**.
-3. **Enable GitHub Pages** (for your live web dashboard):
-   - Repo **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main`, Folder: `/docs`**.
-4. **Run it once manually:**
-   - Go to **Actions → Gold Signal Engine → Run workflow**, choose `timeframe = H1`, `source = auto`.
-   - After it finishes, inspect the **Job Summary**, `reports/LATEST_SIGNAL.md`, or your live GitHub Pages URL `https://<YOUR_USER>.github.io/gold-signal-engine/`.
-5. **Optional — Telegram / Discord Alerts:**
-   - Add Repository Secrets under **Settings → Secrets and variables → Actions**:
-     - Telegram: `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
-     - Discord: `DISCORD_WEBHOOK_URL`
-   - Never commit tokens or webhook URLs to code.
-
-## Data Source Notes
-
-- On GitHub Actions (`--source auto`), the engine uses **Yahoo Finance** (`GC=F` COMEX gold futures proxy, plus `DX-Y.NYB` and `^TNX`). Yahoo futures quotes may be **~15 minutes delayed** and do not include your broker's live spread.
-- On a local Windows machine running **MetaTrader 5** with `pip install MetaTrader5`, `--source auto` automatically upgrades to broker-exact `XAUUSD` bars.
-- Always double-check red-folder USD events (CPI, NFP, FOMC, Powell) before acting on any signal.
+*(Omit `--server-utc-offset` to auto-detect from a fresh MT5 tick, or set it explicitly when running on weekends / closed market.)*

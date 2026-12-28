@@ -13,11 +13,15 @@ from .models import SignalResult
 def format_signal_message(signal: SignalResult) -> str:
     """Format a compact plain-text signal alert."""
     tp = signal.trade_plan
+    stale_tag = " [STALE DATA]" if signal.is_stale else ""
+    macro_tag = " (macro: delayed Yahoo)" if signal.macro_source == "yahoo_delayed" else ""
     lines = [
-        f"Gold ({signal.symbol} {signal.timeframe}): {signal.action} (Grade {signal.grade})",
-        f"Price: ${signal.price:.2f} | Score: {signal.raw_score:+.3f} | Conf: {signal.confidence * 100:.0f}%",
+        f"Gold ({signal.broker_symbol} {signal.timeframe} via {signal.source.upper()}){stale_tag}: {signal.action} (Grade {signal.grade})",
+        f"Closed Bar Price: ${signal.price:.2f} | Score: {signal.raw_score:+.3f} | Conf: {signal.confidence * 100:.0f}%{macro_tag}",
         f"Regime: {signal.regime.regime} | Session: {signal.session}",
     ]
+    if signal.is_stale and signal.stale_reason:
+        lines.insert(0, signal.stale_reason)
     if signal.ml_prob_up is not None:
         lines.append(f"ML P(up): {signal.ml_prob_up * 100:.1f}%")
     if tp.entry is not None:

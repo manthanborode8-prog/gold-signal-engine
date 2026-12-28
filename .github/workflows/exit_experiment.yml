@@ -24,7 +24,7 @@ jobs:
             --symbol XAUUSD \
             --timeframes H1 H4 D1 \
             --preset trend_macro_ablation \
-            --source auto \
+            --source yfinance \
             --spread-slippage 0.40 \
             --out reports/exit_experiment.json \
             --write-report reports/EXIT_EXPERIMENT.md

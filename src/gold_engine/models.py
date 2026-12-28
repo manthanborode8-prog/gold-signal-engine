@@ -1,4 +1,4 @@
-"""Typed data structures for the gold signal engine."""
+"""Typed data structures for the MT5-first gold signal engine."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ Grade = Literal["A", "B", "C", "NO_TRADE"]
 
 @dataclass(frozen=True)
 class Bar:
-    """Single OHLCV candle in UTC."""
+    """Single CLOSED OHLCV candle normalized to UTC ISO-8601."""
 
     time: str
     open: float
@@ -26,8 +26,22 @@ class Bar:
 
 
 @dataclass(frozen=True)
+class LiveTick:
+    """Latest broker tick from MetaTrader 5 (normalized to UTC ISO-8601)."""
+
+    time: str
+    bid: float
+    ask: float
+    mid: float
+    spread: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
 class MarketDataset:
-    """Gold bars plus optional aligned/recent macro series."""
+    """Closed gold bars, optional live MT5 tick, and explicitly sourced macro series."""
 
     symbol: str
     broker_symbol: str
@@ -37,6 +51,12 @@ class MarketDataset:
     dxy_bars: list[Bar] = field(default_factory=list)
     us10y_bars: list[Bar] = field(default_factory=list)
     note: str = ""
+    broker_name: str = ""
+    server_utc_offset_hours: float | None = None
+    macro_source: str = "unavailable"  # mt5 | yahoo_delayed | csv | unavailable
+    dxy_source: str = "unavailable"
+    us10y_source: str = "unavailable"
+    live_tick: LiveTick | None = None
 
 
 @dataclass(frozen=True)
@@ -97,14 +117,21 @@ class TradePlan:
 
 @dataclass(frozen=True)
 class SignalResult:
-    """Complete output for a single bar timestamp."""
+    """Complete output for a single closed bar timestamp."""
 
     generated_at: str
     bar_time: str
     symbol: str
     broker_symbol: str
+    broker_name: str
     timeframe: str
     source: str
+    macro_source: str
+    server_utc_offset_hours: float | None
+    is_stale: bool
+    stale_reason: str
+    bar_age_minutes: float
+    live_tick: LiveTick | None
     price: float
     action: Action
     raw_score: float  # [-1.0, +1.0]
@@ -126,8 +153,15 @@ class SignalResult:
             "bar_time": self.bar_time,
             "symbol": self.symbol,
             "broker_symbol": self.broker_symbol,
+            "broker_name": self.broker_name,
             "timeframe": self.timeframe,
             "source": self.source,
+            "macro_source": self.macro_source,
+            "server_utc_offset_hours": self.server_utc_offset_hours,
+            "is_stale": self.is_stale,
+            "stale_reason": self.stale_reason,
+            "bar_age_minutes": round(self.bar_age_minutes, 1),
+            "live_tick": self.live_tick.to_dict() if self.live_tick is not None else None,
             "price": round(self.price, 2),
             "action": self.action,
             "raw_score": round(self.raw_score, 4),
@@ -146,7 +180,7 @@ class SignalResult:
                 for k, v in self.key_levels.items()
             },
             "disclaimer": (
-                "Probabilistic research and educational output only. "
+                "Probabilistic calculation and educational output only. "
                 "Not financial advice. No engine can guarantee market direction."
             ),
         }

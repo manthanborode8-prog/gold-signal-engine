@@ -1,4 +1,4 @@
-"""Self-contained dark/gold HTML dashboard generator for GitHub Pages with live spot XAU and USD/INR switcher."""
+"""Self-contained dark/gold HTML dashboard generator (MT5-only live ticks, STALE alerts, USD/INR switcher)."""
 
 from __future__ import annotations
 
@@ -192,14 +192,14 @@ def _build_tradingview_section(timeframe: str) -> str:
     return f"""
     <section class="card">
       <div class="section-head">
-        <h2>TradingView Live XAUUSD Chart</h2>
+        <h2>Reference TradingView Chart (External — Not Broker MT5)</h2>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <a href="https://www.tradingview.com/chart/tmhe0OI3/?symbol=OANDA%3AXAUUSD" rel="noopener nofollow" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;background:#eab308;color:#0b0f19;font-size:0.78rem;font-weight:700;text-decoration:none;">Open Your Saved Layout ↗</a>
-          <span class="badge badge-info">OANDA:XAUUSD · IST</span>
+          <span class="badge badge-info">OANDA:XAUUSD · Reference only</span>
         </div>
       </div>
-      <div class="muted" style="margin-top:4px;">TradingView blocks embedding private saved layouts inside external sites, so the live public XAUUSD widget is embedded below and the button opens your layout (<code>tmhe0OI3</code>) directly on <code>XAUUSD</code>.</div>
-      <div class="tradingview-widget-container" style="height:440px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;margin-top:8px;">
+      <div class="muted" style="margin-top:4px;">Your broker's MT5 price above is the primary trading price. TradingView is shown only as an external visual reference (private layout <code>tmhe0OI3</code> opens via the button).</div>
+      <div class="tradingview-widget-container" style="height:420px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;margin-top:8px;">
         <div class="tradingview-widget-container__widget" style="height:calc(100% - 24px);width:100%;"></div>
         <div class="muted" style="font-size:0.72rem;text-align:right;padding:3px 8px;">
           <a href="https://www.tradingview.com/symbols/XAUUSD/" rel="noopener nofollow" target="_blank" style="color:#94a3b8;text-decoration:none;">XAUUSD Live Chart by TradingView</a>
@@ -260,6 +260,15 @@ def _build_live_chart_script(
         "defaultRiskPct": tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2),
         "engineClose": round(signal.price, 2),
         "brokerSymbol": signal.broker_symbol,
+        "brokerName": signal.broker_name,
+        "source": signal.source,
+        "macroSource": signal.macro_source,
+        "serverUtcOffset": signal.server_utc_offset_hours,
+        "barTime": signal.bar_time,
+        "timeframe": signal.timeframe,
+        "isStale": signal.is_stale,
+        "staleReason": signal.stale_reason,
+        "liveTick": signal.live_tick.to_dict() if signal.live_tick is not None else None,
     }
     safe_json = json.dumps(chart_payload).replace("</", "<\\/")
     return f"""
@@ -279,6 +288,10 @@ def _build_live_chart_script(
   const liveTracker = document.getElementById("live-trade-tracker");
   const basisNote = document.getElementById("live-basis-note");
   const dot = document.getElementById("live-dot");
+  const staleBanner = document.getElementById("stale-banner");
+  const staleText = document.getElementById("stale-reason-text");
+  const liveBadge = document.getElementById("live-feed-badge");
+  const tickStrip = document.getElementById("mt5-tick-strip");
 
   const btnUsd = document.getElementById("btn-curr-usd");
   const btnInr = document.getElementById("btn-curr-inr");
@@ -293,9 +306,11 @@ def _build_live_chart_script(
   let currency = "USD";
   let fxRate = null; // fetched live from open.er-api.com / frankfurter.app (no hardcoded fake rate)
   let fxSource = "loading";
-  let lastSpot = null;
+  let lastTick = DATA.liveTick;
+  let lastSpot = lastTick ? Number(lastTick.mid) : null;
   let prevSpot = null;
   let liveBar = null;
+  let lastLiveOkMs = 0;
   let balanceUsd = Number(DATA.defaultBalanceUsd) || 10000;
 
   try {{
@@ -387,9 +402,18 @@ def _build_live_chart_script(
   function updateAllNumbers() {{
     const curPrice = lastSpot !== null ? lastSpot : DATA.engineClose;
     if (heroSub) {{
-      heroSub.textContent = currency === "INR"
-        ? `Spot XAU/oz in INR (Engine ${{DATA.brokerSymbol}}: ${{fmtMoney(DATA.engineClose)}})`
-        : `Live Spot XAU/USD (Engine ${{DATA.brokerSymbol}}: $${{DATA.engineClose.toFixed(2)}})`;
+      heroSub.textContent = DATA.source === "mt5"
+        ? `Broker MT5 (${{DATA.brokerSymbol}}) · Closed Bar: ${{fmtMoney(DATA.engineClose)}}`
+        : `${{DATA.source.toUpperCase()}} (${{DATA.brokerSymbol}}, delayed) · Closed Bar: ${{fmtMoney(DATA.engineClose)}}`;
+    }}
+    if (tickStrip) {{
+      if (lastTick && Number.isFinite(Number(lastTick.bid))) {{
+        tickStrip.textContent = `MT5 Bid: ${{fmtMoney(Number(lastTick.bid))}} · Ask: ${{fmtMoney(Number(lastTick.ask))}} · Spread: $${{Number(lastTick.spread).toFixed(2)}} · Tick: ${{fmtIST(lastTick.time_utc || lastTick.time)}} IST`;
+      }} else {{
+        tickStrip.textContent = DATA.source === "mt5"
+          ? "No live MT5 tick available — run 'gold-engine serve' on your Windows PC with MT5 logged in."
+          : "External reference mode (not MT5). No broker bid/ask spread available.";
+      }}
     }}
     if (liveHero) {{
       const col = prevSpot === null ? "#f3f4f6" : (curPrice > prevSpot ? "#4ade80" : (curPrice < prevSpot ? "#f87171" : "#f3f4f6"));
@@ -400,14 +424,9 @@ def _build_live_chart_script(
     if (basisNote) {{
       if (currency === "INR" && fxRate !== null) {{
         const per10gInr = (curPrice * fxRate) / GRAMS_PER_TROY_OZ * 10;
-        const diffTxt = lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2
-          ? ` · vs ${{DATA.brokerSymbol}}: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`
-          : "";
-        basisNote.textContent = `≈ ₹${{Math.round(per10gInr).toLocaleString("en-IN")}} / 10g spot (excl. duty/GST)${{diffTxt}}`;
-      }} else if (lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2) {{
-        basisNote.textContent = `Spot XAU vs ${{DATA.brokerSymbol}} snapshot diff: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`;
+        basisNote.textContent = `≈ ₹${{Math.round(per10gInr).toLocaleString("en-IN")}} / 10g (excl. duty/GST)`;
       }} else {{
-        basisNote.textContent = fxRate !== null ? `1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}})` : "Live USD→INR FX loading...";
+        basisNote.textContent = fxRate !== null ? `1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}})` : "ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}";
       }}
     }}
 
@@ -664,34 +683,65 @@ def _build_live_chart_script(
     if (fxBadge) fxBadge.textContent = "FX unavailable — enter rate";
   }}
 
-  async function pollSpot() {{
+  function setStaleState(isStale, reason, label) {{
+    if (staleBanner) staleBanner.style.display = isStale ? "block" : "none";
+    if (staleText && reason) staleText.textContent = reason;
+    if (liveBadge) {{
+      liveBadge.className = isStale ? "badge badge-stale" : "badge badge-live";
+    }}
+    if (dot) dot.style.background = isStale ? "#ef4444" : "#22c55e";
+    if (liveStatus && label) liveStatus.textContent = label;
+  }}
+
+  function evaluateClientStaleness() {{
+    const now = Date.now();
+    const barCloseMs = Date.parse(DATA.barTime) + (({{M15:900,M30:1800,H1:3600,H4:14400,D1:86400}}[DATA.timeframe] || 14400) * 1000);
+    const barAgeHrs = Math.max(0, (now - barCloseMs) / 3600000);
+    const maxHrs = Math.max((({{M15:0.25,M30:0.5,H1:1,H4:4,D1:24}}[DATA.timeframe] || 4) * 2 + 0.25), 0.75);
+    const tickStale = lastLiveOkMs === 0 || (now - lastLiveOkMs) > 120000;
+    if (DATA.isStale) {{
+      setStaleState(true, DATA.staleReason || `STALE: Last closed bar is ${{barAgeHrs.toFixed(1)}}h old.`, `STALE · ${{barAgeHrs.toFixed(1)}}h old`);
+    }} else if (barAgeHrs > maxHrs) {{
+      setStaleState(true, `STALE: Last closed ${{DATA.timeframe}} bar is ${{barAgeHrs.toFixed(1)}}h old — MT5 or script has not updated.`, `STALE · ${{barAgeHrs.toFixed(1)}}h old`);
+    }} else if (tickStale && window.location.protocol !== "file:") {{
+      setStaleState(true, "STALE: Live MT5 /api/live feed unreachable — showing last closed snapshot only (no external gold price substituted).", "STALE · MT5 OFFLINE");
+    }}
+  }}
+
+  async function pollMt5Live() {{
+    // Only poll our OWN local MT5 /api/live endpoint — never substitute an external gold feed!
+    if (window.location.protocol === "file:") {{
+      setStaleState(true, "Snapshot opened directly as file:// — start 'gold-engine serve' on your PC for live MT5 ticks.", "SNAPSHOT (STATIC)");
+      return;
+    }}
     try {{
-      const res = await fetch("https://api.gold-api.com/price/XAU", {{ cache: "no-store" }});
-      if (!res.ok) throw new Error(`HTTP ${{res.status}}`);
+      const res = await fetch("/api/live", {{ cache: "no-store" }});
       const json = await res.json();
-      const p = Number(json.price);
-      if (Number.isFinite(p) && p > 100) {{
-        prevSpot = lastSpot;
-        lastSpot = p;
-        if (!liveBar) {{
-          const lastC = DATA.bars[DATA.bars.length - 1].c;
-          liveBar = {{ t: json.updatedAt || new Date().toISOString(), o: lastC, h: Math.max(lastC, p), l: Math.min(lastC, p), c: p }};
-        }} else {{
-          liveBar.t = json.updatedAt || new Date().toISOString();
-          liveBar.c = p;
-          liveBar.h = Math.max(liveBar.h, p);
-          liveBar.l = Math.min(liveBar.l, p);
-        }}
-        if (dot) dot.style.background = "#22c55e";
-        if (liveStatus) {{
-          const ts = new Date().toLocaleTimeString("en-IN", {{ timeZone: "Asia/Kolkata", hour12: false }});
-          liveStatus.textContent = `LIVE XAU SPOT · ${{ts}} IST`;
-        }}
-        updateAllNumbers();
+      if (!res.ok || json.error) throw new Error(json.error || `HTTP ${{res.status}}`);
+      const p = Number(json.mid);
+      if (!Number.isFinite(p) || p <= 100) throw new Error("Invalid MT5 tick price");
+      prevSpot = lastSpot;
+      lastSpot = p;
+      lastTick = json;
+      if (json.stale) {{
+        setStaleState(true, `STALE: MT5 tick is ${{Number(json.age_seconds).toFixed(0)}}s old. Check MT5 terminal connection / market hours.`, `STALE · MT5 ${{Number(json.age_seconds).toFixed(0)}}s`);
+      }} else {{
+        lastLiveOkMs = Date.now();
+        const ts = new Date().toLocaleTimeString("en-IN", {{ timeZone: "Asia/Kolkata", hour12: false }});
+        setStaleState(false, "", `LIVE MT5 · ${{ts}} IST`);
       }}
+      if (!liveBar) {{
+        const lastC = DATA.bars[DATA.bars.length - 1].c;
+        liveBar = {{ t: json.time_utc || new Date().toISOString(), o: lastC, h: Math.max(lastC, p), l: Math.min(lastC, p), c: p }};
+      }} else {{
+        liveBar.t = json.time_utc || new Date().toISOString();
+        liveBar.c = p;
+        liveBar.h = Math.max(liveBar.h, p);
+        liveBar.l = Math.min(liveBar.l, p);
+      }}
+      updateAllNumbers();
     }} catch {{
-      if (dot) dot.style.background = "#eab308";
-      if (liveStatus) liveStatus.textContent = "LIVE FEED RETRYING (showing snapshot)";
+      evaluateClientStaleness();
     }}
   }}
 
@@ -700,8 +750,9 @@ def _build_live_chart_script(
   updateCurrencyButtons();
   updateAllNumbers();
   fetchFxRate();
-  pollSpot();
-  setInterval(pollSpot, 10000);
+  pollMt5Live();
+  setInterval(pollMt5Live, 2000);
+  setInterval(evaluateClientStaleness, 5000);
 }})();
 </script>
 """
@@ -720,7 +771,32 @@ def render_dashboard_html(
         "SELL": "#ef4444",
         "NEUTRAL": "#eab308",
     }[signal.action]
-    source_badge = f'<span class="badge badge-live">ENGINE: {html.escape(signal.source.upper())}</span>'
+    source_badge = (
+        f'<span class="badge badge-live">MT5: {html.escape(signal.broker_symbol)}</span>'
+        if signal.source == "mt5"
+        else f'<span class="badge badge-warn">{html.escape(signal.source.upper())} (DELAYED — NOT MT5)</span>'
+    )
+    macro_badge = (
+        '<span class="badge badge-warn">MACRO: DELAYED YAHOO</span>'
+        if signal.macro_source == "yahoo_delayed"
+        else (
+            '<span class="badge badge-live">MACRO: MT5</span>'
+            if signal.macro_source == "mt5"
+            else '<span class="badge badge-info">MACRO: N/A</span>'
+        )
+    )
+    stale_display = "block" if signal.is_stale else "none"
+    stale_msg = html.escape(signal.stale_reason) if signal.stale_reason else "Data feed stale — do not treat this snapshot as live."
+    offset_label = (
+        f"Server {signal.server_utc_offset_hours:+.2f}h → UTC"
+        if signal.server_utc_offset_hours is not None
+        else "UTC"
+    )
+    initial_tick_text = (
+        f"MT5 Bid: ${signal.live_tick.bid:.2f} · Ask: ${signal.live_tick.ask:.2f} · Spread: ${signal.live_tick.spread:.2f}"
+        if signal.live_tick is not None
+        else "No live MT5 tick — start 'gold-engine serve' on Windows PC with MT5 logged in."
+    )
 
     comp_rows = []
     for c in signal.components:
@@ -848,7 +924,12 @@ def render_dashboard_html(
     }}
     .badge-live {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }}
     .badge-warn {{ background: rgba(234,179,8,0.16); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }}
+    .badge-stale {{ background: rgba(239,68,68,0.20); color: #fca5a5; border: 1px solid rgba(239,68,68,0.55); }}
     .badge-info {{ background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid #334155; }}
+    .stale-banner {{
+      background: rgba(127,29,29,0.55); border: 1px solid #ef4444; color: #fecaca;
+      border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-weight: 600; font-size: 0.9rem;
+    }}
     .curr-toggle {{
       display: inline-flex; background: #0d1320; border: 1px solid #334155; border-radius: 999px; padding: 2px;
     }}
@@ -914,32 +995,39 @@ def render_dashboard_html(
   <div class="wrap">
     <header>
       <div>
-        <h1>Gold (XAUUSD) Probabilistic Signal Engine</h1>
-        <div class="muted">Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC · Bar {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC · {html.escape(signal.timeframe)}</div>
+        <h1>Gold (XAUUSD) MT5 Signal Engine</h1>
+        <div class="muted">Closed Bar: {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC ({html.escape(offset_label)}) · {html.escape(signal.timeframe)} · Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC</div>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
         <div class="curr-toggle" role="group" aria-label="Currency selector">
           <button id="btn-curr-usd" type="button" class="curr-btn active">USD ($)</button>
           <button id="btn-curr-inr" type="button" class="curr-btn">INR (₹)</button>
         </div>
-        <span class="badge badge-live"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">CONNECTING LIVE SPOT...</span></span>
+        <span id="live-feed-badge" class="badge {'badge-stale' if signal.is_stale else 'badge-info'}"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">{'STALE' if signal.is_stale else 'CHECKING MT5...'}</span></span>
         {source_badge}
+        {macro_badge}
         <span class="badge badge-info">{html.escape(signal.regime.regime.upper())}</span>
       </div>
     </header>
 
+    <div id="stale-banner" class="stale-banner" style="display:{stale_display};">
+      ⚠️ <span id="stale-reason-text">{stale_msg}</span>
+    </div>
+
     <section class="card hero">
       <div>
-        <div class="muted">Latest Engine Guess (Not Financial Advice)</div>
+        <div class="muted">Closed-Candle Engine Calculation (Not Financial Advice)</div>
         <div class="signal-word">{signal.action}</div>
         <div class="muted">Grade: <strong>{signal.grade}</strong> · Score: <strong>{signal.raw_score:+.3f}</strong> · Confidence: <strong>{signal.confidence * 100:.0f}%</strong> · ML P(up): <strong>{ml_txt}</strong></div>
       </div>
       <div style="text-align:right">
-        <div id="hero-price-sub" class="muted">Live Spot XAU/USD (Engine {html.escape(signal.broker_symbol)}: ${signal.price:.2f})</div>
+        <div id="hero-price-sub" class="muted">{html.escape(signal.source.upper())} ({html.escape(signal.broker_symbol)}) · Closed Bar: ${signal.price:.2f}</div>
         <div id="live-hero-price" style="font-size:1.9rem;font-weight:700;transition:color 0.25s">${signal.price:.2f}</div>
         <div id="live-basis-note" class="muted">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
       </div>
     </section>
+
+    <div id="mt5-tick-strip" class="live-strip muted" style="margin:-6px 0 16px;">{html.escape(initial_tick_text)}</div>
 
     <section class="card">
       <div class="section-head">
@@ -970,7 +1058,7 @@ def render_dashboard_html(
     <section class="card">
       <div class="section-head">
         <h2>Price Action &amp; Out-of-Sample Signals (Live Candle + Last 110 {html.escape(signal.timeframe)} Bars)</h2>
-        <span class="muted">Green ▲ = BUY · Red ▼ = SELL · Blue dashed = LIVE XAU Spot</span>
+        <span class="muted">Green ▲ = BUY · Red ▼ = SELL · Blue dashed = LIVE MT5 Tick</span>
       </div>
       {price_svg}
       <div id="chart-tooltip" class="muted" style="margin-top:6px;">Hover any candle to inspect IST timestamp, OHLC, and signal markers.</div>
@@ -995,7 +1083,7 @@ def render_dashboard_html(
     {hist_rows_html}
 
     <footer>
-      Live spot price updates every 10s via <code>api.gold-api.com/price/XAU</code>; live USD/INR FX via <code>open.er-api.com</code> (fallback <code>frankfurter.app</code>); engine signals &amp; backtest refresh every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>. Educational research only — not financial advice.
+      Primary price &amp; closed candles come strictly from your broker's <strong>MetaTrader 5</strong> terminal via local <code>/api/live</code> (no silent Yahoo or third-party spot substitution). DXY/US10Y fall back to Yahoo Finance only if missing in MT5 and are labelled <strong>delayed</strong>. FX display uses <code>open.er-api.com</code>. Educational research only — not financial advice.
     </footer>
   </div>
   {live_script}

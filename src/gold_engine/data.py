@@ -1,4 +1,4 @@
-"""Market data loaders for Gold (XAUUSD / GC=F) and macro context (DXY, US10Y)."""
+"""Strict MT5-first market data loader with closed-candle enforcement and server-time -> UTC conversion."""
 
 from __future__ import annotations
 
@@ -8,11 +8,11 @@ import math
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable
 
-from .models import Bar, MarketDataset
+from .models import Bar, LiveTick, MarketDataset
 
 SYMBOL_ALIASES = {
     "GOLD": "XAUUSD",
@@ -23,6 +23,10 @@ SYMBOL_ALIASES = {
     "XAUUSD.ECN": "XAUUSD",
     "GC=F": "XAUUSD",
 }
+
+MT5_GOLD_CANDIDATES = ("XAUUSD", "XAUUSDm", "XAUUSD.r", "XAUUSD.raw", "XAUUSD.pro", "XAUUSDc", "GOLD", "GOLDm")
+MT5_DXY_CANDIDATES = ("USDX", "DXY", "DX", "USDOLLAR", "USDX.r", "DXY.cash")
+MT5_US10Y_CANDIDATES = ("US10Y", "TNX", "TNOTE10", "UST10Y")
 
 YF_MAP = {
     "XAUUSD": "GC=F",
@@ -64,14 +68,59 @@ BAR_SECONDS = {
 def normalize_symbol(raw: str) -> str:
     """Normalize common gold broker suffixes to canonical XAUUSD."""
     s = raw.upper().strip()
-    for suf in (".CASH", ".R", ".ECN", "_STD", ".STD"):
+    for suf in (".CASH", ".R", ".RAW", ".PRO", ".ECN", "_STD", ".STD"):
         if s.endswith(suf):
             s = s[: -len(suf)]
     if s in SYMBOL_ALIASES:
         return SYMBOL_ALIASES[s]
-    if s.endswith("M") and s[:-1] in SYMBOL_ALIASES:
-        return SYMBOL_ALIASES[s[:-1]]
+    if s.endswith(("M", "C")) and s[:-1] in SYMBOL_ALIASES:
+        s = s[:-1]
+        return SYMBOL_ALIASES[s]
     return s
+
+
+def compute_server_utc_offset_seconds(
+    server_epoch: float,
+    now_utc_epoch: float | None = None,
+    explicit_offset_hours: float | None = None,
+) -> int:
+    """Compute MT5 broker server offset from UTC in seconds (rounded to nearest 15 min).
+
+    Example: broker server clock is UTC+2 (EET) -> returns +7200 so utc_ts = server_ts - 7200.
+    """
+    if explicit_offset_hours is not None:
+        return int(round(explicit_offset_hours * 3600))
+    now_ts = now_utc_epoch if now_utc_epoch is not None else datetime.now(timezone.utc).timestamp()
+    raw_diff = server_epoch - now_ts
+    # Only auto-detect if the tick is reasonably fresh; otherwise weekend/stale clock skews detection
+    if abs(raw_diff) > 15 * 3600:
+        raise ValueError(
+            f"Cannot safely auto-detect MT5 broker server UTC offset (tick vs UTC diff={raw_diff / 3600:.2f}h). "
+            "Pass --server-utc-offset explicitly (e.g. --server-utc-offset 2 or 3)."
+        )
+    rounded = int(round(raw_diff / 900.0) * 900)
+    if rounded < -12 * 3600 or rounded > 14 * 3600:
+        raise ValueError(f"Detected MT5 server UTC offset {rounded / 3600:.2f}h is out of range [-12, +14].")
+    return rounded
+
+
+def server_epoch_to_utc_iso(server_epoch: float, offset_seconds: int) -> str:
+    """Convert an MT5 broker-server Unix timestamp to a true UTC ISO-8601 string."""
+    return datetime.fromtimestamp(float(server_epoch) - offset_seconds, tz=timezone.utc).isoformat()
+
+
+def drop_unclosed_bars(bars: list[Bar], timeframe: str, now_utc: datetime | None = None) -> list[Bar]:
+    """Drop any trailing candle whose close time has not yet passed in UTC."""
+    if not bars:
+        return []
+    now = now_utc if now_utc is not None else datetime.now(timezone.utc)
+    bar_s = BAR_SECONDS.get(timeframe.upper(), 3600)
+    closed: list[Bar] = []
+    for b in bars:
+        open_dt = datetime.fromisoformat(b.time.replace("Z", "+00:00")).astimezone(timezone.utc)
+        if open_dt.timestamp() + bar_s <= now.timestamp():
+            closed.append(b)
+    return closed
 
 
 def resample_h4(bars: list[Bar]) -> list[Bar]:
@@ -104,10 +153,7 @@ def resample_h4(bars: list[Bar]) -> list[Bar]:
 def _clean_bars(bars: Iterable[Bar], max_bars: int) -> list[Bar]:
     dedup: dict[str, Bar] = {}
     for b in bars:
-        if any(
-            v is None or not math.isfinite(v)
-            for v in (b.open, b.high, b.low, b.close)
-        ):
+        if any(v is None or not math.isfinite(v) for v in (b.open, b.high, b.low, b.close)):
             continue
         if b.high < b.low or b.close <= 0:
             continue
@@ -137,10 +183,7 @@ def load_csv(path: str | Path, max_bars: int = 1000) -> list[Bar]:
         for row in reader:
             raw_t = row[t_col].strip()
             dt = datetime.fromisoformat(raw_t.replace("Z", "+00:00"))
-            if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            else:
-                dt = dt.astimezone(timezone.utc)
+            dt = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
             vol = float(row[v_col]) if v_col and row[v_col] not in (None, "") else 0.0
             bars.append(
                 Bar(
@@ -204,13 +247,13 @@ def _fetch_yfinance_lib(ticker: str, timeframe: str, max_bars: int, period_overr
         )
     if tf == "H4":
         bars = resample_h4(bars)
-    return _clean_bars(bars, max_bars)
+    return drop_unclosed_bars(_clean_bars(bars, max_bars + 2), tf)[-max_bars:]
 
 
 def _fetch_yahoo_http(
     ticker: str, timeframe: str, max_bars: int, timeout: int = 15, period_override: str | None = None
 ) -> list[Bar]:
-    """Dependency-free Yahoo Finance v8 chart fallback."""
+    """Dependency-free Yahoo Finance v8 chart fallback for delayed macro feeds or explicit yfinance mode."""
     tf = timeframe.upper()
     interval = YF_INTERVAL[tf]
     range_str = period_override or YF_RANGE[interval]
@@ -221,7 +264,7 @@ def _fetch_yahoo_http(
     )
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "Mozilla/5.0 (compatible; gold-signal-engine/0.1)"},
+        headers={"User-Agent": "Mozilla/5.0 (compatible; gold-signal-engine/0.2)"},
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         payload = json.loads(resp.read().decode("utf-8"))
@@ -252,65 +295,17 @@ def _fetch_yahoo_http(
         bars.append(Bar(time=dt.isoformat(), open=float(o), high=float(h), low=float(l), close=float(c), volume=float(v)))
     if tf == "H4":
         bars = resample_h4(bars)
-    return _clean_bars(bars, max_bars)
-
-
-def _fetch_mt5(symbol: str, timeframe: str, max_bars: int) -> tuple[str, list[Bar]] | None:
-    try:
-        import MetaTrader5 as mt5  # type: ignore
-    except ImportError:
-        return None
-    if not mt5.initialize():
-        return None
-    try:
-        tf_map = {
-            "M15": mt5.TIMEFRAME_M15,
-            "M30": mt5.TIMEFRAME_M30,
-            "H1": mt5.TIMEFRAME_H1,
-            "H4": mt5.TIMEFRAME_H4,
-            "D1": mt5.TIMEFRAME_D1,
-        }
-        mt5_tf = tf_map.get(timeframe.upper())
-        if mt5_tf is None:
-            return None
-        chosen = None
-        for cand in ("XAUUSD", "XAUUSDm", "XAUUSD.r", "GOLD", symbol):
-            info = mt5.symbol_info(cand)
-            if info is not None:
-                if not info.visible:
-                    mt5.symbol_select(cand, True)
-                chosen = cand
-                break
-        if chosen is None:
-            return None
-        rates = mt5.copy_rates_from_pos(chosen, mt5_tf, 0, max_bars)
-        if rates is None or len(rates) == 0:
-            return None
-        bars = [
-            Bar(
-                time=datetime.fromtimestamp(int(r["time"]), tz=timezone.utc).isoformat(),
-                open=float(r["open"]),
-                high=float(r["high"]),
-                low=float(r["low"]),
-                close=float(r["close"]),
-                volume=float(r["tick_volume"]),
-            )
-            for r in rates
-        ]
-        return chosen, _clean_bars(bars, max_bars)
-    finally:
-        mt5.shutdown()
+    return drop_unclosed_bars(_clean_bars(bars, max_bars + 2), tf)[-max_bars:]
 
 
 def fetch_yahoo_ticker(ticker: str, timeframe: str, max_bars: int) -> tuple[str, list[Bar]]:
-    """Fetch ticker via yfinance library, falling back to shorter range and stdlib Yahoo HTTP."""
+    """Fetch closed bars via yfinance library, falling back to shorter range and stdlib Yahoo HTTP."""
     errors: list[str] = []
     interval = YF_INTERVAL[timeframe.upper()]
     periods = [YF_RANGE[interval]]
     fb = YF_RANGE_FALLBACK.get(interval)
     if fb and fb not in periods:
         periods.append(fb)
-
     for period in periods:
         try:
             bars = _fetch_yfinance_lib(ticker, timeframe, max_bars, period_override=period)
@@ -328,23 +323,286 @@ def fetch_yahoo_ticker(ticker: str, timeframe: str, max_bars: int) -> tuple[str,
     raise RuntimeError(f"Failed to fetch {ticker} ({timeframe}): {detail}")
 
 
+def _pick_mt5_symbol(mt5: object, candidates: Iterable[str]) -> str | None:
+    for cand in candidates:
+        if not cand:
+            continue
+        info = mt5.symbol_info(cand)  # type: ignore[attr-defined]
+        if info is None:
+            continue
+        if not info.visible:
+            mt5.symbol_select(cand, True)  # type: ignore[attr-defined]
+        return cand
+    return None
+
+
+def _mt5_rates_to_bars(rates: object, offset_seconds: int, max_bars: int) -> list[Bar]:
+    bars = [
+        Bar(
+            time=server_epoch_to_utc_iso(int(r["time"]), offset_seconds),  # type: ignore[index]
+            open=float(r["open"]),  # type: ignore[index]
+            high=float(r["high"]),  # type: ignore[index]
+            low=float(r["low"]),  # type: ignore[index]
+            close=float(r["close"]),  # type: ignore[index]
+            volume=float(r["tick_volume"]),  # type: ignore[index]
+        )
+        for r in rates  # type: ignore[attr-defined]
+    ]
+    return _clean_bars(bars, max_bars)
+
+
+def fetch_mt5_live_tick(
+    mt5_symbol: str | None = None,
+    server_utc_offset_hours: float | None = None,
+) -> dict[str, object]:
+    """Read a single live tick directly from a logged-in MetaTrader 5 terminal (UTC-normalized)."""
+    try:
+        import MetaTrader5 as mt5  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError("MetaTrader5 package not installed. Run: pip install MetaTrader5") from exc
+    if not mt5.initialize():
+        raise RuntimeError(f"MT5 initialize() failed: {mt5.last_error()}")
+    try:
+        candidates = ([mt5_symbol] if mt5_symbol else []) + list(MT5_GOLD_CANDIDATES)
+        chosen = _pick_mt5_symbol(mt5, candidates)
+        if chosen is None:
+            raise RuntimeError(f"Gold symbol not found in MT5 Market Watch. Tried: {candidates}")
+        tick = mt5.symbol_info_tick(chosen)
+        if tick is None:
+            raise RuntimeError(f"No live tick returned by MT5 for {chosen}.")
+        acct = mt5.account_info()
+        broker_name = str(acct.company) if acct is not None and getattr(acct, "company", "") else ""
+        offset_s = compute_server_utc_offset_seconds(float(tick.time), explicit_offset_hours=server_utc_offset_hours)
+        tick_utc = datetime.fromtimestamp(float(tick.time) - offset_s, tz=timezone.utc)
+        bid = float(tick.bid)
+        ask = float(tick.ask)
+        mid = (bid + ask) / 2.0
+        age_s = max(0.0, (datetime.now(timezone.utc) - tick_utc).total_seconds())
+        return {
+            "source": "mt5",
+            "broker_name": broker_name,
+            "symbol": chosen,
+            "bid": round(bid, 2),
+            "ask": round(ask, 2),
+            "mid": round(mid, 2),
+            "spread": round(ask - bid, 2),
+            "time_utc": tick_utc.isoformat(),
+            "server_utc_offset_hours": round(offset_s / 3600.0, 2),
+            "age_seconds": round(age_s, 1),
+            "stale": age_s > 120.0,
+        }
+    finally:
+        mt5.shutdown()
+
+
+def _fetch_mt5_dataset(
+    symbol: str,
+    timeframe: str,
+    bars: int,
+    mt5_symbol: str | None = None,
+    server_utc_offset_hours: float | None = None,
+    include_macro: bool = True,
+) -> MarketDataset:
+    """Strictly load CLOSED candles + live tick from MT5; raise loudly on any failure."""
+    try:
+        import MetaTrader5 as mt5  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError(
+            "MT5 is required (--source mt5), but the MetaTrader5 package is not installed. "
+            "Install it on Windows with: pip install MetaTrader5"
+        ) from exc
+
+    if not mt5.initialize():
+        raise RuntimeError(
+            f"MT5 initialize() failed ({mt5.last_error()}). "
+            "Open your broker's MetaTrader 5 terminal, log in to your account (demo is fine), and retry. "
+            "Refusing to fall back silently to Yahoo futures."
+        )
+
+    try:
+        tf_map = {
+            "M15": mt5.TIMEFRAME_M15,
+            "M30": mt5.TIMEFRAME_M30,
+            "H1": mt5.TIMEFRAME_H1,
+            "H4": mt5.TIMEFRAME_H4,
+            "D1": mt5.TIMEFRAME_D1,
+        }
+        mt5_tf = tf_map.get(timeframe.upper())
+        if mt5_tf is None:
+            raise ValueError(f"Unsupported timeframe for MT5: {timeframe}")
+
+        # Explicit user symbol takes strict priority; otherwise try common gold variants
+        gold_candidates = [mt5_symbol] if mt5_symbol else list(MT5_GOLD_CANDIDATES)
+        if not mt5_symbol and symbol not in gold_candidates:
+            gold_candidates.insert(0, symbol)
+        chosen = _pick_mt5_symbol(mt5, gold_candidates)
+        if chosen is None:
+            raise RuntimeError(
+                f"Gold symbol not found in MT5 Market Watch (tried: {gold_candidates}). "
+                "Enable it in Market Watch and pass --mt5-symbol <EXACT_SYMBOL>."
+            )
+
+        tick = mt5.symbol_info_tick(chosen)
+        if tick is None:
+            raise RuntimeError(f"MT5 returned no tick for '{chosen}'. Check Market Watch / connection.")
+
+        offset_s = compute_server_utc_offset_seconds(
+            float(tick.time), explicit_offset_hours=server_utc_offset_hours
+        )
+        offset_hrs = round(offset_s / 3600.0, 2)
+
+        # CRITICAL: start_pos=1 skips the currently forming (unclosed) candle!
+        rates = mt5.copy_rates_from_pos(chosen, mt5_tf, 1, bars)
+        if rates is None or len(rates) == 0:
+            raise RuntimeError(f"MT5 returned zero closed {timeframe} bars for '{chosen}'.")
+        gold_bars = _mt5_rates_to_bars(rates, offset_s, bars)
+        gold_bars = drop_unclosed_bars(gold_bars, timeframe)
+        if not gold_bars:
+            raise RuntimeError(f"No closed UTC-validated {timeframe} bars available for '{chosen}'.")
+
+        acct = mt5.account_info()
+        broker_name = str(acct.company) if acct is not None and getattr(acct, "company", "") else ""
+
+        tick_utc = server_epoch_to_utc_iso(float(tick.time), offset_s)
+        live_tick = LiveTick(
+            time=tick_utc,
+            bid=round(float(tick.bid), 2),
+            ask=round(float(tick.ask), 2),
+            mid=round((float(tick.bid) + float(tick.ask)) / 2.0, 2),
+            spread=round(float(tick.ask) - float(tick.bid), 2),
+        )
+
+        # Macro: try broker MT5 first; only use Yahoo for missing macro and label as delayed!
+        dxy_bars: list[Bar] = []
+        dxy_source = "unavailable"
+        us10y_bars: list[Bar] = []
+        us10y_source = "unavailable"
+        if include_macro:
+            dxy_sym = _pick_mt5_symbol(mt5, MT5_DXY_CANDIDATES)
+            if dxy_sym is not None:
+                d_rates = mt5.copy_rates_from_pos(dxy_sym, mt5_tf, 1, bars)
+                if d_rates is not None and len(d_rates) > 0:
+                    dxy_bars = drop_unclosed_bars(_mt5_rates_to_bars(d_rates, offset_s, bars), timeframe)
+                    dxy_source = "mt5"
+            if not dxy_bars:
+                try:
+                    _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], timeframe, bars)
+                    if dxy_bars:
+                        dxy_source = "yahoo_delayed"
+                except Exception:
+                    dxy_bars = []
+
+            tnx_sym = _pick_mt5_symbol(mt5, MT5_US10Y_CANDIDATES)
+            if tnx_sym is not None:
+                t_rates = mt5.copy_rates_from_pos(tnx_sym, mt5_tf, 1, bars)
+                if t_rates is not None and len(t_rates) > 0:
+                    us10y_bars = drop_unclosed_bars(_mt5_rates_to_bars(t_rates, offset_s, bars), timeframe)
+                    us10y_source = "mt5"
+            if not us10y_bars:
+                try:
+                    _, us10y_bars = fetch_yahoo_ticker(YF_MAP["US10Y"], timeframe, bars)
+                    if us10y_bars:
+                        us10y_source = "yahoo_delayed"
+                except Exception:
+                    us10y_bars = []
+
+        if dxy_source == "mt5" and us10y_source == "mt5":
+            macro_source = "mt5"
+        elif "yahoo_delayed" in (dxy_source, us10y_source):
+            macro_source = "yahoo_delayed"
+        elif dxy_source == "mt5" or us10y_source == "mt5":
+            macro_source = "mt5"
+        else:
+            macro_source = "unavailable"
+
+        return MarketDataset(
+            symbol=normalize_symbol(symbol),
+            broker_symbol=chosen,
+            broker_name=broker_name,
+            timeframe=timeframe.upper(),
+            source="mt5",
+            bars=gold_bars,
+            dxy_bars=dxy_bars,
+            us10y_bars=us10y_bars,
+            server_utc_offset_hours=offset_hrs,
+            macro_source=macro_source,
+            dxy_source=dxy_source,
+            us10y_source=us10y_source,
+            live_tick=live_tick,
+            note=f"Closed MT5 candles from {broker_name or 'broker'} ({chosen}), server offset {offset_hrs:+.2f}h -> UTC.",
+        )
+    finally:
+        mt5.shutdown()
+
+
 def load_market_data(
     symbol: str = "XAUUSD",
-    timeframe: str = "H1",
-    bars: int = 600,
-    source: str = "auto",
+    timeframe: str = "H4",
+    bars: int = 1400,
+    source: str = "mt5",
     csv_path: str | None = None,
     dxy_csv_path: str | None = None,
     us10y_csv_path: str | None = None,
     include_macro: bool = True,
+    mt5_symbol: str | None = None,
+    server_utc_offset_hours: float | None = None,
 ) -> MarketDataset:
-    """Load real gold and optional macro OHLCV data according to requested source."""
+    """Load real market data strictly without silent cross-source fallbacks.
+
+    - "mt5" (default): requires live MT5 terminal; raises loudly if unavailable.
+    - "yfinance": explicit Yahoo Finance GC=F futures proxy (delayed; for research/CI only).
+    - "csv": explicit user-provided CSV file.
+    """
     canon = normalize_symbol(symbol)
     tf = timeframe.upper()
     if tf not in YF_INTERVAL:
         raise ValueError(f"Unsupported timeframe '{timeframe}'. Choose from {sorted(YF_INTERVAL)}.")
 
     src = source.lower()
+    if src == "mt5":
+        return _fetch_mt5_dataset(
+            canon,
+            tf,
+            bars,
+            mt5_symbol=mt5_symbol,
+            server_utc_offset_hours=server_utc_offset_hours,
+            include_macro=include_macro,
+        )
+
+    if src == "yfinance":
+        ticker = YF_MAP.get(canon, symbol)
+        used_source, gold_bars = fetch_yahoo_ticker(ticker, tf, bars)
+        dxy_bars: list[Bar] = []
+        us10y_bars: list[Bar] = []
+        dxy_src = "unavailable"
+        tnx_src = "unavailable"
+        if include_macro:
+            try:
+                _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], tf, bars)
+                if dxy_bars:
+                    dxy_src = "yahoo_delayed"
+            except Exception:
+                dxy_bars = []
+            try:
+                _, us10y_bars = fetch_yahoo_ticker(YF_MAP["US10Y"], tf, bars)
+                if us10y_bars:
+                    tnx_src = "yahoo_delayed"
+            except Exception:
+                us10y_bars = []
+        return MarketDataset(
+            symbol=canon,
+            broker_symbol=ticker,
+            timeframe=tf,
+            source=used_source,
+            bars=gold_bars,
+            dxy_bars=dxy_bars,
+            us10y_bars=us10y_bars,
+            macro_source="yahoo_delayed" if (dxy_bars or us10y_bars) else "unavailable",
+            dxy_source=dxy_src,
+            us10y_source=tnx_src,
+            note="EXPLICIT Yahoo Finance futures proxy (GC=F) — delayed, NOT broker MT5 spot.",
+        )
+
     if src == "csv":
         if not csv_path:
             raise ValueError("--csv is required when --source csv")
@@ -359,61 +617,13 @@ def load_market_data(
             bars=gold_bars,
             dxy_bars=dxy_bars,
             us10y_bars=us10y_bars,
+            macro_source="csv" if (dxy_bars or us10y_bars) else "unavailable",
+            dxy_source="csv" if dxy_bars else "unavailable",
+            us10y_source="csv" if us10y_bars else "unavailable",
             note=f"Loaded from user-provided CSV ({Path(csv_path).name}).",
         )
 
-    if src in ("auto", "mt5"):
-        mt5_res = _fetch_mt5(canon, tf, bars)
-        if mt5_res is not None:
-            broker_sym, gold_bars = mt5_res
-            dxy_bars: list[Bar] = []
-            us10y_bars: list[Bar] = []
-            if include_macro:
-                try:
-                    _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], tf, bars)
-                except Exception:
-                    dxy_bars = []
-                try:
-                    _, us10y_bars = fetch_yahoo_ticker(YF_MAP["US10Y"], tf, bars)
-                except Exception:
-                    us10y_bars = []
-            return MarketDataset(
-                symbol=canon,
-                broker_symbol=broker_sym,
-                timeframe=tf,
-                source="mt5",
-                bars=gold_bars,
-                dxy_bars=dxy_bars,
-                us10y_bars=us10y_bars,
-                note="Broker-exact prices from local MetaTrader 5 terminal.",
-            )
-        if src == "mt5":
-            raise RuntimeError("MT5 source requested, but MetaTrader5 is unavailable or not logged in.")
-
-    if src in ("auto", "yfinance"):
-        ticker = YF_MAP.get(canon, symbol)
-        used_source, gold_bars = fetch_yahoo_ticker(ticker, tf, bars)
-        dxy_bars = []
-        us10y_bars = []
-        if include_macro:
-            try:
-                _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], tf, bars)
-            except Exception:
-                dxy_bars = []
-            try:
-                _, us10y_bars = fetch_yahoo_ticker(YF_MAP["US10Y"], tf, bars)
-            except Exception:
-                us10y_bars = []
-        note = "Yahoo Finance futures proxy (GC=F); quotes may be ~15 min delayed and omit broker spread."
-        return MarketDataset(
-            symbol=canon,
-            broker_symbol=ticker,
-            timeframe=tf,
-            source=used_source,
-            bars=gold_bars,
-            dxy_bars=dxy_bars,
-            us10y_bars=us10y_bars,
-            note=note,
-        )
-
-    raise ValueError(f"Unsupported source '{source}'. Choose from auto, yfinance, mt5, csv.")
+    raise ValueError(
+        f"Unsupported source '{source}'. Choose strictly from: mt5 (default), yfinance, csv. "
+        "Silent fallback from MT5 to Yahoo is intentionally disabled."
+    )
