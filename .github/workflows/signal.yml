@@ -1,0 +1,108 @@
+name: Gold Signal Engine
+
+on:
+  schedule:
+    # Every 4 hours Mon-Fri at :05 UTC (just after H4 close)
+    - cron: "5 */4 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      timeframe:
+        description: "Chart timeframe"
+        required: false
+        default: "H1"
+        type: choice
+        options:
+          - M15
+          - M30
+          - H1
+          - H4
+          - D1
+      source:
+        description: "Data source (use 'demo' only for testing)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - yfinance
+          - demo
+      horizon:
+        description: "ML prediction horizon in bars"
+        required: false
+        default: "6"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gold-signal-update
+  cancel-in-progress: false
+
+jobs:
+  run-signal:
+    runs-on: ubuntu-latest
+    env:
+      TIMEFRAME: ${{ github.event.inputs.timeframe || 'H1' }}
+      SOURCE: ${{ github.event.inputs.source || 'auto' }}
+      HORIZON: ${{ github.event.inputs.horizon || '6' }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --no-deps -e .
+
+      - name: Run Gold Signal Engine & build dashboard
+        run: |
+          python -m gold_engine.cli run \
+            --symbol XAUUSD \
+            --timeframe "$TIMEFRAME" \
+            --bars 600 \
+            --source "$SOURCE" \
+            --horizon "$HORIZON" \
+            --with-backtest \
+            --write-reports \
+            --build-docs \
+            --notify \
+            --notify-only-actionable
+
+      - name: Append summary to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f reports/LATEST_SIGNAL.md ]; then
+            cat reports/LATEST_SIGNAL.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload signal reports artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gold-signal-reports
+          path: |
+            reports/
+            docs/index.html
+          retention-days: 14
+
+      - name: Commit updated reports and dashboard
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/ docs/index.html
+          if git diff --staged --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(signal): update gold signal (${TIMEFRAME}, ${SOURCE})"
+            git push
+          fi

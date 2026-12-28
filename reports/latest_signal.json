@@ -1,0 +1,152 @@
+{
+  "generated_at": "2026-12-28T10:58:07.255628+00:00",
+  "bar_time": "2026-10-16T23:00:00+00:00",
+  "symbol": "XAUUSD",
+  "broker_symbol": "sample_xauusd_h1.csv",
+  "timeframe": "H1",
+  "source": "csv",
+  "is_synthetic": true,
+  "price": 3050.83,
+  "action": "NEUTRAL",
+  "raw_score": 0.1933,
+  "confidence": 0.3067,
+  "ml_prob_up": 0.689,
+  "grade": "NO_TRADE",
+  "regime": {
+    "regime": "volatile",
+    "confidence": 0.55,
+    "adx": 19.5,
+    "bb_width_pct": 2.517,
+    "efficiency_ratio": 0.0297,
+    "atr_pct": 0.563,
+    "ma_aligned_up": true,
+    "ma_aligned_down": false,
+    "position_size_mult": 0.5,
+    "stop_width_mult": 1.5,
+    "recommended_style": "Defensive: reduce size, widen stops, wait for structure clarity"
+  },
+  "session": "Asian",
+  "atr": 17.18,
+  "components": [
+    {
+      "name": "trend",
+      "score": 0.7494,
+      "weight": 0.16,
+      "weighted_score": 0.1199,
+      "summary": "EMA12/26/50 bullish stack (close 3050.83 vs EMA50 3026.96)",
+      "metrics": {
+        "ema_12": 3054.56,
+        "ema_26": 3045.67,
+        "ema_50": 3026.96
+      }
+    },
+    {
+      "name": "momentum",
+      "score": 0.0382,
+      "weight": 0.12,
+      "weighted_score": 0.0046,
+      "summary": "RSI 52.4, MACD hist -3.07, +DI/-DI 26.8/23.5",
+      "metrics": {
+        "rsi_14": 52.43,
+        "macd_hist": -3.065,
+        "plus_di": 26.8,
+        "minus_di": 23.52
+      }
+    },
+    {
+      "name": "structure_liquidity",
+      "score": 0.15,
+      "weight": 0.26,
+      "weighted_score": 0.039,
+      "summary": "Bullish HH/HL structure (3017.08 -> 3104.30)",
+      "metrics": {
+        "last_swing_high": 3104.3,
+        "last_swing_low": 3017.08,
+        "recent_bos": "none",
+        "liquidity_sweep": "none",
+        "bull_fvgs": 0,
+        "bear_fvgs": 2,
+        "range_position": 0.542
+      }
+    },
+    {
+      "name": "orb_breakout",
+      "score": 0.6455,
+      "weight": 0.06,
+      "weighted_score": 0.0387,
+      "summary": "Bullish ORB breakout above 3047.55",
+      "metrics": {
+        "orb_high": 3047.55,
+        "orb_low": 3016.59,
+        "status": "breakout_up"
+      }
+    },
+    {
+      "name": "mean_reversion",
+      "score": 0.0,
+      "weight": 0.1,
+      "weighted_score": 0.0,
+      "summary": "Mid-range (BB %B=0.50, RSI=52.4)",
+      "metrics": {
+        "bb_pct_b": 0.499,
+        "rsi_14": 52.43
+      }
+    },
+    {
+      "name": "macro_dxy_yield",
+      "score": -0.2337,
+      "weight": 0.2,
+      "weighted_score": -0.0467,
+      "summary": "DXY +0.37% rising (bearish gold); US10Y +0.50% rising",
+      "metrics": {
+        "dxy_chg_pct": 0.369,
+        "us10y_chg_pct": 0.504
+      }
+    },
+    {
+      "name": "ml_probability",
+      "score": 0.378,
+      "weight": 0.1,
+      "weighted_score": 0.0378,
+      "summary": "Causal logistic P(up in 6 bars) = 68.9%",
+      "metrics": {
+        "prob_up": 0.689
+      }
+    }
+  ],
+  "reasons": [
+    "Composite score +0.19 inside neutral band (\u00b10.32)",
+    "Regime 'volatile' \u2014 waiting for clearer directional confluence"
+  ],
+  "warnings": [
+    "Asian session: lower liquidity outside London/NY hours",
+    "Elevated gold volatility (ATR=17.18, 0.56% of price): widen SL or reduce size",
+    "Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)"
+  ],
+  "trade_plan": {
+    "direction": "NEUTRAL",
+    "entry": null,
+    "stop_loss": null,
+    "take_profit_1": null,
+    "take_profit_2": null,
+    "sl_distance": null,
+    "risk_reward_tp1": null,
+    "risk_reward_tp2": null,
+    "suggested_lots": null,
+    "account_balance": 10000.0,
+    "risk_pct": 0.0,
+    "invalidation": "No active setup \u2014 stay flat until score crosses action threshold"
+  },
+  "key_levels": {
+    "ema_12": 3054.56,
+    "ema_26": 3045.67,
+    "ema_50": 3026.96,
+    "bb_upper": 3089.32,
+    "bb_lower": 3012.53,
+    "swing_high": 3104.3,
+    "swing_low": 3017.08,
+    "orb_high": 3047.55,
+    "orb_low": 3016.59
+  },
+  "disclaimer": "Probabilistic research and educational output only. Not financial advice. No engine can guarantee market direction."
+}

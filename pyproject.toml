@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gold-signal-engine"
+version = "0.1.0"
+description = "GitHub Actions-powered Gold (XAUUSD) probabilistic BUY/SELL signal engine with walk-forward backtesting and GitHub Pages dashboard."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+live = ["yfinance>=0.2.40", "pandas>=2.1"]
+mt5 = ["MetaTrader5>=5.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+gold-engine = "gold_engine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

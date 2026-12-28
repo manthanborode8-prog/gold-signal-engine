@@ -1,0 +1,2 @@
+generated_at,bar_time,symbol,timeframe,source,price,action,grade,raw_score,confidence,ml_prob_up,regime,entry,stop_loss,take_profit_1
+2026-12-28T10:58:07.255628+00:00,2026-10-16T23:00:00+00:00,XAUUSD,H1,csv,3050.83,NEUTRAL,NO_TRADE,+0.1933,0.3067,0.6890,volatile,,,
