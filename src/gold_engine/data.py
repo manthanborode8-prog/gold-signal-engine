@@ -39,6 +39,13 @@ YF_INTERVAL = {
 }
 
 YF_RANGE = {
+    "15m": "60d",
+    "30m": "60d",
+    "1h": "730d",
+    "1d": "5y",
+}
+
+YF_RANGE_FALLBACK = {
     "15m": "30d",
     "30m": "30d",
     "1h": "60d",
@@ -161,13 +168,13 @@ def save_csv(bars: list[Bar], path: str | Path) -> None:
             )
 
 
-def _fetch_yfinance_lib(ticker: str, timeframe: str, max_bars: int) -> list[Bar]:
+def _fetch_yfinance_lib(ticker: str, timeframe: str, max_bars: int, period_override: str | None = None) -> list[Bar]:
     import pandas as pd  # type: ignore
     import yfinance as yf  # type: ignore
 
     tf = timeframe.upper()
     interval = YF_INTERVAL[tf]
-    period = YF_RANGE[interval]
+    period = period_override or YF_RANGE[interval]
     df = yf.download(
         ticker,
         period=period,
@@ -200,11 +207,13 @@ def _fetch_yfinance_lib(ticker: str, timeframe: str, max_bars: int) -> list[Bar]
     return _clean_bars(bars, max_bars)
 
 
-def _fetch_yahoo_http(ticker: str, timeframe: str, max_bars: int, timeout: int = 15) -> list[Bar]:
+def _fetch_yahoo_http(
+    ticker: str, timeframe: str, max_bars: int, timeout: int = 15, period_override: str | None = None
+) -> list[Bar]:
     """Dependency-free Yahoo Finance v8 chart fallback."""
     tf = timeframe.upper()
     interval = YF_INTERVAL[tf]
-    range_str = YF_RANGE[interval]
+    range_str = period_override or YF_RANGE[interval]
     encoded = urllib.parse.quote(ticker, safe="")
     url = (
         f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}"
@@ -294,20 +303,27 @@ def _fetch_mt5(symbol: str, timeframe: str, max_bars: int) -> tuple[str, list[Ba
 
 
 def fetch_yahoo_ticker(ticker: str, timeframe: str, max_bars: int) -> tuple[str, list[Bar]]:
-    """Fetch ticker via yfinance library, falling back to stdlib Yahoo HTTP chart API."""
+    """Fetch ticker via yfinance library, falling back to shorter range and stdlib Yahoo HTTP."""
     errors: list[str] = []
-    try:
-        bars = _fetch_yfinance_lib(ticker, timeframe, max_bars)
-        if bars:
-            return "yfinance", bars
-    except Exception as exc:
-        errors.append(f"yfinance: {exc}")
-    try:
-        bars = _fetch_yahoo_http(ticker, timeframe, max_bars)
-        if bars:
-            return "yahoo_http", bars
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
-        errors.append(f"yahoo_http: {exc}")
+    interval = YF_INTERVAL[timeframe.upper()]
+    periods = [YF_RANGE[interval]]
+    fb = YF_RANGE_FALLBACK.get(interval)
+    if fb and fb not in periods:
+        periods.append(fb)
+
+    for period in periods:
+        try:
+            bars = _fetch_yfinance_lib(ticker, timeframe, max_bars, period_override=period)
+            if bars:
+                return "yfinance", bars
+        except Exception as exc:
+            errors.append(f"yfinance({period}): {exc}")
+        try:
+            bars = _fetch_yahoo_http(ticker, timeframe, max_bars, period_override=period)
+            if bars:
+                return "yahoo_http", bars
+        except (urllib.error.URLError, TimeoutError, ValueError, KeyError, OSError) as exc:
+            errors.append(f"yahoo_http({period}): {exc}")
     detail = "; ".join(errors) if errors else "empty response"
     raise RuntimeError(f"Failed to fetch {ticker} ({timeframe}): {detail}")
 

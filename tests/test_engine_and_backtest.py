@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from gold_engine.backtest import run_walk_forward_backtest
+from gold_engine.benchmark import render_benchmark_markdown, run_benchmark
 from gold_engine.cli import main as cli_main
 from gold_engine.dashboard import render_dashboard_html
 from gold_engine.data import load_market_data
@@ -79,6 +80,41 @@ class EngineAndBacktestTests(unittest.TestCase):
             self.assertTrue((ddir / "index.html").exists())
             parsed = json.loads((rdir / "latest_signal.json").read_text(encoding="utf-8"))
             self.assertEqual(parsed["symbol"], "XAUUSD")
+
+    def test_strict_filters_and_benchmark(self) -> None:
+        ds = load_market_data(symbol="XAUUSD", timeframe="H1", bars=320, source="demo")
+        base_sig = generate_latest_signal(ds, EngineConfig(horizon_bars=6))
+        self.assertIn("ema_200", base_sig.key_levels)
+
+        # Restricting to grade A/B and only_trending can never turn NEUTRAL into a trade
+        strict_sig = generate_latest_signal(
+            ds,
+            EngineConfig(
+                horizon_bars=6,
+                skip_volatile=True,
+                skip_low_liquidity_sessions=True,
+                require_htf_alignment=True,
+                require_no_macro_conflict=True,
+                min_grade="B",
+                only_trending=True,
+            ),
+        )
+        if base_sig.action == "NEUTRAL":
+            self.assertEqual(strict_sig.action, "NEUTRAL")
+        if strict_sig.action != "NEUTRAL":
+            self.assertIn(strict_sig.grade, ("A", "B"))
+            self.assertIn(strict_sig.regime.regime, ("trending_up", "trending_down"))
+
+        report = run_benchmark(
+            timeframes=["H1", "H4"],
+            source="demo",
+            bars_by_tf={"H1": 280, "H4": 240},
+            retrain_every=30,
+        )
+        self.assertEqual(len(report["results"]), 14)  # 2 timeframes * 7 presets
+        md = render_benchmark_markdown(report)
+        self.assertIn("strict_ab", md)
+        self.assertIn("trend_macro_ablation", md)
 
 
 if __name__ == "__main__":

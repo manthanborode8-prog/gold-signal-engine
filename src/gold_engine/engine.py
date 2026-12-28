@@ -74,7 +74,7 @@ REGIME_WEIGHTS: dict[RegimeType, dict[str, float]] = {
 
 @dataclass
 class EngineConfig:
-    """Configurable thresholds and account parameters."""
+    """Configurable thresholds, filter gates, and account parameters."""
 
     horizon_bars: int = 6
     action_threshold: float = 0.22
@@ -88,6 +88,13 @@ class EngineConfig:
     min_train_bars: int = 100
     max_train_bars: int = 400
     ml_l2_reg: float = 12.0
+    skip_volatile: bool = False
+    skip_low_liquidity_sessions: bool = False
+    require_htf_alignment: bool = False
+    require_no_macro_conflict: bool = False
+    min_grade: Grade | None = None
+    only_trending: bool = False
+    weight_overrides: dict[str, float] | None = None
 
 
 @dataclass
@@ -103,6 +110,7 @@ class PreparedFeatures:
     ema_12: np.ndarray
     ema_26: np.ndarray
     ema_50: np.ndarray
+    ema_200: np.ndarray
     rsi_14: np.ndarray
     macd_line: np.ndarray
     macd_sig: np.ndarray
@@ -134,6 +142,7 @@ def prepare_features(dataset: MarketDataset) -> PreparedFeatures:
     ema_12 = ema(closes, 12)
     ema_26 = ema(closes, 26)
     ema_50 = ema(closes, 50)
+    ema_200 = ema(closes, 200)
     rsi_14 = rsi(closes, 14)
     macd_line, macd_sig, macd_hist = macd(closes, 12, 26, 9)
     atr_14 = atr(highs, lows, closes, 14)
@@ -165,6 +174,7 @@ def prepare_features(dataset: MarketDataset) -> PreparedFeatures:
         ema_12=ema_12,
         ema_26=ema_26,
         ema_50=ema_50,
+        ema_200=ema_200,
         rsi_14=rsi_14,
         macd_line=macd_line,
         macd_sig=macd_sig,
@@ -345,24 +355,24 @@ def evaluate_bar(
     elif cached_ml_model is not None and np.all(np.isfinite(pf.ml_features[idx])):
         ml_prob = cached_ml_model.predict_proba_one(pf.ml_features[idx])
 
-    base_weights = REGIME_WEIGHTS[regime.regime]
+    base_weights = cfg.weight_overrides if cfg.weight_overrides is not None else REGIME_WEIGHTS[regime.regime]
     raw_items: list[tuple[str, float | None, float, str, dict]] = [
-        ("trend", trend_s, base_weights["trend"], trend_lbl, trend_m),
-        ("momentum", mom_s, base_weights["momentum"], mom_lbl, mom_m),
+        ("trend", trend_s, base_weights.get("trend", 0.0), trend_lbl, trend_m),
+        ("momentum", mom_s, base_weights.get("momentum", 0.0), mom_lbl, mom_m),
         (
             "structure_liquidity",
             struct_s,
-            base_weights["structure_liquidity"],
+            base_weights.get("structure_liquidity", 0.0),
             "; ".join(struct_notes) if struct_notes else "No active BOS/sweep signal",
             struct_m,
         ),
-        ("orb_breakout", orb_s, base_weights["orb_breakout"], orb_lbl, orb_m),
-        ("mean_reversion", mr_s, base_weights["mean_reversion"], mr_lbl, mr_m),
-        ("macro_dxy_yield", macro_s, base_weights["macro_dxy_yield"], macro_lbl, macro_m),
+        ("orb_breakout", orb_s, base_weights.get("orb_breakout", 0.0), orb_lbl, orb_m),
+        ("mean_reversion", mr_s, base_weights.get("mean_reversion", 0.0), mr_lbl, mr_m),
+        ("macro_dxy_yield", macro_s, base_weights.get("macro_dxy_yield", 0.0), macro_lbl, macro_m),
         (
             "ml_probability",
             (2.0 * (ml_prob - 0.5)) if ml_prob is not None else None,
-            base_weights["ml_probability"],
+            base_weights.get("ml_probability", 0.0),
             (
                 f"Causal logistic P(up in {cfg.horizon_bars} bars) = {ml_prob * 100:.1f}%"
                 if ml_prob is not None
@@ -431,6 +441,36 @@ def evaluate_bar(
         warnings.append("Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread")
     warnings.append("Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)")
 
+    # Optional strict quality / risk filter gates
+    filter_reasons: list[str] = []
+    if action != "NEUTRAL":
+        if cfg.only_trending and regime.regime not in ("trending_up", "trending_down"):
+            filter_reasons.append(f"Filtered: only_trending enabled (regime={regime.regime})")
+            action = "NEUTRAL"
+        elif cfg.skip_volatile and regime.regime == "volatile":
+            filter_reasons.append("Filtered: volatile regime skipped")
+            action = "NEUTRAL"
+        elif (
+            cfg.skip_low_liquidity_sessions
+            and pf.dataset.timeframe != "D1"
+            and session in ("Asian", "NY Close / Rollover")
+        ):
+            filter_reasons.append(f"Filtered: low-liquidity session ({session})")
+            action = "NEUTRAL"
+        elif cfg.require_htf_alignment and np.isfinite(pf.ema_200[idx]) and np.isfinite(pf.ema_50[idx]):
+            e200 = float(pf.ema_200[idx])
+            e50 = float(pf.ema_50[idx])
+            if action == "BUY" and (price < e200 or e50 < e200):
+                filter_reasons.append(f"Filtered: BUY conflicts with HTF EMA200 bias ({price:.2f} / EMA200 {e200:.2f})")
+                action = "NEUTRAL"
+            elif action == "SELL" and (price > e200 or e50 > e200):
+                filter_reasons.append(f"Filtered: SELL conflicts with HTF EMA200 bias ({price:.2f} / EMA200 {e200:.2f})")
+                action = "NEUTRAL"
+        elif cfg.require_no_macro_conflict and macro_s is not None:
+            if (action == "BUY" and macro_s < -0.35) or (action == "SELL" and macro_s > 0.35):
+                filter_reasons.append(f"Filtered: strong DXY/US10Y macro conflict ({macro_s:+.2f})")
+                action = "NEUTRAL"
+
     if action == "NEUTRAL":
         grade: Grade = "NO_TRADE"
         conf = round(max(0.05, min(0.49, 0.50 - abs(raw_score))), 4)
@@ -443,6 +483,13 @@ def evaluate_bar(
         else:
             grade = "C"
 
+        grade_rank = {"A": 3, "B": 2, "C": 1, "NO_TRADE": 0}
+        if cfg.min_grade is not None and grade_rank[grade] < grade_rank[cfg.min_grade]:
+            filter_reasons.append(f"Filtered: grade {grade} below minimum {cfg.min_grade}")
+            action = "NEUTRAL"
+            grade = "NO_TRADE"
+            conf = round(max(0.05, min(0.49, 0.50 - abs(raw_score))), 4)
+
     # Build top reasons sorted by weighted contribution aligned with action
     if action == "BUY":
         ranked = sorted(components, key=lambda c: c.weighted_score, reverse=True)
@@ -450,6 +497,8 @@ def evaluate_bar(
     elif action == "SELL":
         ranked = sorted(components, key=lambda c: c.weighted_score)
         reasons = [c.summary for c in ranked if c.weighted_score < -0.01][:4]
+    elif filter_reasons:
+        reasons = filter_reasons + [f"Raw score was {raw_score:+.2f} before filter gate"]
     else:
         reasons = [
             f"Composite score {raw_score:+.2f} inside neutral band (±{threshold:.2f})",
@@ -508,6 +557,7 @@ def evaluate_bar(
         "ema_12": float(pf.ema_12[idx]) if np.isfinite(pf.ema_12[idx]) else None,
         "ema_26": float(pf.ema_26[idx]) if np.isfinite(pf.ema_26[idx]) else None,
         "ema_50": float(pf.ema_50[idx]) if np.isfinite(pf.ema_50[idx]) else None,
+        "ema_200": float(pf.ema_200[idx]) if np.isfinite(pf.ema_200[idx]) else None,
         "bb_upper": float(pf.bb_upper[idx]) if np.isfinite(pf.bb_upper[idx]) else None,
         "bb_lower": float(pf.bb_lower[idx]) if np.isfinite(pf.bb_lower[idx]) else None,
         "swing_high": struct_m.get("last_swing_high"),

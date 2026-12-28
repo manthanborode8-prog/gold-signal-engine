@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from .backtest import run_walk_forward_backtest
+from .benchmark import render_benchmark_markdown, run_benchmark
 from .dashboard import write_dashboard
 from .data import generate_synthetic_gold_bars, load_market_data, save_csv
 from .engine import EngineConfig, generate_latest_signal
@@ -151,6 +152,12 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--account-balance", type=float, default=10_000.0)
     p.add_argument("--risk-pct", type=float, default=1.0)
     p.add_argument("--spread-slippage", type=float, default=0.40, help="Round-trip cost in USD/oz")
+    p.add_argument("--skip-volatile", action="store_true", help="Return NEUTRAL in volatile regime")
+    p.add_argument("--skip-low-liquidity", action="store_true", help="Skip Asian/rollover hours on intraday TFs")
+    p.add_argument("--require-htf", action="store_true", help="Require price & EMA50 aligned with EMA200")
+    p.add_argument("--require-no-macro-conflict", action="store_true", help="Block signals fighting strong DXY/US10Y")
+    p.add_argument("--only-trending", action="store_true", help="Trade only in trending_up/trending_down regimes")
+    p.add_argument("--min-grade", default=None, choices=["A", "B", "C"], help="Minimum setup grade to emit BUY/SELL")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -174,6 +181,15 @@ def main(argv: list[str] | None = None) -> int:
     bt_p.add_argument("--retrain-every", type=int, default=12)
     bt_p.add_argument("--out", default=None, help="Optional JSON output path")
 
+    cmp_p = sub.add_parser("compare", help="Benchmark multiple timeframes and strict filter presets")
+    cmp_p.add_argument("--symbol", default="XAUUSD")
+    cmp_p.add_argument("--timeframes", nargs="+", default=["H1", "H4", "D1"])
+    cmp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "demo"])
+    cmp_p.add_argument("--horizon", type=int, default=6)
+    cmp_p.add_argument("--spread-slippage", type=float, default=0.40)
+    cmp_p.add_argument("--out", default="reports/benchmark.json")
+    cmp_p.add_argument("--write-report", default="reports/BENCHMARK.md")
+
     samp_p = sub.add_parser("generate-sample", help="Write deterministic synthetic sample CSVs")
     samp_p.add_argument("--out-dir", default="data")
     samp_p.add_argument("--bars", type=int, default=720)
@@ -190,10 +206,34 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {len(g)} synthetic bars to {out}")
         return 0
 
+    if args.command == "compare":
+        report = run_benchmark(
+            timeframes=args.timeframes,
+            source=args.source,
+            symbol=args.symbol,
+            spread_slippage_usd=args.spread_slippage,
+            horizon_bars=args.horizon,
+        )
+        out_json = Path(args.out)
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        md = render_benchmark_markdown(report)
+        out_md = Path(args.write_report)
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(md, encoding="utf-8")
+        print(md)
+        return 0
+
     cfg = EngineConfig(
         horizon_bars=args.horizon,
         account_balance=args.account_balance,
         risk_pct=args.risk_pct,
+        skip_volatile=args.skip_volatile,
+        skip_low_liquidity_sessions=args.skip_low_liquidity,
+        require_htf_alignment=args.require_htf,
+        require_no_macro_conflict=args.require_no_macro_conflict,
+        only_trending=args.only_trending,
+        min_grade=args.min_grade,
     )
     ds = load_market_data(
         symbol=args.symbol,

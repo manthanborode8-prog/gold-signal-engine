@@ -35,7 +35,14 @@ class NoLookaheadTests(unittest.TestCase):
         ds_orig = MarketDataset("XAUUSD", "TEST", "H1", "test", gold, dxy, tnx, is_synthetic=True)
         ds_alt = MarketDataset("XAUUSD", "TEST", "H1", "test", gold_alt, dxy_alt, tnx_alt, is_synthetic=True)
 
-        cfg = EngineConfig(horizon_bars=6, min_train_bars=100)
+        cfg = EngineConfig(
+            horizon_bars=6,
+            min_train_bars=100,
+            skip_volatile=True,
+            require_htf_alignment=True,
+            require_no_macro_conflict=True,
+            min_grade="B",
+        )
         sig_orig, _ = evaluate_bar(prepare_features(ds_orig), cut, config=cfg, fit_ml=True)
         sig_alt, _ = evaluate_bar(prepare_features(ds_alt), cut, config=cfg, fit_ml=True)
 
