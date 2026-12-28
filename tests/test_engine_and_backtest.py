@@ -49,6 +49,8 @@ class EngineAndBacktestTests(unittest.TestCase):
         self.assertIn("Gold (XAUUSD) Probabilistic Signal Engine", html_doc)
         self.assertIn("SYNTHETIC DEMO DATA", html_doc)
         self.assertIn("Walk-Forward Out-of-Sample Backtest", html_doc)
+        self.assertIn("embed-widget-advanced-chart.js", html_doc)
+        self.assertIn("OANDA:XAUUSD", html_doc)
 
     def test_cli_writes_reports_and_docs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

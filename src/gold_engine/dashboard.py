@@ -179,6 +179,49 @@ def _build_equity_svg(bt: BacktestSummary, width: int = 920, height: int = 210) 
     return "\n".join(parts)
 
 
+def _build_tradingview_section(timeframe: str) -> str:
+    """Embed TradingView's free live XAUUSD chart widget (real-time ticks in browser)."""
+    tf_map = {
+        "M15": "15",
+        "M30": "30",
+        "H1": "60",
+        "H4": "240",
+        "D1": "D",
+    }
+    tv_interval = tf_map.get(timeframe.upper(), "240")
+    return f"""
+    <section class="card">
+      <div class="section-head">
+        <h2>Live XAUUSD Chart (Real-Time)</h2>
+        <span class="badge badge-live">LIVE TICK · TRADINGVIEW</span>
+      </div>
+      <div class="muted" style="margin-bottom:8px;">Real-time spot gold chart in your browser (IST timezone). Engine signal above updates every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>.</div>
+      <div class="tradingview-widget-container" style="height:460px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;">
+        <div class="tradingview-widget-container__widget" style="height:calc(100% - 24px);width:100%;"></div>
+        <div class="muted" style="font-size:0.72rem;text-align:right;padding:3px 8px;">
+          <a href="https://www.tradingview.com/symbols/XAUUSD/" rel="noopener nofollow" target="_blank" style="color:#94a3b8;text-decoration:none;">XAUUSD Live Chart by TradingView</a>
+        </div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+        {{
+          "autosize": true,
+          "symbol": "OANDA:XAUUSD",
+          "interval": "{tv_interval}",
+          "timezone": "Asia/Kolkata",
+          "theme": "dark",
+          "style": "1",
+          "locale": "en",
+          "backgroundColor": "rgba(13, 19, 32, 1)",
+          "gridColor": "rgba(35, 41, 56, 0.7)",
+          "allow_symbol_change": true,
+          "calendar": false,
+          "support_host": "https://www.tradingview.com"
+        }}
+        </script>
+      </div>
+    </section>
+    """
+
+
 def render_dashboard_html(
     bars: list[Bar],
     signal: SignalResult,
@@ -235,6 +278,7 @@ def render_dashboard_html(
     )
 
     price_svg = _build_price_svg(bars, signal, markers)
+    tv_section = _build_tradingview_section(signal.timeframe)
 
     if backtest is not None:
         pf_text = f"{backtest.profit_factor:.2f}" if backtest.profit_factor is not None else "N/A"
@@ -383,10 +427,12 @@ def render_dashboard_html(
       <p class="muted" style="margin:10px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
     </section>
 
+    {tv_section}
+
     <section class="card">
       <div class="section-head">
-        <h2>Price Action &amp; Out-of-Sample Signals (Last 110 Bars)</h2>
-        <span class="muted">Green ▲ = historical BUY · Red ▼ = historical SELL</span>
+        <h2>Engine Snapshot &amp; Out-of-Sample Signals (Last 110 {html.escape(signal.timeframe)} Bars)</h2>
+        <span class="muted">Static {html.escape(signal.broker_symbol)} snapshot · Green ▲ = BUY · Red ▼ = SELL</span>
       </div>
       {price_svg}
     </section>
