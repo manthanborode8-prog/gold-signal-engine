@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from .backtest import run_walk_forward_backtest
-from .benchmark import render_benchmark_markdown, run_benchmark
+from .benchmark import get_preset_config, render_benchmark_markdown, run_benchmark
 from .dashboard import write_dashboard
 from .data import generate_synthetic_gold_bars, load_market_data, save_csv
 from .engine import EngineConfig, generate_latest_signal
@@ -152,6 +152,20 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--account-balance", type=float, default=10_000.0)
     p.add_argument("--risk-pct", type=float, default=1.0)
     p.add_argument("--spread-slippage", type=float, default=0.40, help="Round-trip cost in USD/oz")
+    p.add_argument(
+        "--preset",
+        default=None,
+        choices=[
+            "baseline",
+            "no_volatile",
+            "active_sessions",
+            "htf_aligned",
+            "strict_ab",
+            "trending_only",
+            "trend_macro_ablation",
+        ],
+        help="Apply a named strategy preset (overrides individual filter flags)",
+    )
     p.add_argument("--skip-volatile", action="store_true", help="Return NEUTRAL in volatile regime")
     p.add_argument("--skip-low-liquidity", action="store_true", help="Skip Asian/rollover hours on intraday TFs")
     p.add_argument("--require-htf", action="store_true", help="Require price & EMA50 aligned with EMA200")
@@ -224,17 +238,25 @@ def main(argv: list[str] | None = None) -> int:
         print(md)
         return 0
 
-    cfg = EngineConfig(
-        horizon_bars=args.horizon,
-        account_balance=args.account_balance,
-        risk_pct=args.risk_pct,
-        skip_volatile=args.skip_volatile,
-        skip_low_liquidity_sessions=args.skip_low_liquidity,
-        require_htf_alignment=args.require_htf,
-        require_no_macro_conflict=args.require_no_macro_conflict,
-        only_trending=args.only_trending,
-        min_grade=args.min_grade,
-    )
+    if args.preset:
+        cfg = get_preset_config(
+            args.preset,
+            horizon_bars=args.horizon,
+            account_balance=args.account_balance,
+            risk_pct=args.risk_pct,
+        )
+    else:
+        cfg = EngineConfig(
+            horizon_bars=args.horizon,
+            account_balance=args.account_balance,
+            risk_pct=args.risk_pct,
+            skip_volatile=args.skip_volatile,
+            skip_low_liquidity_sessions=args.skip_low_liquidity,
+            require_htf_alignment=args.require_htf,
+            require_no_macro_conflict=args.require_no_macro_conflict,
+            only_trending=args.only_trending,
+            min_grade=args.min_grade,
+        )
     ds = load_market_data(
         symbol=args.symbol,
         timeframe=args.timeframe,

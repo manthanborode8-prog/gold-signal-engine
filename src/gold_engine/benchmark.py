@@ -82,6 +82,17 @@ def build_presets(horizon_bars: int = 6, account_balance: float = 10_000.0, risk
     ]
 
 
+def get_preset_config(
+    name: str, horizon_bars: int = 6, account_balance: float = 10_000.0, risk_pct: float = 1.0
+) -> EngineConfig:
+    """Return EngineConfig for a named preset."""
+    for p in build_presets(horizon_bars=horizon_bars, account_balance=account_balance, risk_pct=risk_pct):
+        if p.name == name:
+            return p.config
+    valid = [p.name for p in build_presets()]
+    raise ValueError(f"Unknown preset '{name}'. Choose from: {valid}")
+
+
 def run_benchmark(
     timeframes: list[str],
     source: str = "auto",
