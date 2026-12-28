@@ -283,7 +283,7 @@ def main(argv: list[str] | None = None) -> int:
     serve_p = sub.add_parser("serve", help="Serve docs/ dashboard with live /api/live MT5 ticks")
     serve_p.add_argument("--docs-dir", default="docs")
     serve_p.add_argument("--host", default="127.0.0.1")
-    serve_p.add_argument("--port", type=int, default=8765)
+    serve_p.add_argument("--port", type=int, default=8787)
     serve_p.add_argument("--mt5-symbol", default=None)
     serve_p.add_argument("--server-utc-offset", type=float, default=None)
 

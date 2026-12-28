@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -323,6 +324,16 @@ def fetch_yahoo_ticker(ticker: str, timeframe: str, max_bars: int) -> tuple[str,
     raise RuntimeError(f"Failed to fetch {ticker} ({timeframe}): {detail}")
 
 
+def _wait_for_tick(mt5: object, symbol: str, timeout_s: float = 5.0):
+    """Wait briefly after symbol_select() for MT5 to populate the initial tick."""
+    deadline = time.monotonic() + timeout_s
+    tick = mt5.symbol_info_tick(symbol)  # type: ignore[attr-defined]
+    while (tick is None or float(tick.time) <= 0.0 or float(tick.bid) <= 0.0) and time.monotonic() < deadline:
+        time.sleep(0.25)
+        tick = mt5.symbol_info_tick(symbol)  # type: ignore[attr-defined]
+    return tick
+
+
 def _pick_mt5_symbol(mt5: object, candidates: Iterable[str]) -> str | None:
     for cand in candidates:
         if not cand:
@@ -367,8 +378,8 @@ def fetch_mt5_live_tick(
         chosen = _pick_mt5_symbol(mt5, candidates)
         if chosen is None:
             raise RuntimeError(f"Gold symbol not found in MT5 Market Watch. Tried: {candidates}")
-        tick = mt5.symbol_info_tick(chosen)
-        if tick is None:
+        tick = _wait_for_tick(mt5, chosen)
+        if tick is None or float(tick.time) <= 0.0:
             raise RuntimeError(f"No live tick returned by MT5 for {chosen}.")
         acct = mt5.account_info()
         broker_name = str(acct.company) if acct is not None and getattr(acct, "company", "") else ""
@@ -442,9 +453,14 @@ def _fetch_mt5_dataset(
                 "Enable it in Market Watch and pass --mt5-symbol <EXACT_SYMBOL>."
             )
 
-        tick = mt5.symbol_info_tick(chosen)
-        if tick is None:
-            raise RuntimeError(f"MT5 returned no tick for '{chosen}'. Check Market Watch / connection.")
+        tick = _wait_for_tick(mt5, chosen)
+        if tick is None or float(tick.time) <= 0.0:
+            raise RuntimeError(f"MT5 returned no live tick for '{chosen}'. Check Market Watch / connection.")
+        if float(tick.bid) < 500.0:
+            raise RuntimeError(
+                f"MT5 symbol '{chosen}' price is {tick.bid} (< 500) — looks like a stock (e.g. Barrick GOLD), "
+                "not spot XAUUSD. Pass --mt5-symbol XAUUSD (or your broker's exact gold symbol)."
+            )
 
         offset_s = compute_server_utc_offset_seconds(
             float(tick.time), explicit_offset_hours=server_utc_offset_hours
@@ -482,8 +498,11 @@ def _fetch_mt5_dataset(
             if dxy_sym is not None:
                 d_rates = mt5.copy_rates_from_pos(dxy_sym, mt5_tf, 1, bars)
                 if d_rates is not None and len(d_rates) > 0:
-                    dxy_bars = drop_unclosed_bars(_mt5_rates_to_bars(d_rates, offset_s, bars), timeframe)
-                    dxy_source = "mt5"
+                    cand_bars = drop_unclosed_bars(_mt5_rates_to_bars(d_rates, offset_s, bars), timeframe)
+                    # Reject equity tickers sharing the name USDX/DX (real DXY sits in ~70..150)
+                    if cand_bars and 70.0 <= cand_bars[-1].close <= 150.0:
+                        dxy_bars = cand_bars
+                        dxy_source = "mt5"
             if not dxy_bars:
                 try:
                     _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], timeframe, bars)
@@ -496,8 +515,11 @@ def _fetch_mt5_dataset(
             if tnx_sym is not None:
                 t_rates = mt5.copy_rates_from_pos(tnx_sym, mt5_tf, 1, bars)
                 if t_rates is not None and len(t_rates) > 0:
-                    us10y_bars = drop_unclosed_bars(_mt5_rates_to_bars(t_rates, offset_s, bars), timeframe)
-                    us10y_source = "mt5"
+                    cand_bars = drop_unclosed_bars(_mt5_rates_to_bars(t_rates, offset_s, bars), timeframe)
+                    # Sanity check yield value (0.1% .. 20%)
+                    if cand_bars and 0.1 <= cand_bars[-1].close <= 20.0:
+                        us10y_bars = cand_bars
+                        us10y_source = "mt5"
             if not us10y_bars:
                 try:
                     _, us10y_bars = fetch_yahoo_ticker(YF_MAP["US10Y"], timeframe, bars)

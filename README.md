@@ -24,7 +24,7 @@ A **MetaTrader 5 (MT5)-first**, leak-free gold (`XAUUSD`) `BUY / SELL / NEUTRAL`
 
 1. Open your broker's **MetaTrader 5** terminal and log in.
 2. Enable your gold symbol in **Market Watch** (e.g. `XAUUSD`, `XAUUSDm`, `GOLD`).
-3. Double-click **`RUN_LOCAL.bat`** (creates `.venv`, installs dependencies + `MetaTrader5`, runs strict MT5 on closed `H4` candles, and launches the live dashboard at `http://127.0.0.1:8765/`).
+3. Double-click **`RUN_LOCAL.bat`** (creates `.venv`, installs dependencies + `MetaTrader5`, runs strict MT5 on closed `H4` candles, and launches the live dashboard at `http://127.0.0.1:8787/`).
 
 ## Manual CLI Usage
 

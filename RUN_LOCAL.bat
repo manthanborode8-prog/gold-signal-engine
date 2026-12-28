@@ -44,7 +44,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Starting local live MT5 dashboard at http://127.0.0.1:8765/ ...
-start "" "http://127.0.0.1:8765/"
-".venv\Scripts\python.exe" -m gold_engine.cli serve --docs-dir docs --host 127.0.0.1 --port 8765 %EXTRA_ARGS%
+echo Starting local live MT5 dashboard at http://127.0.0.1:8787/ ...
+start "" "http://127.0.0.1:8787/"
+".venv\Scripts\python.exe" -m gold_engine.cli serve --docs-dir docs --host 127.0.0.1 --port 8787 %EXTRA_ARGS%
 pause
