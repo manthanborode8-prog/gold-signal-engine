@@ -95,6 +95,9 @@ class EngineConfig:
     require_no_macro_conflict: bool = False
     min_grade: Grade | None = None
     only_trending: bool = False
+    min_efficiency_ratio: float = 0.0
+    min_adx: float = 0.0
+    precision_trend_rule: bool = False
     weight_overrides: dict[str, float] | None = None
 
 
@@ -495,7 +498,42 @@ def evaluate_bar(
 
     # Optional strict quality / risk filter gates
     filter_reasons: list[str] = []
-    if action != "NEUTRAL":
+    if cfg.precision_trend_rule:
+        # Validated pure-MT5 trend precision rule (2017-2026 D1, 2023-2026 H4, 2025-2026 H1):
+        # Strictly requires aligned EMA12/26/50/200 stack, DI direction, non-chasing RSI band,
+        # Kaufman Efficiency Ratio >= min_efficiency_ratio, and ADX >= min_adx.
+        e12 = float(pf.ema_12[idx]) if np.isfinite(pf.ema_12[idx]) else float("nan")
+        e26 = float(pf.ema_26[idx]) if np.isfinite(pf.ema_26[idx]) else float("nan")
+        e50 = float(pf.ema_50[idx]) if np.isfinite(pf.ema_50[idx]) else float("nan")
+        e200 = float(pf.ema_200[idx]) if np.isfinite(pf.ema_200[idx]) else float("nan")
+        pdi_v = float(pf.plus_di[idx]) if np.isfinite(pf.plus_di[idx]) else float("nan")
+        mdi_v = float(pf.minus_di[idx]) if np.isfinite(pf.minus_di[idx]) else float("nan")
+        rsi_v = float(pf.rsi_14[idx]) if np.isfinite(pf.rsi_14[idx]) else float("nan")
+        adx_v = float(pf.adx_14[idx]) if np.isfinite(pf.adx_14[idx]) else float("nan")
+        er_v = float(pf.eff_ratio[idx]) if np.isfinite(pf.eff_ratio[idx]) else float("nan")
+        vals_ok = all(math.isfinite(v) for v in (e12, e26, e50, e200, pdi_v, mdi_v, rsi_v, adx_v, er_v))
+        if not vals_ok:
+            action = "NEUTRAL"
+            filter_reasons.append("Insufficient EMA200/ADX/ER warmup history")
+        elif er_v < cfg.min_efficiency_ratio or adx_v < cfg.min_adx:
+            action = "NEUTRAL"
+            filter_reasons.append(
+                f"Chop filter blocked trade: ER={er_v:.2f} (need ≥{cfg.min_efficiency_ratio:.2f}), "
+                f"ADX={adx_v:.1f} (need ≥{cfg.min_adx:.0f})"
+            )
+        elif e12 > e26 > e50 > e200 and pdi_v > mdi_v and 45.0 <= rsi_v <= 75.0:
+            action = "BUY"
+            raw_score = float(np.clip(0.55 + 0.35 * min(1.0, er_v / 0.5), 0.55, 0.92))
+        elif e12 < e26 < e50 < e200 and mdi_v > pdi_v and 25.0 <= rsi_v <= 55.0:
+            action = "SELL"
+            raw_score = float(-np.clip(0.55 + 0.35 * min(1.0, er_v / 0.5), 0.55, 0.92))
+        else:
+            action = "NEUTRAL"
+            filter_reasons.append(
+                f"Trend/DI/RSI alignment not met (RSI={rsi_v:.1f}, +DI/-DI={pdi_v:.1f}/{mdi_v:.1f}, close={price:.2f} vs EMA200={e200:.2f})"
+            )
+
+    if action != "NEUTRAL" and not cfg.precision_trend_rule:
         if cfg.only_trending and regime.regime not in ("trending_up", "trending_down"):
             filter_reasons.append(f"Filtered: only_trending enabled (regime={regime.regime})")
             action = "NEUTRAL"
@@ -526,6 +564,11 @@ def evaluate_bar(
     if action == "NEUTRAL":
         grade: Grade = "NO_TRADE"
         conf = round(max(0.05, min(0.49, 0.50 - abs(raw_score))), 4)
+    elif cfg.precision_trend_rule:
+        adx_v = float(pf.adx_14[idx]) if np.isfinite(pf.adx_14[idx]) else 0.0
+        er_v = float(pf.eff_ratio[idx]) if np.isfinite(pf.eff_ratio[idx]) else 0.0
+        grade = "A" if (er_v >= 0.30 and adx_v >= 25.0) else "B"
+        conf = round(float(np.clip(0.55 + min(0.25, er_v * 0.5) + min(0.10, (adx_v - cfg.min_adx) * 0.01), 0.55, 0.90)), 4)
     else:
         conf = round(float(np.clip(conf, 0.15, 0.92)), 4)
         if abs(raw_score) >= 0.45 and aligned_ratio >= 0.65 and regime.regime != "volatile":
@@ -559,7 +602,7 @@ def evaluate_bar(
 
     # Illustrative trade plan using gold calibration (1 lot XAUUSD = 100 oz -> $100 per $1 move)
     if action in ("BUY", "SELL"):
-        sl_dist = max(cfg.sl_min_pts, atr_val, cfg.sl_atr_mult * atr_val * regime.stop_width_mult)
+        sl_dist = max(cfg.sl_min_pts, atr_val, cfg.sl_atr_mult * atr_val * (1.0 if cfg.precision_trend_rule else regime.stop_width_mult))
         # Anchor slightly beyond confirmed swing only if close enough to keep reasonable R:R
         if action == "BUY":
             sl_price = price - sl_dist
@@ -572,7 +615,7 @@ def evaluate_bar(
             tp2_price = price - sl_dist * cfg.tp2_r
             inv = f"Close above {sl_price:.2f} invalidates bearish setup"
 
-        risk_usd = cfg.account_balance * (cfg.risk_pct / 100.0) * regime.position_size_mult
+        risk_usd = cfg.account_balance * (cfg.risk_pct / 100.0) * (1.0 if cfg.precision_trend_rule else regime.position_size_mult)
         raw_lots = risk_usd / (sl_dist * 100.0)
         lots = math.floor(raw_lots * 100.0) / 100.0
         trade_plan = TradePlan(
@@ -586,7 +629,7 @@ def evaluate_bar(
             risk_reward_tp2=round(cfg.tp2_r, 2),
             suggested_lots=max(0.0, lots),
             account_balance=cfg.account_balance,
-            risk_pct=round(cfg.risk_pct * regime.position_size_mult, 2),
+            risk_pct=round(cfg.risk_pct * (1.0 if cfg.precision_trend_rule else regime.position_size_mult), 2),
             invalidation=inv,
         )
     else:

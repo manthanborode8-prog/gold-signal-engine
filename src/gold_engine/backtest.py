@@ -166,7 +166,7 @@ def run_walk_forward_backtest(
 
             raw_move = (exit_price - entry_price) if sig.action == "BUY" else (entry_price - exit_price)
             r_mult = partial_r + remaining * (raw_move / sl_dist if sl_dist > 0 else 0.0)
-            risk_frac = (cfg.risk_pct * sig.regime.position_size_mult) / 100.0
+            risk_frac = (cfg.risk_pct * (1.0 if cfg.precision_trend_rule else sig.regime.position_size_mult)) / 100.0
             pnl_pct = r_mult * risk_frac * 100.0
 
             equity *= 1.0 + pnl_pct / 100.0

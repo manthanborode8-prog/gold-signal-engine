@@ -195,7 +195,7 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
         help="Optional MT5 broker server offset from UTC in hours (e.g. 2 or 3). Auto-detected if omitted.",
     )
     p.add_argument("--timeframe", default="H4", choices=["M15", "M30", "H1", "H4", "D1"])
-    p.add_argument("--bars", type=int, default=1400, help="Number of closed historical bars to load")
+    p.add_argument("--bars", type=int, default=5000, help="Number of closed historical bars to load")
     p.add_argument(
         "--source",
         default="mt5",
@@ -217,7 +217,7 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument(
         "--preset",
-        default="trend_macro_ablation",
+        default="trend_precision",
         choices=[
             "baseline",
             "no_volatile",
@@ -226,8 +226,9 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
             "strict_ab",
             "trending_only",
             "trend_macro_ablation",
+            "trend_precision",
         ],
-        help="Named strategy preset",
+        help="Named strategy preset (default: trend_precision — MT5 2017-2026 validated)",
     )
     p.add_argument("--skip-volatile", action="store_true")
     p.add_argument("--skip-low-liquidity", action="store_true")
@@ -429,7 +430,10 @@ def main(argv: list[str] | None = None) -> int:
         bt_summary, markers = run_walk_forward_backtest(
             ds,
             config=cfg,
+            warmup_bars=220,
             spread_slippage_usd=args.spread_slippage,
+            retrain_every=max(24, len(ds.bars) // 60),
+            max_hold_bars=24 if ds.timeframe == "H1" else (20 if ds.timeframe == "H4" else 15),
             exit_mode=args.exit_mode,
         )
 

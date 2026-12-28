@@ -34,8 +34,8 @@ set "EXTRA_ARGS="
 if not "%MT5_SYM%"=="" set "EXTRA_ARGS=%EXTRA_ARGS% --mt5-symbol %MT5_SYM%"
 if not "%UTC_OFF%"=="" set "EXTRA_ARGS=%EXTRA_ARGS% --server-utc-offset %UTC_OFF%"
 
-echo Running strict MT5 engine on CLOSED H4 candles ...
-".venv\Scripts\python.exe" -m gold_engine.cli run --symbol XAUUSD --timeframe H4 --bars 1400 --preset trend_macro_ablation --exit-mode partial_1r --source mt5 %EXTRA_ARGS% --with-backtest --write-reports --build-docs
+echo Running strict MT5 engine (trend_precision + partial_1r) on CLOSED H4 candles ...
+".venv\Scripts\python.exe" -m gold_engine.cli run --symbol XAUUSD --timeframe H4 --bars 5000 --preset trend_precision --exit-mode partial_1r --source mt5 %EXTRA_ARGS% --with-backtest --write-reports --build-docs
 if errorlevel 1 (
   echo.
   echo ERROR: MT5 run failed. Refusing to fall back silently to Yahoo futures.

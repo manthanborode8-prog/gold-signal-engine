@@ -127,10 +127,11 @@ class EngineAndBacktestTests(unittest.TestCase):
             datasets_override={"H1": ds, "H4": ds_h4},
             retrain_every=30,
         )
-        self.assertEqual(len(report["results"]), 14)  # 2 timeframes * 7 presets
+        self.assertEqual(len(report["results"]), 16)  # 2 timeframes * 8 presets
         md = render_benchmark_markdown(report)
         self.assertIn("strict_ab", md)
         self.assertIn("trend_macro_ablation", md)
+        self.assertIn("trend_precision", md)
 
     def test_exit_modes_and_holdout_runner(self) -> None:
         from gold_engine.benchmark import render_exit_experiment_markdown, run_exit_experiment
@@ -144,6 +145,21 @@ class EngineAndBacktestTests(unittest.TestCase):
         exp = run_exit_experiment(timeframes=["H4"], datasets_override={"H4": ds})
         self.assertEqual(len(exp["results"]), 6)
         self.assertIn("partial_1R_tp3", render_exit_experiment_markdown(exp))
+
+    def test_trend_precision_preset_blocks_chop(self) -> None:
+        from gold_engine.benchmark import get_preset_config
+
+        cfg = get_preset_config("trend_precision")
+        self.assertTrue(cfg.precision_trend_rule)
+        self.assertEqual(cfg.sl_atr_mult, 2.0)
+        self.assertEqual(cfg.min_efficiency_ratio, 0.25)
+        self.assertEqual(cfg.min_adx, 22.0)
+        ds = make_test_dataset(symbol="XAUUSD", timeframe="H4", n_bars=320)
+        sig = generate_latest_signal(ds, cfg)
+        self.assertIn(sig.action, ("BUY", "SELL", "NEUTRAL"))
+        if sig.action != "NEUTRAL":
+            self.assertGreaterEqual(sig.regime.efficiency_ratio, 0.25)
+            self.assertGreaterEqual(sig.regime.adx, 22.0)
 
     def test_no_demo_mode_in_production_data(self) -> None:
         from gold_engine.data import load_market_data

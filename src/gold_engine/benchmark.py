@@ -62,6 +62,26 @@ def build_presets(horizon_bars: int = 6, account_balance: float = 10_000.0, risk
             config=EngineConfig(**base, only_trending=True, require_htf_alignment=True),
         ),
         PresetSpec(
+            name="trend_precision",
+            description="MT5-validated: EMA12/26/50/200 stack + DI + non-chasing RSI + ER>=0.25 + ADX>=22 + SL=2.0*ATR",
+            config=EngineConfig(
+                **base,
+                sl_atr_mult=2.0,
+                min_efficiency_ratio=0.25,
+                min_adx=22.0,
+                precision_trend_rule=True,
+                weight_overrides={
+                    "trend": 0.45,
+                    "momentum": 0.30,
+                    "structure_liquidity": 0.15,
+                    "macro_dxy_yield": 0.10,
+                    "orb_breakout": 0.0,
+                    "mean_reversion": 0.0,
+                    "ml_probability": 0.0,
+                },
+            ),
+        ),
+        PresetSpec(
             name="trend_macro_ablation",
             description="Ablation: Trend + Structure + Macro only (no mean-reversion/ML)",
             config=EngineConfig(
