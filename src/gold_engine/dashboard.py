@@ -1,4 +1,4 @@
-"""Self-contained dark/gold HTML dashboard generator for GitHub Pages with live spot XAU updates."""
+"""Self-contained dark/gold HTML dashboard generator for GitHub Pages with live spot XAU and USD/INR switcher."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def _build_price_svg(
     if len(view_bars) < 2:
         return "<p>Insufficient bars for chart.</p>"
 
-    pad_l, pad_r, pad_t, pad_b = 14, 96, 22, 28
+    pad_l, pad_r, pad_t, pad_b = 14, 108, 22, 28
     cw = width - pad_l - pad_r
     ch = height - pad_t - pad_b
 
@@ -55,7 +55,7 @@ def _build_price_svg(
             f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{width - pad_r}" y2="{yy:.1f}" stroke="#232938" stroke-width="1"/>'
         )
         parts.append(
-            f'<text x="{width - pad_r + 8}" y="{yy + 4:.1f}" fill="#8b95ad" font-size="11">{val:.1f}</text>'
+            f'<text x="{width - pad_r + 8}" y="{yy + 4:.1f}" fill="#8b95ad" font-size="10">{val:.1f}</text>'
         )
 
     bar_w = max(2.0, min(7.0, cw / len(view_bars) * 0.62))
@@ -89,7 +89,7 @@ def _build_price_svg(
                 f'stroke="{color}" stroke-width="1.2" stroke-dasharray="{dash}" opacity="0.88"/>'
             )
             parts.append(
-                f'<rect x="{width - pad_r + 2:.1f}" y="{yy - 9:.1f}" width="90" height="18" rx="4" fill="{color}" opacity="0.18" stroke="{color}" stroke-width="0.8"/>'
+                f'<rect x="{width - pad_r + 2:.1f}" y="{yy - 9:.1f}" width="102" height="18" rx="4" fill="#0b1220" stroke="{color}" stroke-width="0.9"/>'
             )
             parts.append(
                 f'<text x="{width - pad_r + 7:.1f}" y="{yy + 4:.1f}" fill="{color}" font-size="10" font-weight="700">{label} {val:.1f}</text>'
@@ -180,7 +180,7 @@ def _build_equity_svg(bt: BacktestSummary, width: int = 920, height: int = 210) 
 
 
 def _build_tradingview_section(timeframe: str) -> str:
-    """Embed TradingView's free live XAUUSD chart widget (real-time ticks in browser)."""
+    """Embed TradingView's free live XAUUSD chart widget + direct link to user's saved layout."""
     tf_map = {
         "M15": "15",
         "M30": "30",
@@ -230,7 +230,7 @@ def _build_live_chart_script(
     signal: SignalResult,
     markers: list[dict[str, str | float]],
 ) -> str:
-    """Client-side live updater for the signal candlestick chart via CORS-free gold-api.com."""
+    """Client-side live XAU spot feed + USD/INR currency switcher + position-size calculator."""
     view_bars = bars[-110:]
     tp = signal.trade_plan
     chart_payload = {
@@ -252,7 +252,12 @@ def _build_live_chart_script(
         "entry": tp.entry,
         "sl": tp.stop_loss,
         "tp1": tp.take_profit_1,
+        "tp2": tp.take_profit_2,
         "slDist": tp.sl_distance,
+        "atr": round(signal.atr, 2),
+        "atrPct": signal.regime.atr_pct,
+        "defaultBalanceUsd": tp.account_balance,
+        "defaultRiskPct": tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2),
         "engineClose": round(signal.price, 2),
         "brokerSymbol": signal.broker_symbol,
         "isSynthetic": signal.is_synthetic,
@@ -263,25 +268,77 @@ def _build_live_chart_script(
 (() => {{
   const DATA = {safe_json};
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const W = 920, H = 340, PAD_L = 14, PAD_R = 96, PAD_T = 22, PAD_B = 28;
+  const W = 920, H = 340, PAD_L = 14, PAD_R = 108, PAD_T = 22, PAD_B = 28;
   const CW = W - PAD_L - PAD_R, CH = H - PAD_T - PAD_B;
+  const GRAMS_PER_TROY_OZ = 31.1034768;
 
   const svg = document.getElementById("signal-chart");
   const tooltip = document.getElementById("chart-tooltip");
   const liveHero = document.getElementById("live-hero-price");
+  const heroSub = document.getElementById("hero-price-sub");
   const liveStatus = document.getElementById("live-feed-status");
   const liveTracker = document.getElementById("live-trade-tracker");
   const basisNote = document.getElementById("live-basis-note");
   const dot = document.getElementById("live-dot");
 
+  const btnUsd = document.getElementById("btn-curr-usd");
+  const btnInr = document.getElementById("btn-curr-inr");
+  const balInput = document.getElementById("calc-balance");
+  const balLabel = document.getElementById("calc-balance-label");
+  const riskInput = document.getElementById("calc-risk-pct");
+  const fxInput = document.getElementById("calc-fx-rate");
+  const fxBadge = document.getElementById("fx-rate-status");
+  const planHeading = document.getElementById("risk-plan-heading");
+  const planUnitNote = document.getElementById("plan-unit-note");
+
+  let currency = "USD";
+  let fxRate = 85.0; // editable fallback until live FX fetch succeeds
+  let fxSource = "fallback";
   let lastSpot = null;
+  let prevSpot = null;
   let liveBar = null;
+  let balanceUsd = Number(DATA.defaultBalanceUsd) || 10000;
+
+  try {{
+    const savedCur = localStorage.getItem("gold_engine_currency");
+    if (savedCur === "INR" || savedCur === "USD") currency = savedCur;
+    const savedBal = Number(localStorage.getItem("gold_engine_balance_usd"));
+    if (Number.isFinite(savedBal) && savedBal > 0) balanceUsd = savedBal;
+    const savedRisk = Number(localStorage.getItem("gold_engine_risk_pct"));
+    if (Number.isFinite(savedRisk) && savedRisk > 0 && savedRisk <= 10 && riskInput) riskInput.value = String(savedRisk);
+  }} catch {{}}
 
   function el(tag, attrs, text) {{
     const node = document.createElementNS(SVG_NS, tag);
     for (const [k, v] of Object.entries(attrs || {{}})) node.setAttribute(k, String(v));
     if (text !== undefined) node.textContent = text;
     return node;
+  }}
+
+  function mult() {{
+    return currency === "INR" ? fxRate : 1;
+  }}
+
+  function fmtMoney(usdVal, decimals = 2) {{
+    if (usdVal === null || usdVal === undefined || !Number.isFinite(usdVal)) return "—";
+    const v = usdVal * mult();
+    if (currency === "INR") {{
+      return "₹" + v.toLocaleString("en-IN", {{ minimumFractionDigits: 0, maximumFractionDigits: decimals === 0 ? 0 : 0 }});
+    }}
+    return "$" + v.toLocaleString("en-US", {{ minimumFractionDigits: decimals, maximumFractionDigits: decimals }});
+  }}
+
+  function fmtSignedMoney(usdDelta) {{
+    const sign = usdDelta >= 0 ? "+" : "-";
+    return sign + fmtMoney(Math.abs(usdDelta), 2);
+  }}
+
+  function fmtAxis(usdVal) {{
+    const v = usdVal * mult();
+    if (currency === "INR") {{
+      return "₹" + Math.round(v).toLocaleString("en-IN");
+    }}
+    return v.toFixed(1);
   }}
 
   function fmtIST(iso) {{
@@ -296,6 +353,103 @@ def _build_live_chart_script(
     }} catch {{
       return iso.slice(5, 16).replace("T", " ");
     }}
+  }}
+
+  function setText(id, txt) {{
+    const node = document.getElementById(id);
+    if (node) node.textContent = txt;
+  }}
+
+  function updateCurrencyButtons() {{
+    if (btnUsd && btnInr) {{
+      btnUsd.classList.toggle("active", currency === "USD");
+      btnInr.classList.toggle("active", currency === "INR");
+    }}
+    if (balLabel) balLabel.textContent = currency === "INR" ? "Account Balance (₹)" : "Account Balance ($)";
+    if (balInput) {{
+      const disp = currency === "INR" ? Math.round(balanceUsd * fxRate) : Number(balanceUsd.toFixed(2));
+      balInput.value = String(disp);
+    }}
+    if (planUnitNote) {{
+      planUnitNote.textContent = currency === "INR"
+        ? `Displayed in INR @ 1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}}). Gold spot conversion is per troy oz (31.10g); lot size stays XAUUSD standard (100 oz).`
+        : "Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.";
+    }}
+  }}
+
+  function updateAllNumbers() {{
+    const curPrice = lastSpot !== null ? lastSpot : DATA.engineClose;
+    if (heroSub) {{
+      heroSub.textContent = currency === "INR"
+        ? `Spot XAU/oz in INR (Engine ${{DATA.brokerSymbol}}: ${{fmtMoney(DATA.engineClose)}})`
+        : `Live Spot XAU/USD (Engine ${{DATA.brokerSymbol}}: $${{DATA.engineClose.toFixed(2)}})`;
+    }}
+    if (liveHero) {{
+      const col = prevSpot === null ? "#f3f4f6" : (curPrice > prevSpot ? "#4ade80" : (curPrice < prevSpot ? "#f87171" : "#f3f4f6"));
+      const arrow = prevSpot === null ? "" : (curPrice > prevSpot ? " ▲" : (curPrice < prevSpot ? " ▼" : ""));
+      liveHero.style.color = col;
+      liveHero.textContent = fmtMoney(curPrice) + arrow;
+    }}
+    if (basisNote) {{
+      if (currency === "INR") {{
+        const per10gInr = (curPrice * fxRate) / GRAMS_PER_TROY_OZ * 10;
+        const diffTxt = lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2
+          ? ` · vs ${{DATA.brokerSymbol}}: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`
+          : "";
+        basisNote.textContent = `≈ ₹${{Math.round(per10gInr).toLocaleString("en-IN")}} / 10g spot (excl. duty/GST)${{diffTxt}}`;
+      }} else if (lastSpot !== null && Math.abs(lastSpot - DATA.engineClose) > 2) {{
+        basisNote.textContent = `Spot XAU vs ${{DATA.brokerSymbol}} snapshot diff: ${{fmtSignedMoney(lastSpot - DATA.engineClose)}}`;
+      }} else {{
+        basisNote.textContent = `1 USD = ₹${{fxRate.toFixed(2)}} (${{fxSource}})`;
+      }}
+    }}
+
+    // Risk plan & lot calculator
+    const riskPctVal = Math.max(0.1, Math.min(10, Number(riskInput ? riskInput.value : DATA.defaultRiskPct) || DATA.defaultRiskPct));
+    const riskUsd = balanceUsd * (riskPctVal / 100);
+    if (planHeading) {{
+      planHeading.textContent = `Illustrative Risk Plan (${{riskPctVal.toFixed(2)}}% = ${{fmtMoney(riskUsd)}} on ${{fmtMoney(balanceUsd, 0)}})`;
+    }}
+    setText("plan-entry", fmtMoney(DATA.entry));
+    setText("plan-sl", fmtMoney(DATA.sl));
+    setText("plan-tp1", fmtMoney(DATA.tp1));
+    setText("plan-tp2", fmtMoney(DATA.tp2));
+    setText("plan-atr", `${{fmtMoney(DATA.atr)}} (${{DATA.atrPct.toFixed(2)}}%)`);
+    if (DATA.entry !== null && DATA.slDist) {{
+      const rawLots = riskUsd / (DATA.slDist * 100);
+      const lots = Math.max(0, Math.floor(rawLots * 100) / 100);
+      setText("plan-lots", `${{lots.toFixed(2)}}`);
+      const p1r = DATA.action === "BUY" ? DATA.entry + DATA.slDist : DATA.entry - DATA.slDist;
+      setText("plan-1r-note", `Book 50% at 1R (${{fmtMoney(p1r)}}), move SL to breakeven, runner targets TP2 (3R).`);
+    }} else {{
+      setText("plan-lots", "0.00");
+    }}
+
+    // Live trade tracker
+    if (liveTracker && lastSpot !== null && DATA.entry !== null && DATA.slDist) {{
+      const move = DATA.action === "BUY" ? (lastSpot - DATA.entry) : (DATA.entry - lastSpot);
+      const r = move / DATA.slDist;
+      let status = "ACTIVE", scol = "#eab308";
+      if (DATA.action === "BUY") {{
+        if (lastSpot >= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
+        else if (lastSpot <= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
+      }} else if (DATA.action === "SELL") {{
+        if (lastSpot <= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
+        else if (lastSpot >= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
+      }}
+      liveTracker.innerHTML =
+        `<span style="color:${{scol}};font-weight:700">${{status}}</span> · ` +
+        `Live move vs Entry: <strong style="color:${{move >= 0 ? "#4ade80" : "#f87171"}}">${{fmtSignedMoney(move)}} (${{r >= 0 ? "+" : ""}}${{r.toFixed(2)}}R)</strong> · ` +
+        `Dist to SL: <strong>${{fmtMoney(Math.abs(lastSpot - DATA.sl))}}</strong> · Dist to TP1: <strong>${{fmtMoney(Math.abs(DATA.tp1 - lastSpot))}}</strong>`;
+    }}
+
+    // Convert history log prices
+    document.querySelectorAll(".hist-price").forEach((cell) => {{
+      const u = Number(cell.getAttribute("data-usd"));
+      if (Number.isFinite(u)) cell.textContent = fmtMoney(u);
+    }});
+
+    renderChart(-1);
   }}
 
   function renderChart(hoverIdx = -1) {{
@@ -318,15 +472,13 @@ def _build_live_chart_script(
 
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-    // Horizontal grid + axis labels
     for (let s = 0; s <= 4; s++) {{
       const val = pMin + (pMax - pMin) * s / 4;
       const yy = yPos(val);
       svg.appendChild(el("line", {{ x1: PAD_L, y1: yy, x2: W - PAD_R, y2: yy, stroke: "#232938", "stroke-width": 1 }}));
-      svg.appendChild(el("text", {{ x: W - PAD_R + 8, y: yy + 4, fill: "#64748b", "font-size": 10 }}, val.toFixed(1)));
+      svg.appendChild(el("text", {{ x: W - PAD_R + 8, y: yy + 4, fill: "#64748b", "font-size": 10 }}, fmtAxis(val)));
     }}
 
-    // Candles
     const barW = Math.max(2, Math.min(7, (CW / bars.length) * 0.62));
     const idxByTime = new Map();
     bars.forEach((b, i) => {{
@@ -348,7 +500,6 @@ def _build_live_chart_script(
       }}));
     }});
 
-    // Signal BUY/SELL markers
     for (const mk of DATA.markers) {{
       if (!idxByTime.has(mk.t)) continue;
       const i = idxByTime.get(mk.t);
@@ -363,7 +514,6 @@ def _build_live_chart_script(
       }}
     }}
 
-    // Reference level pills (avoid vertical overlap)
     const levels = [];
     for (const [label, val, color, dash, solidBg] of [
       ["TP1", DATA.tp1, "#22c55e", "5,4", false],
@@ -371,15 +521,12 @@ def _build_live_chart_script(
       ["SL", DATA.sl, "#ef4444", "5,4", false],
       ["LIVE", lastSpot, "#38bdf8", "2,2", true],
     ]) {{
-      if (val === null || val === undefined) continue;
-      if (val < pMin || val > pMax) continue;
+      if (val === null || val === undefined || val < pMin || val > pMax) continue;
       levels.push({{ label, val, color, dash, solidBg, yy: yPos(val), pillY: yPos(val) }});
     }}
     levels.sort((a, b) => a.pillY - b.pillY);
     for (let i = 1; i < levels.length; i++) {{
-      if (levels[i].pillY - levels[i - 1].pillY < 19) {{
-        levels[i].pillY = levels[i - 1].pillY + 19;
-      }}
+      if (levels[i].pillY - levels[i - 1].pillY < 19) levels[i].pillY = levels[i - 1].pillY + 19;
     }}
     for (const lv of levels) {{
       svg.appendChild(el("line", {{
@@ -388,18 +535,17 @@ def _build_live_chart_script(
         "stroke-dasharray": lv.dash, opacity: lv.solidBg ? 0.95 : 0.85
       }}));
       svg.appendChild(el("rect", {{
-        x: W - PAD_R + 2, y: lv.pillY - 9, width: 90, height: 18, rx: 4,
+        x: W - PAD_R + 2, y: lv.pillY - 9, width: 102, height: 18, rx: 4,
         fill: lv.solidBg ? "#0c4a6e" : "#0b1220",
         stroke: lv.color, "stroke-width": lv.solidBg ? 1.2 : 0.9
       }}));
       svg.appendChild(el("text", {{
-        x: W - PAD_R + 7, y: lv.pillY + 4,
+        x: W - PAD_R + 6, y: lv.pillY + 4,
         fill: lv.solidBg ? "#7dd3fc" : lv.color,
-        "font-size": 10, "font-weight": 700
-      }}, `${{lv.label}} ${{lv.val.toFixed(1)}}`));
+        "font-size": 9.5, "font-weight": 700
+      }}, `${{lv.label}} ${{fmtAxis(lv.val)}}`));
     }}
 
-    // Hover crosshair
     if (hoverIdx >= 0 && hoverIdx < bars.length) {{
       const xx = xPos(hoverIdx);
       const b = bars[hoverIdx];
@@ -412,7 +558,6 @@ def _build_live_chart_script(
       }}));
     }}
 
-    // X-axis IST labels
     for (const idx of [0, Math.floor(bars.length / 2), bars.length - 1]) {{
       const xx = xPos(idx);
       const anchor = idx === 0 ? "start" : (idx === bars.length - 1 ? "end" : "middle");
@@ -424,6 +569,45 @@ def _build_live_chart_script(
         "text-anchor": anchor
       }}, lbl));
     }}
+  }}
+
+  function bindControls() {{
+    if (btnUsd) btnUsd.addEventListener("click", () => {{
+      currency = "USD";
+      try {{ localStorage.setItem("gold_engine_currency", "USD"); }} catch {{}}
+      updateCurrencyButtons();
+      updateAllNumbers();
+    }});
+    if (btnInr) btnInr.addEventListener("click", () => {{
+      currency = "INR";
+      try {{ localStorage.setItem("gold_engine_currency", "INR"); }} catch {{}}
+      updateCurrencyButtons();
+      updateAllNumbers();
+    }});
+    if (balInput) balInput.addEventListener("input", () => {{
+      const v = Number(balInput.value);
+      if (Number.isFinite(v) && v > 0) {{
+        balanceUsd = currency === "INR" ? (v / fxRate) : v;
+        try {{ localStorage.setItem("gold_engine_balance_usd", String(balanceUsd)); }} catch {{}}
+        updateAllNumbers();
+      }}
+    }});
+    if (riskInput) riskInput.addEventListener("input", () => {{
+      const v = Number(riskInput.value);
+      if (Number.isFinite(v) && v > 0) {{
+        try {{ localStorage.setItem("gold_engine_risk_pct", String(v)); }} catch {{}}
+        updateAllNumbers();
+      }}
+    }});
+    if (fxInput) fxInput.addEventListener("input", () => {{
+      const v = Number(fxInput.value);
+      if (Number.isFinite(v) && v > 10 && v < 500) {{
+        fxRate = v;
+        fxSource = "manual";
+        if (fxBadge) fxBadge.textContent = `1 USD = ₹${{fxRate.toFixed(2)}} (manual)`;
+        updateAllNumbers();
+      }}
+    }});
   }}
 
   function bindHover() {{
@@ -438,7 +622,7 @@ def _build_live_chart_script(
       const isLive = liveBar && idx === bars.length - 1;
       const mk = DATA.markers.find(m => m.t === b.t);
       let extra = mk ? ` · <strong style="color:${{mk.a === "BUY" ? "#4ade80" : "#f87171"}}">${{mk.a}} (${{mk.o}}, ${{mk.r >= 0 ? "+" : ""}}${{mk.r}}R)</strong>` : "";
-      tooltip.innerHTML = `${{isLive ? "<strong style='color:#38bdf8'>LIVE</strong>" : fmtIST(b.t)}} IST · O:${{b.o.toFixed(2)}} H:${{b.h.toFixed(2)}} L:${{b.l.toFixed(2)}} C:<strong>${{b.c.toFixed(2)}}</strong>${{extra}}`;
+      tooltip.innerHTML = `${{isLive ? "<strong style='color:#38bdf8'>LIVE</strong>" : fmtIST(b.t)}} IST · O:${{fmtMoney(b.o)}} H:${{fmtMoney(b.h)}} L:${{fmtMoney(b.l)}} C:<strong>${{fmtMoney(b.c)}}</strong>${{extra}}`;
       renderChart(idx);
     }});
     svg.addEventListener("mouseleave", () => {{
@@ -447,66 +631,29 @@ def _build_live_chart_script(
     }});
   }}
 
-  function updateLiveUI(price, updatedIso) {{
-    const prev = lastSpot;
-    lastSpot = price;
-    if (!liveBar) {{
-      const lastC = DATA.bars[DATA.bars.length - 1].c;
-      liveBar = {{
-        t: updatedIso || new Date().toISOString(),
-        o: lastC,
-        h: Math.max(lastC, price),
-        l: Math.min(lastC, price),
-        c: price,
-      }};
-    }} else {{
-      liveBar.t = updatedIso || new Date().toISOString();
-      liveBar.c = price;
-      liveBar.h = Math.max(liveBar.h, price);
-      liveBar.l = Math.min(liveBar.l, price);
+  async function fetchFxRate() {{
+    const urls = [
+      ["https://open.er-api.com/v6/latest/USD", "live FX"],
+      ["https://api.frankfurter.app/latest?from=USD&to=INR", "live ECB FX"],
+    ];
+    for (const [url, label] of urls) {{
+      try {{
+        const res = await fetch(url, {{ cache: "no-store" }});
+        if (!res.ok) continue;
+        const j = await res.json();
+        const r = Number(j && j.rates && j.rates.INR);
+        if (Number.isFinite(r) && r > 40 && r < 250) {{
+          fxRate = r;
+          fxSource = label;
+          if (fxInput) fxInput.value = r.toFixed(2);
+          if (fxBadge) fxBadge.textContent = `1 USD = ₹${{r.toFixed(2)}} (${{label}})`;
+          updateCurrencyButtons();
+          updateAllNumbers();
+          return;
+        }}
+      }} catch {{}}
     }}
-
-    if (liveHero) {{
-      const col = prev === null ? "#f3f4f6" : (price > prev ? "#4ade80" : (price < prev ? "#f87171" : "#f3f4f6"));
-      const arrow = prev === null ? "" : (price > prev ? " ▲" : (price < prev ? " ▼" : ""));
-      liveHero.style.color = col;
-      liveHero.textContent = `$${{price.toFixed(2)}}${{arrow}}`;
-    }}
-    if (dot) {{
-      dot.style.background = "#22c55e";
-    }}
-    if (liveStatus) {{
-      const ts = new Date().toLocaleTimeString("en-IN", {{ timeZone: "Asia/Kolkata", hour12: false }});
-      liveStatus.textContent = `LIVE XAU SPOT · ${{ts}} IST`;
-    }}
-    if (basisNote) {{
-      const diff = price - DATA.engineClose;
-      if (Math.abs(diff) > 2.0) {{
-        basisNote.textContent = `Spot XAU vs ${{DATA.brokerSymbol}} snapshot diff: ${{diff >= 0 ? "+" : ""}}$${{diff.toFixed(2)}}`;
-      }} else {{
-        basisNote.textContent = "";
-      }}
-    }}
-    if (liveTracker && DATA.entry !== null && DATA.slDist) {{
-      const move = DATA.action === "BUY" ? (price - DATA.entry) : (DATA.entry - price);
-      const r = move / DATA.slDist;
-      let status = "ACTIVE";
-      let scol = "#eab308";
-      if (DATA.action === "BUY") {{
-        if (price >= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
-        else if (price <= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
-      }} else if (DATA.action === "SELL") {{
-        if (price <= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
-        else if (price >= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
-      }}
-      const toSl = Math.abs(price - DATA.sl);
-      const toTp = Math.abs(DATA.tp1 - price);
-      liveTracker.innerHTML =
-        `<span style="color:${{scol}};font-weight:700">${{status}}</span> · ` +
-        `Live move vs Entry: <strong style="color:${{move >= 0 ? "#4ade80" : "#f87171"}}">${{move >= 0 ? "+" : ""}}$${{move.toFixed(2)}} (${{r >= 0 ? "+" : ""}}${{r.toFixed(2)}}R)</strong> · ` +
-        `Dist to SL: <strong>$${{toSl.toFixed(2)}}</strong> · Dist to TP1: <strong>$${{toTp.toFixed(2)}}</strong>`;
-    }}
-    renderChart(-1);
+    if (fxBadge) fxBadge.textContent = `1 USD = ₹${{fxRate.toFixed(2)}} (editable fallback)`;
   }}
 
   async function pollSpot() {{
@@ -520,16 +667,35 @@ def _build_live_chart_script(
       const json = await res.json();
       const p = Number(json.price);
       if (Number.isFinite(p) && p > 100) {{
-        updateLiveUI(p, json.updatedAt);
+        prevSpot = lastSpot;
+        lastSpot = p;
+        if (!liveBar) {{
+          const lastC = DATA.bars[DATA.bars.length - 1].c;
+          liveBar = {{ t: json.updatedAt || new Date().toISOString(), o: lastC, h: Math.max(lastC, p), l: Math.min(lastC, p), c: p }};
+        }} else {{
+          liveBar.t = json.updatedAt || new Date().toISOString();
+          liveBar.c = p;
+          liveBar.h = Math.max(liveBar.h, p);
+          liveBar.l = Math.min(liveBar.l, p);
+        }}
+        if (dot) dot.style.background = "#22c55e";
+        if (liveStatus) {{
+          const ts = new Date().toLocaleTimeString("en-IN", {{ timeZone: "Asia/Kolkata", hour12: false }});
+          liveStatus.textContent = `LIVE XAU SPOT · ${{ts}} IST`;
+        }}
+        updateAllNumbers();
       }}
-    }} catch (err) {{
+    }} catch {{
       if (dot) dot.style.background = "#eab308";
       if (liveStatus) liveStatus.textContent = "LIVE FEED RETRYING (showing snapshot)";
     }}
   }}
 
-  renderChart(-1);
+  bindControls();
   bindHover();
+  updateCurrencyButtons();
+  updateAllNumbers();
+  fetchFxRate();
   pollSpot();
   setInterval(pollSpot, 10000);
 }})();
@@ -580,16 +746,16 @@ def render_dashboard_html(
 
     tp = signal.trade_plan
     plan_cells = [
-        ("Entry", f"${tp.entry:.2f}" if tp.entry is not None else "—"),
-        ("Stop Loss", f"${tp.stop_loss:.2f}" if tp.stop_loss is not None else "—"),
-        ("Take Profit 1 (2R)", f"${tp.take_profit_1:.2f}" if tp.take_profit_1 is not None else "—"),
-        ("Take Profit 2 (3R)", f"${tp.take_profit_2:.2f}" if tp.take_profit_2 is not None else "—"),
-        ("Suggested Lots", f"{tp.suggested_lots:.2f}" if tp.suggested_lots is not None else "0.00"),
-        ("ATR (14)", f"${signal.atr:.2f} ({signal.regime.atr_pct:.2f}%)"),
+        ("Entry", "plan-entry", f"${tp.entry:.2f}" if tp.entry is not None else "—"),
+        ("Stop Loss", "plan-sl", f"${tp.stop_loss:.2f}" if tp.stop_loss is not None else "—"),
+        ("Take Profit 1 (2R)", "plan-tp1", f"${tp.take_profit_1:.2f}" if tp.take_profit_1 is not None else "—"),
+        ("Take Profit 2 (3R)", "plan-tp2", f"${tp.take_profit_2:.2f}" if tp.take_profit_2 is not None else "—"),
+        ("Suggested Lots", "plan-lots", f"{tp.suggested_lots:.2f}" if tp.suggested_lots is not None else "0.00"),
+        ("ATR (14)", "plan-atr", f"${signal.atr:.2f} ({signal.regime.atr_pct:.2f}%)"),
     ]
     plan_html = "".join(
-        f'<div class="metric"><span class="muted">{label}</span><strong>{val}</strong></div>'
-        for label, val in plan_cells
+        f'<div class="metric"><span class="muted">{label}</span><strong id="{cid}">{val}</strong></div>'
+        for label, cid, val in plan_cells
     )
 
     price_svg = _build_price_svg(bars, signal, markers)
@@ -633,10 +799,11 @@ def render_dashboard_html(
         for row in reversed(history_rows[-12:]):
             act = row.get("action", "NEUTRAL")
             col = "#22c55e" if act == "BUY" else ("#ef4444" if act == "SELL" else "#eab308")
+            raw_p = row.get("price", "")
             trs.append(
                 f"<tr><td>{html.escape(row.get('bar_time', '')[:16].replace('T', ' '))}</td>"
                 f"<td style='color:{col};font-weight:700'>{html.escape(act)}</td>"
-                f"<td>{html.escape(row.get('price', ''))}</td>"
+                f"<td class='hist-price' data-usd='{html.escape(raw_p)}'>${html.escape(raw_p)}</td>"
                 f"<td>{html.escape(row.get('raw_score', ''))}</td>"
                 f"<td>{html.escape(row.get('confidence', ''))}</td>"
                 f"<td>{html.escape(row.get('regime', ''))}</td>"
@@ -682,6 +849,25 @@ def render_dashboard_html(
     .badge-live {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }}
     .badge-warn {{ background: rgba(234,179,8,0.16); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }}
     .badge-info {{ background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid #334155; }}
+    .curr-toggle {{
+      display: inline-flex; background: #0d1320; border: 1px solid #334155; border-radius: 999px; padding: 2px;
+    }}
+    .curr-btn {{
+      border: 0; background: transparent; color: #cbd5e1; font-size: 0.75rem; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+    }}
+    .curr-btn.active {{ background: #eab308; color: #0b0f19; }}
+    .calc-bar {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+      margin: 10px 0 12px; padding: 12px; border-radius: 10px; background: #0d1320; border: 1px solid var(--border);
+    }}
+    .calc-field {{ display: flex; flex-direction: column; gap: 4px; }}
+    .calc-field label {{ color: var(--muted); font-size: 0.75rem; font-weight: 600; }}
+    .calc-field input {{
+      background: #111827; color: #f3f4f6; border: 1px solid #334155; border-radius: 8px;
+      padding: 7px 10px; font-size: 0.9rem; font-weight: 600; outline: none;
+    }}
+    .calc-field input:focus {{ border-color: #eab308; }}
     .pulse-dot {{
       width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
       box-shadow: 0 0 0 0 rgba(34,197,94,0.7); animation: pulse 1.8s infinite;
@@ -697,7 +883,7 @@ def render_dashboard_html(
     }}
     .hero {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; border-left: 5px solid {action_color}; }}
     .signal-word {{ font-size: 2.3rem; font-weight: 800; color: {action_color}; line-height: 1.1; }}
-    .grid-3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }}
+    .grid-3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }}
     .grid-4 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }}
     .two-col {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }}
     .metric {{ background: #0d1320; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }}
@@ -731,7 +917,11 @@ def render_dashboard_html(
         <h1>Gold (XAUUSD) Probabilistic Signal Engine</h1>
         <div class="muted">Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC · Bar {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC · {html.escape(signal.timeframe)}</div>
       </div>
-      <div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div class="curr-toggle" role="group" aria-label="Currency selector">
+          <button id="btn-curr-usd" type="button" class="curr-btn active">USD ($)</button>
+          <button id="btn-curr-inr" type="button" class="curr-btn">INR (₹)</button>
+        </div>
         <span class="badge badge-live"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">CONNECTING LIVE SPOT...</span></span>
         {source_badge}
         <span class="badge badge-info">{html.escape(signal.regime.regime.upper())}</span>
@@ -745,17 +935,36 @@ def render_dashboard_html(
         <div class="muted">Grade: <strong>{signal.grade}</strong> · Score: <strong>{signal.raw_score:+.3f}</strong> · Confidence: <strong>{signal.confidence * 100:.0f}%</strong> · ML P(up): <strong>{ml_txt}</strong></div>
       </div>
       <div style="text-align:right">
-        <div class="muted">Live Spot XAU/USD (Engine {html.escape(signal.broker_symbol)}: ${signal.price:.2f})</div>
+        <div id="hero-price-sub" class="muted">Live Spot XAU/USD (Engine {html.escape(signal.broker_symbol)}: ${signal.price:.2f})</div>
         <div id="live-hero-price" style="font-size:1.9rem;font-weight:700;transition:color 0.25s">${signal.price:.2f}</div>
         <div id="live-basis-note" class="muted">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
       </div>
     </section>
 
     <section class="card">
-      <h2>Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
+      <div class="section-head">
+        <h2 id="risk-plan-heading">Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
+        <span id="fx-rate-status" class="badge badge-info">1 USD = ₹85.00 (loading...)</span>
+      </div>
+      <div class="calc-bar">
+        <div class="calc-field">
+          <label id="calc-balance-label" for="calc-balance">Account Balance ($)</label>
+          <input id="calc-balance" type="number" min="1" step="any" value="{tp.account_balance:.0f}"/>
+        </div>
+        <div class="calc-field">
+          <label for="calc-risk-pct">Risk per Trade (%)</label>
+          <input id="calc-risk-pct" type="number" min="0.1" max="10" step="0.1" value="{tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2):.2f}"/>
+        </div>
+        <div class="calc-field">
+          <label for="calc-fx-rate">USD → INR Rate (editable)</label>
+          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" value="85.00"/>
+        </div>
+      </div>
+      <div id="plan-unit-note" class="muted">Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.</div>
       <div class="grid-3">{plan_html}</div>
       <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
-      <p class="muted" style="margin:8px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
+      <p id="plan-1r-note" class="muted" style="margin:8px 0 0"><strong>Management:</strong> Book 50% at 1R, move SL to breakeven, let runner target TP2 (3R).</p>
+      <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
     </section>
 
     <section class="card">
@@ -786,7 +995,7 @@ def render_dashboard_html(
     {hist_rows_html}
 
     <footer>
-      Live spot price updates every 10s via <code>api.gold-api.com/price/XAU</code> (browser-side); engine signals &amp; backtest refresh every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>. Educational research only — not financial advice.
+      Live spot price updates every 10s via <code>api.gold-api.com/price/XAU</code>; live USD/INR FX via <code>open.er-api.com</code> (fallback <code>frankfurter.app</code>); engine signals &amp; backtest refresh every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>. Educational research only — not financial advice.
     </footer>
   </div>
   {live_script}

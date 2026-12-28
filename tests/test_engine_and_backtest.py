@@ -54,6 +54,8 @@ class EngineAndBacktestTests(unittest.TestCase):
         self.assertIn("tradingview.com/chart/tmhe0OI3/", html_doc)
         self.assertIn("api.gold-api.com/price/XAU", html_doc)
         self.assertIn("live-trade-tracker", html_doc)
+        self.assertIn("btn-curr-inr", html_doc)
+        self.assertIn("open.er-api.com/v6/latest/USD", html_doc)
 
     def test_cli_writes_reports_and_docs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
