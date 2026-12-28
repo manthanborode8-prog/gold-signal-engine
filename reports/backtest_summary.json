@@ -1,705 +1,720 @@
 {
   "bars_evaluated": 1279,
-  "start_time": "2026-02-26T12:00:00+00:00",
+  "start_time": "2026-03-03T04:00:00+00:00",
   "end_time": "2026-12-28T08:00:00+00:00",
   "spread_slippage_usd": 0.4,
   "horizon_bars": 6,
-  "total_signals_buy": 100,
-  "total_signals_sell": 602,
-  "total_signals_neutral": 577,
-  "total_trades": 89,
-  "wins": 40,
+  "total_signals_buy": 89,
+  "total_signals_sell": 607,
+  "total_signals_neutral": 583,
+  "total_trades": 88,
+  "wins": 39,
   "losses": 49,
-  "timeouts": 13,
-  "win_rate_pct": 44.94,
-  "avg_r_multiple": 0.2,
-  "profit_factor": 1.368,
-  "total_return_pct": 15.47,
-  "buy_and_hold_return_pct": -30.54,
-  "max_drawdown_pct": 7.91,
-  "sharpe_approx": 2.26,
-  "directional_hit_rate_pct": 52.51,
+  "timeouts": 12,
+  "win_rate_pct": 44.32,
+  "avg_r_multiple": 0.171,
+  "profit_factor": 1.308,
+  "total_return_pct": 13.71,
+  "buy_and_hold_return_pct": -32.36,
+  "max_drawdown_pct": 9.82,
+  "sharpe_approx": 2.03,
+  "directional_hit_rate_pct": 52.1,
   "ml_brier_score": 0.2681,
   "by_regime": {
     "quiet": {
       "trades": 7,
-      "win_rate_pct": 57.1,
-      "avg_r": 0.709
+      "win_rate_pct": 42.9,
+      "avg_r": 0.28
     },
     "ranging": {
-      "trades": 55,
-      "win_rate_pct": 41.8,
-      "avg_r": 0.075
+      "trades": 52,
+      "win_rate_pct": 42.3,
+      "avg_r": 0.076
     },
     "trending_down": {
-      "trades": 24,
-      "win_rate_pct": 41.7,
-      "avg_r": 0.218
+      "trades": 26,
+      "win_rate_pct": 46.2,
+      "avg_r": 0.308
     },
     "trending_up": {
       "trades": 3,
-      "win_rate_pct": 100.0,
-      "avg_r": 1.167
+      "win_rate_pct": 66.7,
+      "avg_r": 0.375
     }
   },
   "equity_curve": [
     {
-      "time": "2026-02-26T12:00:00+00:00",
-      "equity": 101.198,
+      "time": "2026-03-03T04:00:00+00:00",
+      "equity": 99.198,
       "buy_hold": 100.0
     },
     {
-      "time": "2026-03-02T00:00:00+00:00",
-      "equity": 100.386,
-      "buy_hold": 103.387
+      "time": "2026-03-04T20:00:00+00:00",
+      "equity": 99.198,
+      "buy_hold": 96.922
     },
     {
-      "time": "2026-03-03T16:00:00+00:00",
-      "equity": 99.581,
-      "buy_hold": 98.458
+      "time": "2026-03-06T12:00:00+00:00",
+      "equity": 98.619,
+      "buy_hold": 96.454
     },
     {
-      "time": "2026-03-05T08:00:00+00:00",
-      "equity": 99.408,
-      "buy_hold": 99.468
+      "time": "2026-03-10T00:00:00+00:00",
+      "equity": 98.619,
+      "buy_hold": 96.738
     },
     {
-      "time": "2026-03-08T20:00:00+00:00",
-      "equity": 98.611,
-      "buy_hold": 97.711
+      "time": "2026-03-11T16:00:00+00:00",
+      "equity": 97.828,
+      "buy_hold": 97.199
     },
     {
-      "time": "2026-03-10T12:00:00+00:00",
-      "equity": 99.29,
-      "buy_hold": 100.682
+      "time": "2026-03-13T08:00:00+00:00",
+      "equity": 98.813,
+      "buy_hold": 95.736
     },
     {
-      "time": "2026-03-12T04:00:00+00:00",
-      "equity": 99.29,
-      "buy_hold": 99.729
+      "time": "2026-03-16T20:00:00+00:00",
+      "equity": 98.813,
+      "buy_hold": 93.959
     },
     {
-      "time": "2026-03-13T20:00:00+00:00",
-      "equity": 100.452,
-      "buy_hold": 96.552
+      "time": "2026-03-18T12:00:00+00:00",
+      "equity": 100.786,
+      "buy_hold": 91.119
     },
     {
-      "time": "2026-03-17T08:00:00+00:00",
-      "equity": 100.452,
-      "buy_hold": 96.248
+      "time": "2026-03-20T04:00:00+00:00",
+      "equity": 103.803,
+      "buy_hold": 88.14
     },
     {
-      "time": "2026-03-19T00:00:00+00:00",
-      "equity": 102.458,
-      "buy_hold": 93.276
+      "time": "2026-03-23T16:00:00+00:00",
+      "equity": 104.817,
+      "buy_hold": 82.416
     },
     {
-      "time": "2026-03-20T16:00:00+00:00",
-      "equity": 103.458,
-      "buy_hold": 86.57
+      "time": "2026-03-25T08:00:00+00:00",
+      "equity": 104.883,
+      "buy_hold": 85.709
     },
     {
-      "time": "2026-03-24T04:00:00+00:00",
-      "equity": 104.469,
-      "buy_hold": 84.963
+      "time": "2026-03-27T00:00:00+00:00",
+      "equity": 104.883,
+      "buy_hold": 82.987
     },
     {
-      "time": "2026-03-25T20:00:00+00:00",
-      "equity": 104.535,
-      "buy_hold": 86.407
+      "time": "2026-03-30T12:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 85.723
     },
     {
-      "time": "2026-03-27T12:00:00+00:00",
-      "equity": 104.535,
-      "buy_hold": 87.543
+      "time": "2026-04-01T04:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 88.743
     },
     {
-      "time": "2026-03-31T00:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 88.129
+      "time": "2026-04-02T20:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 88.056
     },
     {
-      "time": "2026-04-01T16:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 92.104
+      "time": "2026-04-07T08:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 87.717
     },
     {
-      "time": "2026-04-06T04:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 90.543
+      "time": "2026-04-09T00:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 88.66
     },
     {
-      "time": "2026-04-07T20:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 93.43
+      "time": "2026-04-10T16:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 89.57
     },
     {
-      "time": "2026-04-09T12:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 92.598
+      "time": "2026-04-14T04:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 89.881
     },
     {
-      "time": "2026-04-13T00:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 91.141
+      "time": "2026-04-15T20:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 90.728
     },
     {
-      "time": "2026-04-14T16:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 93.584
+      "time": "2026-04-17T12:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 91.557
     },
     {
-      "time": "2026-04-16T08:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 93.107
+      "time": "2026-04-21T04:00:00+00:00",
+      "equity": 104.042,
+      "buy_hold": 89.969
     },
     {
-      "time": "2026-04-19T20:00:00+00:00",
-      "equity": 103.697,
-      "buy_hold": 91.783
+      "time": "2026-04-22T20:00:00+00:00",
+      "equity": 103.781,
+      "buy_hold": 88.848
     },
     {
-      "time": "2026-04-21T16:00:00+00:00",
-      "equity": 102.864,
-      "buy_hold": 90.309
+      "time": "2026-04-24T12:00:00+00:00",
+      "equity": 103.781,
+      "buy_hold": 88.827
     },
     {
-      "time": "2026-04-23T08:00:00+00:00",
-      "equity": 103.437,
-      "buy_hold": 91.06
+      "time": "2026-04-28T00:00:00+00:00",
+      "equity": 105.439,
+      "buy_hold": 87.735
     },
     {
-      "time": "2026-04-26T20:00:00+00:00",
-      "equity": 103.437,
-      "buy_hold": 90.241
+      "time": "2026-04-29T16:00:00+00:00",
+      "equity": 104.381,
+      "buy_hold": 85.399
     },
     {
-      "time": "2026-04-28T12:00:00+00:00",
-      "equity": 104.034,
-      "buy_hold": 88.421
+      "time": "2026-05-01T08:00:00+00:00",
+      "equity": 104.381,
+      "buy_hold": 85.945
     },
     {
-      "time": "2026-04-30T04:00:00+00:00",
-      "equity": 104.034,
-      "buy_hold": 88.623
+      "time": "2026-05-04T20:00:00+00:00",
+      "equity": 105.196,
+      "buy_hold": 84.786
     },
     {
-      "time": "2026-05-01T20:00:00+00:00",
-      "equity": 105.696,
-      "buy_hold": 89.274
+      "time": "2026-05-06T12:00:00+00:00",
+      "equity": 104.351,
+      "buy_hold": 87.992
     },
     {
-      "time": "2026-05-05T08:00:00+00:00",
-      "equity": 104.847,
-      "buy_hold": 87.898
+      "time": "2026-05-08T04:00:00+00:00",
+      "equity": 104.351,
+      "buy_hold": 88.331
     },
     {
-      "time": "2026-05-07T00:00:00+00:00",
-      "equity": 104.005,
-      "buy_hold": 90.514
+      "time": "2026-05-11T16:00:00+00:00",
+      "equity": 104.351,
+      "buy_hold": 88.82
     },
     {
-      "time": "2026-05-08T16:00:00+00:00",
-      "equity": 104.005,
-      "buy_hold": 90.983
+      "time": "2026-05-13T08:00:00+00:00",
+      "equity": 104.351,
+      "buy_hold": 88.102
     },
     {
-      "time": "2026-05-12T04:00:00+00:00",
-      "equity": 104.005,
-      "buy_hold": 90.491
+      "time": "2026-05-15T00:00:00+00:00",
+      "equity": 106.017,
+      "buy_hold": 86.503
     },
     {
-      "time": "2026-05-13T20:00:00+00:00",
-      "equity": 104.005,
-      "buy_hold": 90.408
+      "time": "2026-05-18T12:00:00+00:00",
+      "equity": 107.375,
+      "buy_hold": 85.153
     },
     {
-      "time": "2026-05-15T12:00:00+00:00",
-      "equity": 107.041,
-      "buy_hold": 87.339
+      "time": "2026-05-20T04:00:00+00:00",
+      "equity": 107.375,
+      "buy_hold": 83.903
     },
     {
-      "time": "2026-05-19T00:00:00+00:00",
-      "equity": 107.041,
-      "buy_hold": 87.437
+      "time": "2026-05-21T20:00:00+00:00",
+      "equity": 106.944,
+      "buy_hold": 84.934
     },
     {
-      "time": "2026-05-20T16:00:00+00:00",
-      "equity": 106.614,
-      "buy_hold": 87.427
+      "time": "2026-05-26T16:00:00+00:00",
+      "equity": 106.944,
+      "buy_hold": 84.423
     },
     {
-      "time": "2026-05-22T08:00:00+00:00",
-      "equity": 106.614,
-      "buy_hold": 86.91
+      "time": "2026-05-28T08:00:00+00:00",
+      "equity": 107.561,
+      "buy_hold": 82.729
     },
     {
-      "time": "2026-05-27T04:00:00+00:00",
-      "equity": 108.316,
-      "buy_hold": 86.751
+      "time": "2026-05-31T20:00:00+00:00",
+      "equity": 106.697,
+      "buy_hold": 85.584
     },
     {
-      "time": "2026-05-28T20:00:00+00:00",
-      "equity": 106.369,
-      "buy_hold": 86.989
+      "time": "2026-06-02T12:00:00+00:00",
+      "equity": 106.697,
+      "buy_hold": 84.854
     },
     {
-      "time": "2026-06-01T08:00:00+00:00",
-      "equity": 106.369,
-      "buy_hold": 87.191
+      "time": "2026-06-04T04:00:00+00:00",
+      "equity": 108.401,
+      "buy_hold": 84.045
     },
     {
-      "time": "2026-06-03T00:00:00+00:00",
-      "equity": 108.067,
-      "buy_hold": 86.728
+      "time": "2026-06-05T20:00:00+00:00",
+      "equity": 110.565,
+      "buy_hold": 81.738
     },
     {
-      "time": "2026-06-04T16:00:00+00:00",
-      "equity": 108.067,
-      "buy_hold": 86.664
+      "time": "2026-06-09T08:00:00+00:00",
+      "equity": 110.565,
+      "buy_hold": 81.719
     },
     {
-      "time": "2026-06-08T04:00:00+00:00",
-      "equity": 110.225,
-      "buy_hold": 83.033
+      "time": "2026-06-11T00:00:00+00:00",
+      "equity": 111.642,
+      "buy_hold": 76.686
     },
     {
-      "time": "2026-06-09T20:00:00+00:00",
-      "equity": 110.225,
-      "buy_hold": 81.597
+      "time": "2026-06-12T16:00:00+00:00",
+      "equity": 110.747,
+      "buy_hold": 79.24
     },
     {
-      "time": "2026-06-11T12:00:00+00:00",
-      "equity": 111.299,
-      "buy_hold": 79.004
+      "time": "2026-06-16T04:00:00+00:00",
+      "equity": 110.747,
+      "buy_hold": 81.575
     },
     {
-      "time": "2026-06-15T00:00:00+00:00",
-      "equity": 110.406,
-      "buy_hold": 83.531
+      "time": "2026-06-17T20:00:00+00:00",
+      "equity": 109.858,
+      "buy_hold": 80.463
     },
     {
-      "time": "2026-06-16T16:00:00+00:00",
-      "equity": 110.406,
-      "buy_hold": 83.721
+      "time": "2026-06-22T04:00:00+00:00",
+      "equity": 111.613,
+      "buy_hold": 78.802
     },
     {
-      "time": "2026-06-18T08:00:00+00:00",
-      "equity": 109.52,
-      "buy_hold": 81.895
+      "time": "2026-06-23T20:00:00+00:00",
+      "equity": 113.396,
+      "buy_hold": 77.081
     },
     {
-      "time": "2026-06-22T16:00:00+00:00",
-      "equity": 111.269,
-      "buy_hold": 80.909
+      "time": "2026-06-25T12:00:00+00:00",
+      "equity": 112.259,
+      "buy_hold": 75.975
     },
     {
-      "time": "2026-06-24T08:00:00+00:00",
-      "equity": 113.047,
-      "buy_hold": 78.099
+      "time": "2026-06-29T00:00:00+00:00",
+      "equity": 112.259,
+      "buy_hold": 76.456
     },
     {
-      "time": "2026-06-26T00:00:00+00:00",
-      "equity": 111.913,
-      "buy_hold": 77.244
+      "time": "2026-06-30T16:00:00+00:00",
+      "equity": 111.358,
+      "buy_hold": 75.463
     },
     {
-      "time": "2026-06-29T12:00:00+00:00",
-      "equity": 111.015,
-      "buy_hold": 77.684
+      "time": "2026-07-02T08:00:00+00:00",
+      "equity": 110.464,
+      "buy_hold": 76.349
     },
     {
-      "time": "2026-07-01T04:00:00+00:00",
-      "equity": 111.015,
-      "buy_hold": 76.669
+      "time": "2026-07-06T16:00:00+00:00",
+      "equity": 110.464,
+      "buy_hold": 78.184
     },
     {
-      "time": "2026-07-02T20:00:00+00:00",
-      "equity": 110.124,
-      "buy_hold": 79.562
+      "time": "2026-07-08T08:00:00+00:00",
+      "equity": 110.464,
+      "buy_hold": 76.252
     },
     {
-      "time": "2026-07-07T04:00:00+00:00",
-      "equity": 110.124,
-      "buy_hold": 79.496
+      "time": "2026-07-10T00:00:00+00:00",
+      "equity": 110.433,
+      "buy_hold": 77.323
     },
     {
-      "time": "2026-07-08T20:00:00+00:00",
-      "equity": 108.362,
-      "buy_hold": 78.531
+      "time": "2026-07-13T12:00:00+00:00",
+      "equity": 110.433,
+      "buy_hold": 75.334
     },
     {
-      "time": "2026-07-10T12:00:00+00:00",
-      "equity": 110.093,
-      "buy_hold": 78.852
+      "time": "2026-07-15T04:00:00+00:00",
+      "equity": 110.426,
+      "buy_hold": 75.473
     },
     {
       "time": "2026-07-16T20:00:00+00:00",
-      "equity": 109.209,
-      "buy_hold": 76.679
+      "equity": 110.426,
+      "buy_hold": 74.696
     },
     {
       "time": "2026-07-20T08:00:00+00:00",
-      "equity": 109.209,
-      "buy_hold": 77.472
+      "equity": 109.538,
+      "buy_hold": 75.469
     },
     {
       "time": "2026-07-22T00:00:00+00:00",
-      "equity": 109.209,
-      "buy_hold": 79.491
+      "equity": 108.877,
+      "buy_hold": 77.435
     },
     {
       "time": "2026-07-23T16:00:00+00:00",
-      "equity": 109.209,
-      "buy_hold": 77.888
+      "equity": 108.877,
+      "buy_hold": 75.87
     },
     {
       "time": "2026-07-27T04:00:00+00:00",
-      "equity": 108.331,
-      "buy_hold": 78.626
+      "equity": 108.002,
+      "buy_hold": 76.593
     },
     {
       "time": "2026-07-28T20:00:00+00:00",
-      "equity": 107.677,
-      "buy_hold": 77.353
+      "equity": 107.35,
+      "buy_hold": 75.353
     },
     {
       "time": "2026-07-30T12:00:00+00:00",
-      "equity": 106.812,
-      "buy_hold": 80.096
+      "equity": 106.487,
+      "buy_hold": 78.025
     },
     {
       "time": "2026-08-03T00:00:00+00:00",
-      "equity": 106.812,
-      "buy_hold": 79.193
+      "equity": 106.487,
+      "buy_hold": 77.145
     },
     {
       "time": "2026-08-04T16:00:00+00:00",
-      "equity": 106.812,
-      "buy_hold": 79.487
+      "equity": 106.487,
+      "buy_hold": 77.435
     },
     {
       "time": "2026-08-06T08:00:00+00:00",
-      "equity": 106.812,
-      "buy_hold": 83.095
+      "equity": 108.613,
+      "buy_hold": 80.938
     },
     {
       "time": "2026-08-09T20:00:00+00:00",
-      "equity": 110.437,
-      "buy_hold": 84.421
+      "equity": 108.613,
+      "buy_hold": 82.238
     },
     {
       "time": "2026-08-11T12:00:00+00:00",
-      "equity": 110.437,
-      "buy_hold": 85.405
+      "equity": 107.523,
+      "buy_hold": 83.197
     },
     {
       "time": "2026-08-13T04:00:00+00:00",
-      "equity": 109.55,
-      "buy_hold": 85.082
+      "equity": 107.523,
+      "buy_hold": 82.882
     },
     {
       "time": "2026-08-14T20:00:00+00:00",
-      "equity": 108.826,
-      "buy_hold": 85.292
+      "equity": 107.764,
+      "buy_hold": 83.086
     },
     {
       "time": "2026-08-18T08:00:00+00:00",
-      "equity": 108.826,
-      "buy_hold": 85.58
+      "equity": 107.764,
+      "buy_hold": 83.371
     },
     {
       "time": "2026-08-20T00:00:00+00:00",
-      "equity": 110.564,
-      "buy_hold": 87.568
+      "equity": 109.485,
+      "buy_hold": 85.303
     },
     {
       "time": "2026-08-21T16:00:00+00:00",
-      "equity": 110.713,
-      "buy_hold": 89.855
+      "equity": 109.629,
+      "buy_hold": 87.531
     },
     {
       "time": "2026-08-25T04:00:00+00:00",
-      "equity": 110.713,
-      "buy_hold": 90.074
+      "equity": 109.629,
+      "buy_hold": 87.745
     },
     {
       "time": "2026-08-26T20:00:00+00:00",
-      "equity": 109.824,
-      "buy_hold": 89.909
+      "equity": 108.748,
+      "buy_hold": 87.584
     },
     {
       "time": "2026-08-28T12:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 87.956
+      "equity": 107.875,
+      "buy_hold": 85.681
     },
     {
       "time": "2026-09-01T00:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 86.247
+      "equity": 107.875,
+      "buy_hold": 84.017
     },
     {
       "time": "2026-09-02T16:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 85.299
+      "equity": 107.875,
+      "buy_hold": 83.094
     },
     {
       "time": "2026-09-04T08:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 86.749
+      "equity": 107.008,
+      "buy_hold": 84.504
     },
     {
       "time": "2026-09-09T04:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 85.592
+      "equity": 107.008,
+      "buy_hold": 83.378
     },
     {
       "time": "2026-09-10T20:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 83.7
+      "equity": 107.008,
+      "buy_hold": 81.536
     },
     {
       "time": "2026-09-14T08:00:00+00:00",
-      "equity": 108.942,
-      "buy_hold": 83.17
+      "equity": 107.008,
+      "buy_hold": 81.019
     },
     {
       "time": "2026-09-16T00:00:00+00:00",
-      "equity": 108.067,
-      "buy_hold": 83.944
+      "equity": 106.149,
+      "buy_hold": 81.774
     },
     {
       "time": "2026-09-17T16:00:00+00:00",
-      "equity": 107.416,
-      "buy_hold": 84.292
+      "equity": 105.509,
+      "buy_hold": 82.116
     },
     {
       "time": "2026-09-21T04:00:00+00:00",
-      "equity": 107.416,
-      "buy_hold": 84.221
+      "equity": 105.509,
+      "buy_hold": 82.051
     },
     {
       "time": "2026-09-22T20:00:00+00:00",
-      "equity": 106.553,
-      "buy_hold": 84.613
+      "equity": 104.661,
+      "buy_hold": 82.425
     },
     {
       "time": "2026-09-24T12:00:00+00:00",
-      "equity": 107.828,
-      "buy_hold": 82.485
+      "equity": 105.914,
+      "buy_hold": 80.352
     },
     {
       "time": "2026-09-28T00:00:00+00:00",
-      "equity": 107.828,
-      "buy_hold": 81.317
+      "equity": 105.914,
+      "buy_hold": 79.214
     },
     {
       "time": "2026-09-29T16:00:00+00:00",
-      "equity": 106.746,
-      "buy_hold": 80.923
+      "equity": 104.851,
+      "buy_hold": 78.828
     },
     {
       "time": "2026-10-01T08:00:00+00:00",
-      "equity": 105.674,
-      "buy_hold": 80.965
+      "equity": 103.798,
+      "buy_hold": 78.871
     },
     {
       "time": "2026-10-04T20:00:00+00:00",
-      "equity": 106.465,
-      "buy_hold": 80.185
+      "equity": 104.579,
+      "buy_hold": 78.111
     },
     {
       "time": "2026-10-06T12:00:00+00:00",
-      "equity": 106.465,
-      "buy_hold": 80.582
+      "equity": 104.579,
+      "buy_hold": 78.501
     },
     {
       "time": "2026-10-08T04:00:00+00:00",
-      "equity": 105.609,
-      "buy_hold": 79.656
+      "equity": 103.738,
+      "buy_hold": 77.596
     },
     {
       "time": "2026-10-09T20:00:00+00:00",
-      "equity": 104.76,
-      "buy_hold": 81.044
+      "equity": 102.904,
+      "buy_hold": 78.948
     },
     {
       "time": "2026-10-13T08:00:00+00:00",
-      "equity": 104.76,
-      "buy_hold": 80.903
+      "equity": 102.904,
+      "buy_hold": 78.811
     },
     {
       "time": "2026-10-15T00:00:00+00:00",
-      "equity": 104.948,
-      "buy_hold": 80.069
+      "equity": 103.088,
+      "buy_hold": 77.999
     },
     {
       "time": "2026-10-16T16:00:00+00:00",
-      "equity": 104.104,
-      "buy_hold": 80.534
+      "equity": 102.259,
+      "buy_hold": 78.454
     },
     {
       "time": "2026-10-20T04:00:00+00:00",
-      "equity": 105.764,
-      "buy_hold": 79.639
+      "equity": 103.89,
+      "buy_hold": 77.579
     },
     {
       "time": "2026-10-21T20:00:00+00:00",
-      "equity": 105.764,
-      "buy_hold": 79.621
+      "equity": 103.89,
+      "buy_hold": 77.562
     },
     {
       "time": "2026-10-23T12:00:00+00:00",
-      "equity": 107.874,
-      "buy_hold": 77.219
+      "equity": 105.963,
+      "buy_hold": 75.222
     },
     {
       "time": "2026-10-27T00:00:00+00:00",
-      "equity": 106.791,
-      "buy_hold": 77.461
+      "equity": 104.899,
+      "buy_hold": 75.458
     },
     {
       "time": "2026-10-28T16:00:00+00:00",
-      "equity": 106.791,
-      "buy_hold": 78.603
+      "equity": 104.899,
+      "buy_hold": 76.566
     },
     {
       "time": "2026-10-30T08:00:00+00:00",
-      "equity": 110.226,
-      "buy_hold": 76.434
+      "equity": 108.273,
+      "buy_hold": 74.458
     },
     {
       "time": "2026-11-02T20:00:00+00:00",
-      "equity": 108.023,
-      "buy_hold": 76.067
+      "equity": 106.109,
+      "buy_hold": 74.1
     },
     {
       "time": "2026-11-04T12:00:00+00:00",
-      "equity": 108.023,
-      "buy_hold": 78.02
+      "equity": 106.109,
+      "buy_hold": 76.003
     },
     {
       "time": "2026-11-06T04:00:00+00:00",
-      "equity": 108.023,
-      "buy_hold": 78.136
+      "equity": 106.109,
+      "buy_hold": 76.115
     },
     {
       "time": "2026-11-09T16:00:00+00:00",
-      "equity": 108.023,
-      "buy_hold": 79.683
+      "equity": 106.109,
+      "buy_hold": 77.622
     },
     {
       "time": "2026-11-11T08:00:00+00:00",
-      "equity": 109.748,
-      "buy_hold": 77.895
+      "equity": 107.803,
+      "buy_hold": 75.881
     },
     {
       "time": "2026-11-13T00:00:00+00:00",
-      "equity": 111.939,
-      "buy_hold": 75.435
+      "equity": 109.955,
+      "buy_hold": 73.484
     },
     {
       "time": "2026-11-16T12:00:00+00:00",
-      "equity": 114.173,
-      "buy_hold": 74.232
+      "equity": 112.15,
+      "buy_hold": 72.314
     },
     {
       "time": "2026-11-18T04:00:00+00:00",
-      "equity": 114.173,
-      "buy_hold": 72.58
+      "equity": 112.15,
+      "buy_hold": 70.706
     },
     {
       "time": "2026-11-19T20:00:00+00:00",
-      "equity": 116.452,
-      "buy_hold": 69.365
+      "equity": 114.388,
+      "buy_hold": 67.571
     },
     {
       "time": "2026-11-23T08:00:00+00:00",
-      "equity": 114.127,
-      "buy_hold": 69.57
+      "equity": 112.105,
+      "buy_hold": 67.771
     },
     {
       "time": "2026-11-25T00:00:00+00:00",
-      "equity": 115.951,
-      "buy_hold": 68.194
+      "equity": 113.896,
+      "buy_hold": 66.431
     },
     {
       "time": "2026-11-29T20:00:00+00:00",
-      "equity": 114.097,
-      "buy_hold": 71.512
+      "equity": 112.076,
+      "buy_hold": 69.663
     },
     {
       "time": "2026-12-01T12:00:00+00:00",
-      "equity": 114.097,
-      "buy_hold": 69.786
+      "equity": 112.076,
+      "buy_hold": 67.979
     },
     {
       "time": "2026-12-03T04:00:00+00:00",
-      "equity": 113.181,
-      "buy_hold": 70.92
+      "equity": 111.176,
+      "buy_hold": 69.077
     },
     {
       "time": "2026-12-04T20:00:00+00:00",
-      "equity": 113.181,
-      "buy_hold": 72.721
+      "equity": 111.176,
+      "buy_hold": 70.84
     },
     {
       "time": "2026-12-08T08:00:00+00:00",
-      "equity": 113.181,
-      "buy_hold": 73.194
+      "equity": 111.176,
+      "buy_hold": 71.301
     },
     {
       "time": "2026-12-10T00:00:00+00:00",
-      "equity": 113.181,
-      "buy_hold": 73.063
+      "equity": 111.176,
+      "buy_hold": 71.174
     },
     {
       "time": "2026-12-11T16:00:00+00:00",
-      "equity": 114.59,
-      "buy_hold": 71.96
+      "equity": 112.554,
+      "buy_hold": 70.103
     },
     {
       "time": "2026-12-15T04:00:00+00:00",
-      "equity": 114.59,
-      "buy_hold": 71.677
+      "equity": 112.554,
+      "buy_hold": 69.827
     },
     {
       "time": "2026-12-16T20:00:00+00:00",
-      "equity": 113.899,
-      "buy_hold": 70.718
+      "equity": 111.876,
+      "buy_hold": 68.889
     },
     {
       "time": "2026-12-18T12:00:00+00:00",
-      "equity": 115.263,
-      "buy_hold": 70.266
+      "equity": 113.215,
+      "buy_hold": 68.449
     },
     {
       "time": "2026-12-22T00:00:00+00:00",
-      "equity": 115.263,
-      "buy_hold": 69.753
+      "equity": 113.707,
+      "buy_hold": 67.949
     },
     {
       "time": "2026-12-23T16:00:00+00:00",
-      "equity": 114.336,
-      "buy_hold": 69.707
+      "equity": 113.707,
+      "buy_hold": 67.904
     },
     {
       "time": "2026-12-28T04:00:00+00:00",
-      "equity": 115.471,
-      "buy_hold": 69.347
+      "equity": 113.707,
+      "buy_hold": 67.554
     }
   ],
   "recent_trades": [
+    {
+      "signal_time": "2026-11-02T16:00:00+00:00",
+      "entry_time": "2026-11-02T20:00:00+00:00",
+      "exit_time": "2026-11-04T04:00:00+00:00",
+      "direction": "SELL",
+      "regime": "trending_down",
+      "entry_price": 3955.6,
+      "stop_loss": 4002.28,
+      "take_profit": 3862.24,
+      "exit_price": 4002.48,
+      "outcome": "SL",
+      "r_multiple": -1.004,
+      "pnl_pct": -1.004,
+      "cost_usd": 0.4
+    },
     {
       "signal_time": "2026-11-11T08:00:00+00:00",
       "entry_time": "2026-11-11T12:00:00+00:00",
       "exit_time": "2026-11-12T04:00:00+00:00",
       "direction": "SELL",
       "regime": "ranging",
-      "entry_price": 4052.4,
-      "stop_loss": 4098.07,
-      "take_profit": 3961.06,
-      "exit_price": 3961.26,
+      "entry_price": 4052.7,
+      "stop_loss": 4098.36,
+      "take_profit": 3961.38,
+      "exit_price": 3961.58,
       "outcome": "TP",
       "r_multiple": 1.996,
       "pnl_pct": 1.596,
@@ -711,10 +726,10 @@
       "exit_time": "2026-11-16T04:00:00+00:00",
       "direction": "SELL",
       "regime": "trending_down",
-      "entry_price": 3949.4,
-      "stop_loss": 3998.69,
-      "take_profit": 3850.82,
-      "exit_price": 3851.02,
+      "entry_price": 3949.2,
+      "stop_loss": 3998.87,
+      "take_profit": 3849.86,
+      "exit_price": 3850.06,
       "outcome": "TP",
       "r_multiple": 1.996,
       "pnl_pct": 1.996,
@@ -727,9 +742,9 @@
       "direction": "SELL",
       "regime": "trending_down",
       "entry_price": 3877.1,
-      "stop_loss": 3926.22,
-      "take_profit": 3778.86,
-      "exit_price": 3779.06,
+      "stop_loss": 3926.41,
+      "take_profit": 3778.48,
+      "exit_price": 3778.68,
       "outcome": "TP",
       "r_multiple": 1.996,
       "pnl_pct": 1.996,
@@ -741,10 +756,10 @@
       "exit_time": "2026-11-19T20:00:00+00:00",
       "direction": "SELL",
       "regime": "trending_down",
-      "entry_price": 3766.1,
-      "stop_loss": 3815.7,
-      "take_profit": 3666.9,
-      "exit_price": 3667.1,
+      "entry_price": 3765.9,
+      "stop_loss": 3815.58,
+      "take_profit": 3666.54,
+      "exit_price": 3666.74,
       "outcome": "TP",
       "r_multiple": 1.996,
       "pnl_pct": 1.996,
@@ -757,9 +772,9 @@
       "direction": "SELL",
       "regime": "trending_down",
       "entry_price": 3550.6,
-      "stop_loss": 3616.06,
-      "take_profit": 3419.68,
-      "exit_price": 3616.26,
+      "stop_loss": 3616.09,
+      "take_profit": 3419.62,
+      "exit_price": 3616.29,
       "outcome": "SL",
       "r_multiple": -1.003,
       "pnl_pct": -1.003,
@@ -771,10 +786,10 @@
       "exit_time": "2026-11-23T12:00:00+00:00",
       "direction": "SELL",
       "regime": "trending_down",
-      "entry_price": 3617.3,
-      "stop_loss": 3688.16,
-      "take_profit": 3475.58,
-      "exit_price": 3688.36,
+      "entry_price": 3617.4,
+      "stop_loss": 3688.28,
+      "take_profit": 3475.64,
+      "exit_price": 3688.48,
       "outcome": "SL",
       "r_multiple": -1.003,
       "pnl_pct": -1.003,
@@ -787,9 +802,9 @@
       "direction": "SELL",
       "regime": "ranging",
       "entry_price": 3642.1,
-      "stop_loss": 3706.17,
-      "take_profit": 3513.96,
-      "exit_price": 3514.16,
+      "stop_loss": 3706.18,
+      "take_profit": 3513.94,
+      "exit_price": 3514.14,
       "outcome": "TP",
       "r_multiple": 1.997,
       "pnl_pct": 1.598,
@@ -802,9 +817,9 @@
       "direction": "SELL",
       "regime": "ranging",
       "entry_price": 3518.5,
-      "stop_loss": 3578.57,
-      "take_profit": 3398.36,
-      "exit_price": 3578.77,
+      "stop_loss": 3578.58,
+      "take_profit": 3398.34,
+      "exit_price": 3578.78,
       "outcome": "SL",
       "r_multiple": -1.003,
       "pnl_pct": -0.803,
@@ -846,13 +861,13 @@
       "exit_time": "2026-12-16T12:00:00+00:00",
       "direction": "SELL",
       "regime": "ranging",
-      "entry_price": 3743.5,
-      "stop_loss": 3811.44,
-      "take_profit": 3607.62,
+      "entry_price": 3743.1,
+      "stop_loss": 3811.04,
+      "take_profit": 3607.22,
       "exit_price": 3637.8,
       "outcome": "TIME",
-      "r_multiple": 1.556,
-      "pnl_pct": 1.245,
+      "r_multiple": 1.55,
+      "pnl_pct": 1.24,
       "cost_usd": 0.4
     },
     {
@@ -861,10 +876,10 @@
       "exit_time": "2026-12-17T12:00:00+00:00",
       "direction": "SELL",
       "regime": "quiet",
-      "entry_price": 3665.4,
-      "stop_loss": 3708.64,
-      "take_profit": 3578.92,
-      "exit_price": 3708.84,
+      "entry_price": 3665.7,
+      "stop_loss": 3708.94,
+      "take_profit": 3579.22,
+      "exit_price": 3709.14,
       "outcome": "SL",
       "r_multiple": -1.005,
       "pnl_pct": -0.603,
@@ -873,46 +888,31 @@
     {
       "signal_time": "2026-12-17T20:00:00+00:00",
       "entry_time": "2026-12-18T00:00:00+00:00",
-      "exit_time": "2026-12-22T00:00:00+00:00",
+      "exit_time": "2026-12-21T20:00:00+00:00",
       "direction": "SELL",
       "regime": "quiet",
-      "entry_price": 3710.1,
-      "stop_loss": 3750.95,
-      "take_profit": 3628.4,
-      "exit_price": 3628.6,
+      "entry_price": 3710.7,
+      "stop_loss": 3751.55,
+      "take_profit": 3629.0,
+      "exit_price": 3629.2,
       "outcome": "TP",
       "r_multiple": 1.995,
       "pnl_pct": 1.197,
       "cost_usd": 0.4
     },
     {
-      "signal_time": "2026-12-22T04:00:00+00:00",
-      "entry_time": "2026-12-22T08:00:00+00:00",
-      "exit_time": "2026-12-24T00:00:00+00:00",
+      "signal_time": "2026-12-22T00:00:00+00:00",
+      "entry_time": "2026-12-22T04:00:00+00:00",
+      "exit_time": "2026-12-28T04:00:00+00:00",
       "direction": "SELL",
       "regime": "ranging",
-      "entry_price": 3612.3,
-      "stop_loss": 3649.7,
-      "take_profit": 3537.5,
-      "exit_price": 3649.9,
-      "outcome": "SL",
-      "r_multiple": -1.005,
-      "pnl_pct": -0.804,
-      "cost_usd": 0.4
-    },
-    {
-      "signal_time": "2026-12-24T04:00:00+00:00",
-      "entry_time": "2026-12-24T12:00:00+00:00",
-      "exit_time": "2026-12-28T08:00:00+00:00",
-      "direction": "SELL",
-      "regime": "ranging",
-      "entry_price": 3657.9,
-      "stop_loss": 3693.59,
-      "take_profit": 3586.52,
-      "exit_price": 3613.6,
+      "entry_price": 3628.5,
+      "stop_loss": 3666.26,
+      "take_profit": 3552.98,
+      "exit_price": 3608.0,
       "outcome": "TIME",
-      "r_multiple": 1.241,
-      "pnl_pct": 0.993,
+      "r_multiple": 0.543,
+      "pnl_pct": 0.434,
       "cost_usd": 0.4
     }
   ]
