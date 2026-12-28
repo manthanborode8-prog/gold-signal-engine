@@ -1,37 +1,38 @@
-# Gold (XAUUSD H1) — NEUTRAL
+# Gold (XAUUSD H4) — SELL
 
-- **Bar time (UTC):** `2026-12-28T10:00:00+00:00`
+- **Bar time (UTC):** `2026-12-28T08:00:00+00:00`
 - **Source:** `yfinance` (`GC=F`)
-- **Price:** `$3610.90`
-- **Signal:** **NEUTRAL** (Grade `NO_TRADE` | Score `-0.1514` | Confidence `34.9%`)
-- **Regime:** `volatile` (ADX `13.4`, ER `0.09`, ATR `$15.53`)
+- **Price:** `$3613.40`
+- **Signal:** **SELL** (Grade `A` | Score `-0.5281` | Confidence `74.9%`)
+- **Regime:** `ranging` (ADX `24.7`, ER `0.11`, ATR `$26.50`)
 - **Session:** London
-- **ML P(up in horizon):** 59.3%
+- **ML P(up in horizon):** 50.6%
 
 ## Illustrative Trade Plan
-- No active setup — stay flat until score crosses action threshold
+- Entry: `$3613.40` | SL: `$3649.17` (`$35.77` risk) | TP1: `$3541.86` (2.0R) | TP2: `$3506.09` (3.0R)
+- Suggested Lots (`0.80%` of `$10,000`): `0.02`
+- Invalidation: Close above 3649.17 invalidates bearish setup
 
 ## Ensemble Breakdown
 | Component | Score | Weight | Notes |
 |---|---:|---:|---|
-| `trend` | `-0.76` | `16%` | EMA12/26/50 bearish stack (close 3610.90 vs EMA50 3626.29) |
-| `momentum` | `-0.25` | `12%` | RSI 44.3, MACD hist -2.95, +DI/-DI 16.1/22.4 |
-| `structure_liquidity` | `+0.00` | `26%` | No active BOS/sweep signal |
-| `orb_breakout` | `+0.00` | `6%` | Inside ORB range (3597.50 - 3657.20) |
-| `mean_reversion` | `+0.14` | `10%` | Mid-range (BB %B=0.22, RSI=44.3) |
-| `macro_dxy_yield` | `-0.16` | `20%` | DXY +0.05% rising (bearish gold); US10Y +0.00% flat |
-| `ml_probability` | `+0.19` | `10%` | Causal logistic P(up in 6 bars) = 59.3% |
+| `trend` | `-0.81` | `40%` | EMA12/26/50 bearish stack (close 3613.40 vs EMA50 3656.80) |
+| `momentum` | `-0.28` | `20%` | RSI 43.2, MACD hist +0.70, +DI/-DI 13.5/24.5 |
+| `structure_liquidity` | `-0.35` | `25%` | Bearish LH/LL structure (3663.40 -> 3581.60) |
+| `orb_breakout` | `+0.00` | `0%` | ORB range building / N/A |
+| `mean_reversion` | `+0.00` | `0%` | Mid-range (BB %B=0.36, RSI=43.2) |
+| `macro_dxy_yield` | `-0.41` | `15%` | DXY +0.09% rising (bearish gold); US10Y +0.44% rising |
+| `ml_probability` | `+0.01` | `0%` | Causal logistic P(up in 6 bars) = 50.6% |
 
 ## Risk Warnings
-- Elevated gold volatility (ATR=15.53, 0.43% of price): widen SL or reduce size
 - Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread
 - Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)
 
 ## Walk-Forward Out-of-Sample Backtest
-- Bars evaluated: `479` (`2026-11-24` → `2026-12-28`)
-- Trades: `30` (Win rate `26.7%`, Profit Factor `0.66`, Avg `-0.24R`)
-- Strategy Return: `-5.29%` vs Buy & Hold: `-0.67%`
-- Max Drawdown: `8.95%` | Directional Hit Rate: `38.6%`
+- Bars evaluated: `1279` (`2026-02-26` → `2026-12-28`)
+- Trades: `89` (Win rate `44.9%`, Profit Factor `1.37`, Avg `+0.20R`)
+- Strategy Return: `+15.47%` vs Buy & Hold: `-30.54%`
+- Max Drawdown: `7.91%` | Directional Hit Rate: `52.5%`
 
 ---
 *Probabilistic research and educational output only — not financial advice. No engine can guarantee market direction.*

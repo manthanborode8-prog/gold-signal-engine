@@ -1,152 +1,154 @@
 {
-  "generated_at": "2026-12-28T11:03:06.991110+00:00",
-  "bar_time": "2026-12-28T10:00:00+00:00",
+  "generated_at": "2026-12-28T11:15:37.470301+00:00",
+  "bar_time": "2026-12-28T08:00:00+00:00",
   "symbol": "XAUUSD",
   "broker_symbol": "GC=F",
-  "timeframe": "H1",
+  "timeframe": "H4",
   "source": "yfinance",
   "is_synthetic": false,
-  "price": 3610.9,
-  "action": "NEUTRAL",
-  "raw_score": -0.1514,
-  "confidence": 0.3486,
-  "ml_prob_up": 0.5931,
-  "grade": "NO_TRADE",
+  "price": 3613.4,
+  "action": "SELL",
+  "raw_score": -0.5281,
+  "confidence": 0.7488,
+  "ml_prob_up": 0.5064,
+  "grade": "A",
   "regime": {
-    "regime": "volatile",
-    "confidence": 0.85,
-    "adx": 13.39,
-    "bb_width_pct": 2.0069,
-    "efficiency_ratio": 0.0921,
-    "atr_pct": 0.43,
+    "regime": "ranging",
+    "confidence": 0.7,
+    "adx": 24.7,
+    "bb_width_pct": 1.9168,
+    "efficiency_ratio": 0.1078,
+    "atr_pct": 0.7333,
     "ma_aligned_up": false,
     "ma_aligned_down": true,
-    "position_size_mult": 0.5,
-    "stop_width_mult": 1.5,
-    "recommended_style": "Defensive: reduce size, widen stops, wait for structure clarity"
+    "position_size_mult": 0.8,
+    "stop_width_mult": 0.9,
+    "recommended_style": "Mean-reversion: fade range extremes and sweeps; avoid breakout chasing"
   },
   "session": "London",
-  "atr": 15.53,
+  "atr": 26.5,
   "components": [
     {
       "name": "trend",
-      "score": -0.7598,
-      "weight": 0.16,
-      "weighted_score": -0.1216,
-      "summary": "EMA12/26/50 bearish stack (close 3610.90 vs EMA50 3626.29)",
+      "score": -0.806,
+      "weight": 0.4,
+      "weighted_score": -0.3224,
+      "summary": "EMA12/26/50 bearish stack (close 3613.40 vs EMA50 3656.80)",
       "metrics": {
-        "ema_12": 3619.52,
-        "ema_26": 3623.8,
-        "ema_50": 3626.29
+        "ema_12": 3625.2,
+        "ema_26": 3636.18,
+        "ema_50": 3656.8
       }
     },
     {
       "name": "momentum",
-      "score": -0.249,
-      "weight": 0.12,
-      "weighted_score": -0.0299,
-      "summary": "RSI 44.3, MACD hist -2.95, +DI/-DI 16.1/22.4",
+      "score": -0.2795,
+      "weight": 0.2,
+      "weighted_score": -0.0559,
+      "summary": "RSI 43.2, MACD hist +0.70, +DI/-DI 13.5/24.5",
       "metrics": {
-        "rsi_14": 44.3,
-        "macd_hist": -2.95,
-        "plus_di": 16.13,
-        "minus_di": 22.43
+        "rsi_14": 43.21,
+        "macd_hist": 0.702,
+        "plus_di": 13.47,
+        "minus_di": 24.53
       }
     },
     {
       "name": "structure_liquidity",
-      "score": 0.0,
-      "weight": 0.26,
-      "weighted_score": 0.0,
-      "summary": "No active BOS/sweep signal",
+      "score": -0.35,
+      "weight": 0.25,
+      "weighted_score": -0.0875,
+      "summary": "Bearish LH/LL structure (3663.40 -> 3581.60)",
       "metrics": {
         "last_swing_high": 3663.4,
-        "last_swing_low": 3597.5,
+        "last_swing_low": 3581.6,
         "recent_bos": "none",
         "liquidity_sweep": "none",
         "bull_fvgs": 0,
-        "bear_fvgs": 0,
-        "range_position": 0.358
+        "bear_fvgs": 1,
+        "range_position": 0.191
       }
     },
     {
       "name": "orb_breakout",
       "score": 0.0,
-      "weight": 0.06,
+      "weight": 0.0,
       "weighted_score": 0.0,
-      "summary": "Inside ORB range (3597.50 - 3657.20)",
+      "summary": "ORB range building / N/A",
       "metrics": {
-        "orb_high": 3657.2,
-        "orb_low": 3597.5,
-        "status": "inside_range"
+        "orb_high": null,
+        "orb_low": null,
+        "status": "building_or_na"
       }
     },
     {
       "name": "mean_reversion",
-      "score": 0.1375,
-      "weight": 0.1,
-      "weighted_score": 0.0138,
-      "summary": "Mid-range (BB %B=0.22, RSI=44.3)",
+      "score": 0.0,
+      "weight": 0.0,
+      "weighted_score": 0.0,
+      "summary": "Mid-range (BB %B=0.36, RSI=43.2)",
       "metrics": {
-        "bb_pct_b": 0.221,
-        "rsi_14": 44.3
+        "bb_pct_b": 0.361,
+        "rsi_14": 43.21
       }
     },
     {
       "name": "macro_dxy_yield",
-      "score": -0.1616,
-      "weight": 0.2,
-      "weighted_score": -0.0323,
-      "summary": "DXY +0.05% rising (bearish gold); US10Y +0.00% flat",
+      "score": -0.4149,
+      "weight": 0.15,
+      "weighted_score": -0.0622,
+      "summary": "DXY +0.09% rising (bearish gold); US10Y +0.44% rising",
       "metrics": {
-        "dxy_chg_pct": 0.052,
-        "us10y_chg_pct": 0.0
+        "dxy_chg_pct": 0.094,
+        "us10y_chg_pct": 0.439
       }
     },
     {
       "name": "ml_probability",
-      "score": 0.1863,
-      "weight": 0.1,
-      "weighted_score": 0.0186,
-      "summary": "Causal logistic P(up in 6 bars) = 59.3%",
+      "score": 0.0128,
+      "weight": 0.0,
+      "weighted_score": 0.0,
+      "summary": "Causal logistic P(up in 6 bars) = 50.6%",
       "metrics": {
-        "prob_up": 0.5931
+        "prob_up": 0.5064
       }
     }
   ],
   "reasons": [
-    "Composite score -0.15 inside neutral band (\u00b10.32)",
-    "Regime 'volatile' \u2014 waiting for clearer directional confluence"
+    "EMA12/26/50 bearish stack (close 3613.40 vs EMA50 3656.80)",
+    "Bearish LH/LL structure (3663.40 -> 3581.60)",
+    "DXY +0.09% rising (bearish gold); US10Y +0.44% rising",
+    "RSI 43.2, MACD hist +0.70, +DI/-DI 13.5/24.5"
   ],
   "warnings": [
-    "Elevated gold volatility (ATR=15.53, 0.43% of price): widen SL or reduce size",
     "Yahoo GC=F futures proxy: ~15 min delayed and excludes broker spread",
     "Check USD economic calendar before trading (avoid 30m before / 60m after CPI, NFP, FOMC)"
   ],
   "trade_plan": {
-    "direction": "NEUTRAL",
-    "entry": null,
-    "stop_loss": null,
-    "take_profit_1": null,
-    "take_profit_2": null,
-    "sl_distance": null,
-    "risk_reward_tp1": null,
-    "risk_reward_tp2": null,
-    "suggested_lots": null,
+    "direction": "SELL",
+    "entry": 3613.4,
+    "stop_loss": 3649.17,
+    "take_profit_1": 3541.86,
+    "take_profit_2": 3506.09,
+    "sl_distance": 35.77,
+    "risk_reward_tp1": 2.0,
+    "risk_reward_tp2": 3.0,
+    "suggested_lots": 0.02,
     "account_balance": 10000.0,
-    "risk_pct": 0.0,
-    "invalidation": "No active setup \u2014 stay flat until score crosses action threshold"
+    "risk_pct": 0.8,
+    "invalidation": "Close above 3649.17 invalidates bearish setup"
   },
   "key_levels": {
-    "ema_12": 3619.52,
-    "ema_26": 3623.8,
-    "ema_50": 3626.29,
-    "bb_upper": 3667.7,
-    "bb_lower": 3594.83,
+    "ema_12": 3625.2,
+    "ema_26": 3636.18,
+    "ema_50": 3656.8,
+    "ema_200": 3760.13,
+    "bb_upper": 3657.75,
+    "bb_lower": 3588.31,
     "swing_high": 3663.4,
-    "swing_low": 3597.5,
-    "orb_high": 3657.2,
-    "orb_low": 3597.5
+    "swing_low": 3581.6,
+    "orb_high": null,
+    "orb_low": null
   },
   "disclaimer": "Probabilistic research and educational output only. Not financial advice. No engine can guarantee market direction."
 }
