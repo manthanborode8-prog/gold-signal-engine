@@ -51,6 +51,7 @@ class EngineAndBacktestTests(unittest.TestCase):
         self.assertIn("Walk-Forward Out-of-Sample Backtest", html_doc)
         self.assertIn("embed-widget-advanced-chart.js", html_doc)
         self.assertIn("OANDA:XAUUSD", html_doc)
+        self.assertIn("tradingview.com/chart/tmhe0OI3/", html_doc)
         self.assertIn("api.gold-api.com/price/XAU", html_doc)
         self.assertIn("live-trade-tracker", html_doc)
 

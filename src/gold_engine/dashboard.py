@@ -193,8 +193,12 @@ def _build_tradingview_section(timeframe: str) -> str:
     <section class="card">
       <div class="section-head">
         <h2>TradingView Live XAUUSD Chart</h2>
-        <span class="badge badge-info">OANDA:XAUUSD · IST</span>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <a href="https://www.tradingview.com/chart/tmhe0OI3/?symbol=OANDA%3AXAUUSD" rel="noopener nofollow" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:8px;background:#eab308;color:#0b0f19;font-size:0.78rem;font-weight:700;text-decoration:none;">Open Your Saved Layout ↗</a>
+          <span class="badge badge-info">OANDA:XAUUSD · IST</span>
+        </div>
       </div>
+      <div class="muted" style="margin-top:4px;">TradingView blocks embedding private saved layouts inside external sites, so the live public XAUUSD widget is embedded below and the button opens your layout (<code>tmhe0OI3</code>) directly on <code>XAUUSD</code>.</div>
       <div class="tradingview-widget-container" style="height:440px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;margin-top:8px;">
         <div class="tradingview-widget-container__widget" style="height:calc(100% - 24px);width:100%;"></div>
         <div class="muted" style="font-size:0.72rem;text-align:right;padding:3px 8px;">
