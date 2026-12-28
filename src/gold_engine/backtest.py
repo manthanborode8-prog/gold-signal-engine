@@ -18,9 +18,15 @@ def run_walk_forward_backtest(
     spread_slippage_usd: float = 0.40,
     retrain_every: int = 12,
     max_hold_bars: int = 18,
+    exit_mode: str = "fixed",
 ) -> tuple[BacktestSummary, list[dict[str, str | float]]]:
     """Run non-overlapping out-of-sample trade simulation + signal accuracy diagnostics.
 
+    exit_mode:
+      - "fixed": fixed SL and TP1 = config.tp1_r * R
+      - "be_at_1r": ratchet SL to breakeven after bar closes/reaches +1R (evaluated next bar)
+      - "partial_1r": book 50% at +1R, move SL to breakeven, runner targets TP2 = 3R
+      - "atr_trail": move SL to breakeven at +1R, then trail by 1.5*ATR after +1.5R
     Returns (summary, chart_markers) where chart_markers marks bar-level BUY/SELL triggers.
     """
     cfg = config or EngineConfig()
@@ -103,35 +109,63 @@ def run_walk_forward_backtest(
             exit_idx = min(n - 1, entry_idx + max_hold_bars - 1)
             exit_price = bars[exit_idx].close - (half_cost if sig.action == "BUY" else -half_cost)
             outcome: str = "TIME"
+            active_sl = sl_price
+            active_tp = (entry_price + sl_dist * 3.0 if sig.action == "BUY" else entry_price - sl_dist * 3.0) if exit_mode == "partial_1r" else tp_price
+            partial_taken = False
+            partial_r = 0.0
+            remaining = 1.0
+            peak_fav = entry_price
 
             for j in range(entry_idx, exit_idx + 1):
                 b = bars[j]
+                atr_j = float(pf.atr_14[j]) if np.isfinite(pf.atr_14[j]) else sl_dist / 1.5
                 if sig.action == "BUY":
-                    # Conservative assumption: if both SL and TP occur in same bar, SL hits first
-                    if b.low <= sl_price:
+                    # Conservative order: check stop first against PRIOR bar's stop level
+                    if b.low <= active_sl:
                         exit_idx = j
-                        exit_price = sl_price - half_cost
-                        outcome = "SL"
+                        exit_price = active_sl - half_cost
+                        outcome = "TP" if (partial_taken and active_sl >= entry_price) else ("TIME" if active_sl >= entry_price else "SL")
                         break
-                    if b.high >= tp_price:
+                    if exit_mode == "partial_1r" and not partial_taken and b.high >= entry_price + sl_dist:
+                        partial_taken = True
+                        partial_r = 0.5 * ((sl_dist - half_cost) / sl_dist)
+                        remaining = 0.5
+                        active_sl = max(active_sl, entry_price + half_cost)
+                    if exit_mode != "atr_trail" and b.high >= active_tp:
                         exit_idx = j
-                        exit_price = tp_price - half_cost
+                        exit_price = active_tp - half_cost
                         outcome = "TP"
                         break
+                    # Ratchet stop strictly AFTER checking current bar's stop (applies from bar j+1)
+                    peak_fav = max(peak_fav, b.close)
+                    if exit_mode in ("be_at_1r", "partial_1r", "atr_trail") and (peak_fav - entry_price) >= sl_dist:
+                        active_sl = max(active_sl, entry_price + half_cost)
+                    if exit_mode == "atr_trail" and (peak_fav - entry_price) >= 1.5 * sl_dist:
+                        active_sl = max(active_sl, peak_fav - 1.5 * atr_j)
                 else:
-                    if b.high >= sl_price:
+                    if b.high >= active_sl:
                         exit_idx = j
-                        exit_price = sl_price + half_cost
-                        outcome = "SL"
+                        exit_price = active_sl + half_cost
+                        outcome = "TP" if (partial_taken and active_sl <= entry_price) else ("TIME" if active_sl <= entry_price else "SL")
                         break
-                    if b.low <= tp_price:
+                    if exit_mode == "partial_1r" and not partial_taken and b.low <= entry_price - sl_dist:
+                        partial_taken = True
+                        partial_r = 0.5 * ((sl_dist - half_cost) / sl_dist)
+                        remaining = 0.5
+                        active_sl = min(active_sl, entry_price - half_cost)
+                    if exit_mode != "atr_trail" and b.low <= active_tp:
                         exit_idx = j
-                        exit_price = tp_price + half_cost
+                        exit_price = active_tp + half_cost
                         outcome = "TP"
                         break
+                    peak_fav = min(peak_fav, b.close)
+                    if exit_mode in ("be_at_1r", "partial_1r", "atr_trail") and (entry_price - peak_fav) >= sl_dist:
+                        active_sl = min(active_sl, entry_price - half_cost)
+                    if exit_mode == "atr_trail" and (entry_price - peak_fav) >= 1.5 * sl_dist:
+                        active_sl = min(active_sl, peak_fav + 1.5 * atr_j)
 
             raw_move = (exit_price - entry_price) if sig.action == "BUY" else (entry_price - exit_price)
-            r_mult = raw_move / sl_dist if sl_dist > 0 else 0.0
+            r_mult = partial_r + remaining * (raw_move / sl_dist if sl_dist > 0 else 0.0)
             risk_frac = (cfg.risk_pct * sig.regime.position_size_mult) / 100.0
             pnl_pct = r_mult * risk_frac * 100.0
 

@@ -238,3 +238,88 @@ def render_benchmark_markdown(report: dict[str, Any]) -> str:
         ]
     )
     return "\n".join(lines) + "\n"
+
+
+def run_exit_experiment(
+    timeframes: list[str] | None = None,
+    preset_name: str = "trend_macro_ablation",
+    source: str = "auto",
+    symbol: str = "XAUUSD",
+    spread_slippage_usd: float = 0.40,
+    datasets_override: dict[str, MarketDataset] | None = None,
+) -> dict[str, Any]:
+    """Compare exit-management rules using a strict 60% early / 40% unseen holdout split."""
+    tfs = timeframes or ["H4", "D1"]
+    bars_map = {"H1": 2400, "H4": 1400, "D1": 900}
+    specs = [
+        ("fixed_1.5R", "fixed", 1.5),
+        ("fixed_2.0R", "fixed", 2.0),
+        ("fixed_3.0R", "fixed", 3.0),
+        ("be_at_1R_tp2", "be_at_1r", 2.0),
+        ("partial_1R_tp3", "partial_1r", 3.0),
+        ("atr_trail_1.5", "atr_trail", 2.0),
+    ]
+    rows: list[dict[str, Any]] = []
+    for tf in tfs:
+        tf_u = tf.upper()
+        if datasets_override is not None and tf_u in datasets_override:
+            ds = datasets_override[tf_u]
+        else:
+            ds = load_market_data(symbol=symbol, timeframe=tf_u, bars=bars_map.get(tf_u, 1000), source=source)
+
+        n = len(ds.bars)
+        split_idx = int(n * 0.60)
+        train_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[:split_idx], ds.dxy_bars, ds.us10y_bars, ds.note, ds.is_synthetic)
+        hold_ds = MarketDataset(ds.symbol, ds.broker_symbol, ds.timeframe, ds.source, ds.bars[max(0, split_idx - 220):], ds.dxy_bars, ds.us10y_bars, ds.note, ds.is_synthetic)
+        max_hold = 18 if tf_u == "H1" else (14 if tf_u == "H4" else 12)
+        warmup_train = min(220, max(60, len(train_ds.bars) // 4))
+        warmup_hold = min(220, max(60, len(hold_ds.bars) // 3))
+
+        for label, exit_mode, tp1_r in specs:
+            base_cfg = get_preset_config(preset_name)
+            cfg = EngineConfig(**{**base_cfg.__dict__, "tp1_r": tp1_r})
+            tr, _ = run_walk_forward_backtest(
+                train_ds, config=cfg, warmup_bars=warmup_train, spread_slippage_usd=spread_slippage_usd, retrain_every=30, max_hold_bars=max_hold, exit_mode=exit_mode
+            )
+            ho, _ = run_walk_forward_backtest(
+                hold_ds, config=cfg, warmup_bars=warmup_hold, spread_slippage_usd=spread_slippage_usd, retrain_every=30, max_hold_bars=max_hold, exit_mode=exit_mode
+            )
+            rows.append(
+                {
+                    "timeframe": tf_u,
+                    "exit_rule": label,
+                    "train_trades": tr.total_trades,
+                    "train_win_pct": round(tr.win_rate_pct, 1),
+                    "train_pf": round(tr.profit_factor, 2) if tr.profit_factor is not None else None,
+                    "train_ret_pct": round(tr.total_return_pct, 2),
+                    "train_dd_pct": round(tr.max_drawdown_pct, 2),
+                    "hold_trades": ho.total_trades,
+                    "hold_win_pct": round(ho.win_rate_pct, 1),
+                    "hold_pf": round(ho.profit_factor, 2) if ho.profit_factor is not None else None,
+                    "hold_ret_pct": round(ho.total_return_pct, 2),
+                    "hold_dd_pct": round(ho.max_drawdown_pct, 2),
+                    "hold_avg_r": round(ho.avg_r_multiple, 3),
+                }
+            )
+    return {"symbol": symbol, "preset": preset_name, "spread_slippage_usd": spread_slippage_usd, "results": rows}
+
+
+def render_exit_experiment_markdown(report: dict[str, Any]) -> str:
+    lines = [
+        f"# Gold ({report['symbol']}) Exit-Management Holdout Experiment (`{report['preset']}`)",
+        "",
+        f"- **Round-trip cost:** `${report['spread_slippage_usd']:.2f}/oz`",
+        "- **Split:** First **60%** (train window) vs last **40%** (unseen holdout window; EMA200 warmup prefixed causally)",
+        "- **Rule:** Only consider an exit upgrade if it improves **both** train and holdout — avoid picking single-slice winners.",
+        "",
+        "| TF | Exit Rule | Train Tr | Train Win% | Train PF | Train Ret% | Hold Tr | Hold Win% | Hold PF | Hold Ret% | Hold DD% | Hold AvgR |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for r in report["results"]:
+        tpf = f"{r['train_pf']:.2f}" if r["train_pf"] is not None else "N/A"
+        hpf = f"{r['hold_pf']:.2f}" if r["hold_pf"] is not None else "N/A"
+        lines.append(
+            f"| `{r['timeframe']}` | `{r['exit_rule']}` | {r['train_trades']} | {r['train_win_pct']:.1f}% | {tpf} | {r['train_ret_pct']:+.2f}% | "
+            f"{r['hold_trades']} | {r['hold_win_pct']:.1f}% | {hpf} | {r['hold_ret_pct']:+.2f}% | {r['hold_dd_pct']:.2f}% | {r['hold_avg_r']:+.3f} |"
+        )
+    return "\n".join(lines) + "\n"

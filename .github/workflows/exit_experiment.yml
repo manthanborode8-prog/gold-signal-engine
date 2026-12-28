@@ -1,0 +1,45 @@
+name: Exit Management Experiment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  exit-experiment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install --no-deps -e .
+      - run: |
+          python -m gold_engine.cli compare-exits \
+            --symbol XAUUSD \
+            --timeframes H1 H4 D1 \
+            --preset trend_macro_ablation \
+            --source auto \
+            --spread-slippage 0.40 \
+            --out reports/exit_experiment.json \
+            --write-report reports/EXIT_EXPERIMENT.md
+      - if: always()
+        run: |
+          if [ -f reports/EXIT_EXPERIMENT.md ]; then
+            cat reports/EXIT_EXPERIMENT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/EXIT_EXPERIMENT.md reports/exit_experiment.json
+          if git diff --staged --quiet; then
+            echo "No changes."
+          else
+            git commit -m "chore(research): update exit-management 60/40 holdout results"
+            git push
+          fi

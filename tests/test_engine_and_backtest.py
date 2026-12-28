@@ -120,6 +120,19 @@ class EngineAndBacktestTests(unittest.TestCase):
         self.assertIn("strict_ab", md)
         self.assertIn("trend_macro_ablation", md)
 
+    def test_exit_modes_and_holdout_runner(self) -> None:
+        from gold_engine.benchmark import render_exit_experiment_markdown, run_exit_experiment
+
+        ds = load_market_data(symbol="XAUUSD", timeframe="H4", bars=320, source="demo")
+        for mode in ("fixed", "be_at_1r", "partial_1r", "atr_trail"):
+            summary, _ = run_walk_forward_backtest(
+                ds, warmup_bars=100, spread_slippage_usd=0.40, retrain_every=30, exit_mode=mode
+            )
+            self.assertGreater(summary.bars_evaluated, 100)
+        exp = run_exit_experiment(timeframes=["H4"], source="demo", datasets_override={"H4": ds})
+        self.assertEqual(len(exp["results"]), 6)
+        self.assertIn("partial_1R_tp3", render_exit_experiment_markdown(exp))
+
 
 if __name__ == "__main__":
     unittest.main()

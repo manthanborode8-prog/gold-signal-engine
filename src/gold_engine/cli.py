@@ -8,7 +8,13 @@ import json
 from pathlib import Path
 
 from .backtest import run_walk_forward_backtest
-from .benchmark import get_preset_config, render_benchmark_markdown, run_benchmark
+from .benchmark import (
+    get_preset_config,
+    render_benchmark_markdown,
+    render_exit_experiment_markdown,
+    run_benchmark,
+    run_exit_experiment,
+)
 from .dashboard import write_dashboard
 from .data import generate_synthetic_gold_bars, load_market_data, save_csv
 from .engine import EngineConfig, generate_latest_signal
@@ -204,6 +210,15 @@ def main(argv: list[str] | None = None) -> int:
     cmp_p.add_argument("--out", default="reports/benchmark.json")
     cmp_p.add_argument("--write-report", default="reports/BENCHMARK.md")
 
+    exp_p = sub.add_parser("compare-exits", help="Compare exit rules using 60/40 holdout split")
+    exp_p.add_argument("--symbol", default="XAUUSD")
+    exp_p.add_argument("--timeframes", nargs="+", default=["H4", "D1"])
+    exp_p.add_argument("--preset", default="trend_macro_ablation")
+    exp_p.add_argument("--source", default="auto", choices=["auto", "yfinance", "mt5", "demo"])
+    exp_p.add_argument("--spread-slippage", type=float, default=0.40)
+    exp_p.add_argument("--out", default="reports/exit_experiment.json")
+    exp_p.add_argument("--write-report", default="reports/EXIT_EXPERIMENT.md")
+
     samp_p = sub.add_parser("generate-sample", help="Write deterministic synthetic sample CSVs")
     samp_p.add_argument("--out-dir", default="data")
     samp_p.add_argument("--bars", type=int, default=720)
@@ -232,6 +247,24 @@ def main(argv: list[str] | None = None) -> int:
         out_json.parent.mkdir(parents=True, exist_ok=True)
         out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
         md = render_benchmark_markdown(report)
+        out_md = Path(args.write_report)
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(md, encoding="utf-8")
+        print(md)
+        return 0
+
+    if args.command == "compare-exits":
+        report = run_exit_experiment(
+            timeframes=args.timeframes,
+            preset_name=args.preset,
+            source=args.source,
+            symbol=args.symbol,
+            spread_slippage_usd=args.spread_slippage,
+        )
+        out_json = Path(args.out)
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        md = render_exit_experiment_markdown(report)
         out_md = Path(args.write_report)
         out_md.parent.mkdir(parents=True, exist_ok=True)
         out_md.write_text(md, encoding="utf-8")
