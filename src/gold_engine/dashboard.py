@@ -1,8 +1,9 @@
-"""Self-contained dark/gold HTML dashboard generator for GitHub Pages."""
+"""Self-contained dark/gold HTML dashboard generator for GitHub Pages with live spot XAU updates."""
 
 from __future__ import annotations
 
 import html
+import json
 from pathlib import Path
 
 from .models import BacktestSummary, Bar, SignalResult
@@ -13,13 +14,14 @@ def _build_price_svg(
     signal: SignalResult,
     markers: list[dict[str, str | float]],
     width: int = 920,
-    height: int = 300,
+    height: int = 340,
 ) -> str:
+    """Server-rendered fallback SVG candlestick chart (enhanced live in-browser via JS)."""
     view_bars = bars[-110:]
     if len(view_bars) < 2:
         return "<p>Insufficient bars for chart.</p>"
 
-    pad_l, pad_r, pad_t, pad_b = 14, 72, 20, 26
+    pad_l, pad_r, pad_t, pad_b = 14, 96, 22, 28
     cw = width - pad_l - pad_r
     ch = height - pad_t - pad_b
 
@@ -32,7 +34,7 @@ def _build_price_svg(
     p_max = max(prices)
     if p_max <= p_min:
         p_max = p_min + 1.0
-    margin = (p_max - p_min) * 0.06
+    margin = (p_max - p_min) * 0.08
     p_min -= margin
     p_max += margin
 
@@ -43,10 +45,9 @@ def _build_price_svg(
         return pad_t + (1.0 - (p - p_min) / (p_max - p_min)) * ch
 
     parts = [
-        f'<svg viewBox="0 0 {width} {height}" class="chart-svg" role="img" aria-label="Gold price chart">'
+        f'<svg id="signal-chart" viewBox="0 0 {width} {height}" class="chart-svg" role="img" aria-label="Gold live signal chart">'
     ]
 
-    # Grid lines
     for step in range(5):
         val = p_min + (p_max - p_min) * step / 4.0
         yy = y_pos(val)
@@ -54,10 +55,9 @@ def _build_price_svg(
             f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{width - pad_r}" y2="{yy:.1f}" stroke="#232938" stroke-width="1"/>'
         )
         parts.append(
-            f'<text x="{width - pad_r + 6}" y="{yy + 4:.1f}" fill="#8b95ad" font-size="11">{val:.1f}</text>'
+            f'<text x="{width - pad_r + 8}" y="{yy + 4:.1f}" fill="#8b95ad" font-size="11">{val:.1f}</text>'
         )
 
-    # Candlesticks
     bar_w = max(2.0, min(7.0, cw / len(view_bars) * 0.62))
     time_to_idx: dict[str, int] = {}
     for i, b in enumerate(view_bars):
@@ -77,7 +77,6 @@ def _build_price_svg(
             f'<rect x="{xx - bar_w / 2:.1f}" y="{top:.1f}" width="{bar_w:.1f}" height="{bh:.1f}" fill="{color}" rx="0.6"/>'
         )
 
-    # Optional SL / TP1 / Entry reference lines
     for label, val, color, dash in (
         ("TP1", tp.take_profit_1, "#22c55e", "5,4"),
         ("ENT", tp.entry, "#eab308", "3,3"),
@@ -87,13 +86,15 @@ def _build_price_svg(
             yy = y_pos(val)
             parts.append(
                 f'<line x1="{pad_l}" y1="{yy:.1f}" x2="{width - pad_r}" y2="{yy:.1f}" '
-                f'stroke="{color}" stroke-width="1.2" stroke-dasharray="{dash}" opacity="0.85"/>'
+                f'stroke="{color}" stroke-width="1.2" stroke-dasharray="{dash}" opacity="0.88"/>'
             )
             parts.append(
-                f'<text x="{pad_l + 4}" y="{yy - 4:.1f}" fill="{color}" font-size="10" font-weight="600">{label} {val:.2f}</text>'
+                f'<rect x="{width - pad_r + 2:.1f}" y="{yy - 9:.1f}" width="90" height="18" rx="4" fill="{color}" opacity="0.18" stroke="{color}" stroke-width="0.8"/>'
+            )
+            parts.append(
+                f'<text x="{width - pad_r + 7:.1f}" y="{yy + 4:.1f}" fill="{color}" font-size="10" font-weight="700">{label} {val:.1f}</text>'
             )
 
-    # Signal markers from backtest
     for m in markers:
         t = str(m.get("time", ""))
         if t not in time_to_idx:
@@ -112,13 +113,12 @@ def _build_price_svg(
                 f'<polygon points="{xx:.1f},{yy + 7:.1f} {xx - 5:.1f},{yy - 2:.1f} {xx + 5:.1f},{yy - 2:.1f}" fill="#ef4444"/>'
             )
 
-    # X axis labels
     for idx in (0, len(view_bars) // 2, len(view_bars) - 1):
         xx = x_pos(idx)
         lbl = view_bars[idx].time[5:16].replace("T", " ")
         anchor = "start" if idx == 0 else ("end" if idx == len(view_bars) - 1 else "middle")
         parts.append(
-            f'<text x="{xx:.1f}" y="{height - 7}" fill="#8b95ad" font-size="10" text-anchor="{anchor}">{lbl}</text>'
+            f'<text x="{xx:.1f}" y="{height - 8}" fill="#8b95ad" font-size="10" text-anchor="{anchor}">{lbl}</text>'
         )
 
     parts.append("</svg>")
@@ -192,11 +192,10 @@ def _build_tradingview_section(timeframe: str) -> str:
     return f"""
     <section class="card">
       <div class="section-head">
-        <h2>Live XAUUSD Chart (Real-Time)</h2>
-        <span class="badge badge-live">LIVE TICK · TRADINGVIEW</span>
+        <h2>TradingView Live XAUUSD Chart</h2>
+        <span class="badge badge-info">OANDA:XAUUSD · IST</span>
       </div>
-      <div class="muted" style="margin-bottom:8px;">Real-time spot gold chart in your browser (IST timezone). Engine signal above updates every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>.</div>
-      <div class="tradingview-widget-container" style="height:460px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;">
+      <div class="tradingview-widget-container" style="height:440px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#0d1320;margin-top:8px;">
         <div class="tradingview-widget-container__widget" style="height:calc(100% - 24px);width:100%;"></div>
         <div class="muted" style="font-size:0.72rem;text-align:right;padding:3px 8px;">
           <a href="https://www.tradingview.com/symbols/XAUUSD/" rel="noopener nofollow" target="_blank" style="color:#94a3b8;text-decoration:none;">XAUUSD Live Chart by TradingView</a>
@@ -222,6 +221,318 @@ def _build_tradingview_section(timeframe: str) -> str:
     """
 
 
+def _build_live_chart_script(
+    bars: list[Bar],
+    signal: SignalResult,
+    markers: list[dict[str, str | float]],
+) -> str:
+    """Client-side live updater for the signal candlestick chart via CORS-free gold-api.com."""
+    view_bars = bars[-110:]
+    tp = signal.trade_plan
+    chart_payload = {
+        "bars": [
+            {
+                "t": b.time,
+                "o": round(b.open, 2),
+                "h": round(b.high, 2),
+                "l": round(b.low, 2),
+                "c": round(b.close, 2),
+            }
+            for b in view_bars
+        ],
+        "markers": [
+            {"t": str(m.get("time", "")), "a": str(m.get("action", "")), "o": str(m.get("outcome", "")), "r": m.get("r_multiple")}
+            for m in markers
+        ],
+        "action": signal.action,
+        "entry": tp.entry,
+        "sl": tp.stop_loss,
+        "tp1": tp.take_profit_1,
+        "slDist": tp.sl_distance,
+        "engineClose": round(signal.price, 2),
+        "brokerSymbol": signal.broker_symbol,
+        "isSynthetic": signal.is_synthetic,
+    }
+    safe_json = json.dumps(chart_payload).replace("</", "<\\/")
+    return f"""
+<script>
+(() => {{
+  const DATA = {safe_json};
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const W = 920, H = 340, PAD_L = 14, PAD_R = 96, PAD_T = 22, PAD_B = 28;
+  const CW = W - PAD_L - PAD_R, CH = H - PAD_T - PAD_B;
+
+  const svg = document.getElementById("signal-chart");
+  const tooltip = document.getElementById("chart-tooltip");
+  const liveHero = document.getElementById("live-hero-price");
+  const liveStatus = document.getElementById("live-feed-status");
+  const liveTracker = document.getElementById("live-trade-tracker");
+  const basisNote = document.getElementById("live-basis-note");
+  const dot = document.getElementById("live-dot");
+
+  let lastSpot = null;
+  let liveBar = null;
+
+  function el(tag, attrs, text) {{
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {{}})) node.setAttribute(k, String(v));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }}
+
+  function fmtIST(iso) {{
+    try {{
+      const d = new Date(iso);
+      return d.toLocaleString("en-IN", {{
+        timeZone: "Asia/Kolkata",
+        day: "2-digit", month: "short",
+        hour: "2-digit", minute: "2-digit",
+        hour12: false
+      }});
+    }} catch {{
+      return iso.slice(5, 16).replace("T", " ");
+    }}
+  }}
+
+  function renderChart(hoverIdx = -1) {{
+    if (!svg || DATA.bars.length < 2) return;
+    const bars = liveBar ? [...DATA.bars, liveBar] : DATA.bars;
+    const prices = [];
+    for (const b of bars) {{ prices.push(b.l, b.h); }}
+    for (const extra of [DATA.sl, DATA.tp1, DATA.entry, lastSpot]) {{
+      if (extra !== null && extra !== undefined && Math.abs(extra - DATA.engineClose) / DATA.engineClose < 0.08) {{
+        prices.push(extra);
+      }}
+    }}
+    let pMin = Math.min(...prices), pMax = Math.max(...prices);
+    if (pMax <= pMin) pMax = pMin + 1;
+    const m = (pMax - pMin) * 0.08;
+    pMin -= m; pMax += m;
+
+    const xPos = i => PAD_L + (i / (bars.length - 1)) * CW;
+    const yPos = p => PAD_T + (1 - (p - pMin) / (pMax - pMin)) * CH;
+
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    // Horizontal grid + axis labels
+    for (let s = 0; s <= 4; s++) {{
+      const val = pMin + (pMax - pMin) * s / 4;
+      const yy = yPos(val);
+      svg.appendChild(el("line", {{ x1: PAD_L, y1: yy, x2: W - PAD_R, y2: yy, stroke: "#232938", "stroke-width": 1 }}));
+      svg.appendChild(el("text", {{ x: W - PAD_R + 8, y: yy + 4, fill: "#64748b", "font-size": 10 }}, val.toFixed(1)));
+    }}
+
+    // Candles
+    const barW = Math.max(2, Math.min(7, (CW / bars.length) * 0.62));
+    const idxByTime = new Map();
+    bars.forEach((b, i) => {{
+      idxByTime.set(b.t, i);
+      const isLiveCandle = liveBar && i === bars.length - 1;
+      const xx = xPos(i);
+      const col = b.c >= b.o ? "#22c55e" : "#ef4444";
+      svg.appendChild(el("line", {{
+        x1: xx, y1: yPos(b.h), x2: xx, y2: yPos(b.l),
+        stroke: col, "stroke-width": isLiveCandle ? 1.5 : 1.1
+      }}));
+      const top = Math.min(yPos(b.o), yPos(b.c));
+      const bh = Math.max(1.8, Math.abs(yPos(b.c) - yPos(b.o)));
+      svg.appendChild(el("rect", {{
+        x: xx - barW / 2, y: top, width: barW, height: bh,
+        fill: col, rx: 0.7,
+        stroke: isLiveCandle ? "#f8fafc" : "none",
+        "stroke-width": isLiveCandle ? 0.8 : 0
+      }}));
+    }});
+
+    // Signal BUY/SELL markers
+    for (const mk of DATA.markers) {{
+      if (!idxByTime.has(mk.t)) continue;
+      const i = idxByTime.get(mk.t);
+      const xx = xPos(i);
+      const b = bars[i];
+      if (mk.a === "BUY") {{
+        const yy = yPos(b.l) + 12;
+        svg.appendChild(el("polygon", {{ points: `${{xx}},${{yy - 7}} ${{xx - 5}},${{yy + 2}} ${{xx + 5}},${{yy + 2}}`, fill: "#22c55e" }}));
+      }} else if (mk.a === "SELL") {{
+        const yy = yPos(b.h) - 12;
+        svg.appendChild(el("polygon", {{ points: `${{xx}},${{yy + 7}} ${{xx - 5}},${{yy - 2}} ${{xx + 5}},${{yy - 2}}`, fill: "#ef4444" }}));
+      }}
+    }}
+
+    // Reference level pills (avoid vertical overlap)
+    const levels = [];
+    for (const [label, val, color, dash, solidBg] of [
+      ["TP1", DATA.tp1, "#22c55e", "5,4", false],
+      ["ENT", DATA.entry, "#eab308", "3,3", false],
+      ["SL", DATA.sl, "#ef4444", "5,4", false],
+      ["LIVE", lastSpot, "#38bdf8", "2,2", true],
+    ]) {{
+      if (val === null || val === undefined) continue;
+      if (val < pMin || val > pMax) continue;
+      levels.push({{ label, val, color, dash, solidBg, yy: yPos(val), pillY: yPos(val) }});
+    }}
+    levels.sort((a, b) => a.pillY - b.pillY);
+    for (let i = 1; i < levels.length; i++) {{
+      if (levels[i].pillY - levels[i - 1].pillY < 19) {{
+        levels[i].pillY = levels[i - 1].pillY + 19;
+      }}
+    }}
+    for (const lv of levels) {{
+      svg.appendChild(el("line", {{
+        x1: PAD_L, y1: lv.yy, x2: W - PAD_R, y2: lv.yy,
+        stroke: lv.color, "stroke-width": lv.solidBg ? 1.5 : 1.15,
+        "stroke-dasharray": lv.dash, opacity: lv.solidBg ? 0.95 : 0.85
+      }}));
+      svg.appendChild(el("rect", {{
+        x: W - PAD_R + 2, y: lv.pillY - 9, width: 90, height: 18, rx: 4,
+        fill: lv.solidBg ? "#0c4a6e" : "#0b1220",
+        stroke: lv.color, "stroke-width": lv.solidBg ? 1.2 : 0.9
+      }}));
+      svg.appendChild(el("text", {{
+        x: W - PAD_R + 7, y: lv.pillY + 4,
+        fill: lv.solidBg ? "#7dd3fc" : lv.color,
+        "font-size": 10, "font-weight": 700
+      }}, `${{lv.label}} ${{lv.val.toFixed(1)}}`));
+    }}
+
+    // Hover crosshair
+    if (hoverIdx >= 0 && hoverIdx < bars.length) {{
+      const xx = xPos(hoverIdx);
+      const b = bars[hoverIdx];
+      svg.appendChild(el("line", {{
+        x1: xx, y1: PAD_T, x2: xx, y2: H - PAD_B,
+        stroke: "#94a3b8", "stroke-width": 0.9, "stroke-dasharray": "3,3", opacity: 0.7
+      }}));
+      svg.appendChild(el("circle", {{
+        cx: xx, cy: yPos(b.c), r: 3.5, fill: "#f8fafc", stroke: "#0b0f19", "stroke-width": 1
+      }}));
+    }}
+
+    // X-axis IST labels
+    for (const idx of [0, Math.floor(bars.length / 2), bars.length - 1]) {{
+      const xx = xPos(idx);
+      const anchor = idx === 0 ? "start" : (idx === bars.length - 1 ? "end" : "middle");
+      const lbl = (liveBar && idx === bars.length - 1) ? "LIVE" : fmtIST(bars[idx].t);
+      svg.appendChild(el("text", {{
+        x: xx, y: H - 8,
+        fill: lbl === "LIVE" ? "#38bdf8" : "#8b95ad",
+        "font-size": 10, "font-weight": lbl === "LIVE" ? 700 : 400,
+        "text-anchor": anchor
+      }}, lbl));
+    }}
+  }}
+
+  function bindHover() {{
+    if (!svg || !tooltip) return;
+    svg.addEventListener("mousemove", (ev) => {{
+      const bars = liveBar ? [...DATA.bars, liveBar] : DATA.bars;
+      const rect = svg.getBoundingClientRect();
+      const sx = ((ev.clientX - rect.left) / rect.width) * W;
+      const frac = Math.max(0, Math.min(1, (sx - PAD_L) / CW));
+      const idx = Math.round(frac * (bars.length - 1));
+      const b = bars[idx];
+      const isLive = liveBar && idx === bars.length - 1;
+      const mk = DATA.markers.find(m => m.t === b.t);
+      let extra = mk ? ` · <strong style="color:${{mk.a === "BUY" ? "#4ade80" : "#f87171"}}">${{mk.a}} (${{mk.o}}, ${{mk.r >= 0 ? "+" : ""}}${{mk.r}}R)</strong>` : "";
+      tooltip.innerHTML = `${{isLive ? "<strong style='color:#38bdf8'>LIVE</strong>" : fmtIST(b.t)}} IST · O:${{b.o.toFixed(2)}} H:${{b.h.toFixed(2)}} L:${{b.l.toFixed(2)}} C:<strong>${{b.c.toFixed(2)}}</strong>${{extra}}`;
+      renderChart(idx);
+    }});
+    svg.addEventListener("mouseleave", () => {{
+      tooltip.textContent = "Hover any candle to inspect IST timestamp, OHLC, and signal markers.";
+      renderChart(-1);
+    }});
+  }}
+
+  function updateLiveUI(price, updatedIso) {{
+    const prev = lastSpot;
+    lastSpot = price;
+    if (!liveBar) {{
+      const lastC = DATA.bars[DATA.bars.length - 1].c;
+      liveBar = {{
+        t: updatedIso || new Date().toISOString(),
+        o: lastC,
+        h: Math.max(lastC, price),
+        l: Math.min(lastC, price),
+        c: price,
+      }};
+    }} else {{
+      liveBar.t = updatedIso || new Date().toISOString();
+      liveBar.c = price;
+      liveBar.h = Math.max(liveBar.h, price);
+      liveBar.l = Math.min(liveBar.l, price);
+    }}
+
+    if (liveHero) {{
+      const col = prev === null ? "#f3f4f6" : (price > prev ? "#4ade80" : (price < prev ? "#f87171" : "#f3f4f6"));
+      const arrow = prev === null ? "" : (price > prev ? " ▲" : (price < prev ? " ▼" : ""));
+      liveHero.style.color = col;
+      liveHero.textContent = `$${{price.toFixed(2)}}${{arrow}}`;
+    }}
+    if (dot) {{
+      dot.style.background = "#22c55e";
+    }}
+    if (liveStatus) {{
+      const ts = new Date().toLocaleTimeString("en-IN", {{ timeZone: "Asia/Kolkata", hour12: false }});
+      liveStatus.textContent = `LIVE XAU SPOT · ${{ts}} IST`;
+    }}
+    if (basisNote) {{
+      const diff = price - DATA.engineClose;
+      if (Math.abs(diff) > 2.0) {{
+        basisNote.textContent = `Spot XAU vs ${{DATA.brokerSymbol}} snapshot diff: ${{diff >= 0 ? "+" : ""}}$${{diff.toFixed(2)}}`;
+      }} else {{
+        basisNote.textContent = "";
+      }}
+    }}
+    if (liveTracker && DATA.entry !== null && DATA.slDist) {{
+      const move = DATA.action === "BUY" ? (price - DATA.entry) : (DATA.entry - price);
+      const r = move / DATA.slDist;
+      let status = "ACTIVE";
+      let scol = "#eab308";
+      if (DATA.action === "BUY") {{
+        if (price >= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
+        else if (price <= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
+      }} else if (DATA.action === "SELL") {{
+        if (price <= DATA.tp1) {{ status = "TP1 REACHED"; scol = "#4ade80"; }}
+        else if (price >= DATA.sl) {{ status = "SL REACHED"; scol = "#f87171"; }}
+      }}
+      const toSl = Math.abs(price - DATA.sl);
+      const toTp = Math.abs(DATA.tp1 - price);
+      liveTracker.innerHTML =
+        `<span style="color:${{scol}};font-weight:700">${{status}}</span> · ` +
+        `Live move vs Entry: <strong style="color:${{move >= 0 ? "#4ade80" : "#f87171"}}">${{move >= 0 ? "+" : ""}}$${{move.toFixed(2)}} (${{r >= 0 ? "+" : ""}}${{r.toFixed(2)}}R)</strong> · ` +
+        `Dist to SL: <strong>$${{toSl.toFixed(2)}}</strong> · Dist to TP1: <strong>$${{toTp.toFixed(2)}}</strong>`;
+    }}
+    renderChart(-1);
+  }}
+
+  async function pollSpot() {{
+    if (DATA.isSynthetic) {{
+      if (liveStatus) liveStatus.textContent = "SYNTHETIC DEMO (live feed paused)";
+      return;
+    }}
+    try {{
+      const res = await fetch("https://api.gold-api.com/price/XAU", {{ cache: "no-store" }});
+      if (!res.ok) throw new Error(`HTTP ${{res.status}}`);
+      const json = await res.json();
+      const p = Number(json.price);
+      if (Number.isFinite(p) && p > 100) {{
+        updateLiveUI(p, json.updatedAt);
+      }}
+    }} catch (err) {{
+      if (dot) dot.style.background = "#eab308";
+      if (liveStatus) liveStatus.textContent = "LIVE FEED RETRYING (showing snapshot)";
+    }}
+  }}
+
+  renderChart(-1);
+  bindHover();
+  pollSpot();
+  setInterval(pollSpot, 10000);
+}})();
+</script>
+"""
+
+
 def render_dashboard_html(
     bars: list[Bar],
     signal: SignalResult,
@@ -238,7 +549,7 @@ def render_dashboard_html(
     source_badge = (
         '<span class="badge badge-warn">SYNTHETIC DEMO DATA</span>'
         if signal.is_synthetic
-        else f'<span class="badge badge-live">SOURCE: {html.escape(signal.source.upper())}</span>'
+        else f'<span class="badge badge-live">ENGINE: {html.escape(signal.source.upper())}</span>'
     )
 
     comp_rows = []
@@ -279,6 +590,7 @@ def render_dashboard_html(
 
     price_svg = _build_price_svg(bars, signal, markers)
     tv_section = _build_tradingview_section(signal.timeframe)
+    live_script = _build_live_chart_script(bars, signal, markers)
 
     if backtest is not None:
         pf_text = f"{backtest.profit_factor:.2f}" if backtest.profit_factor is not None else "N/A"
@@ -344,7 +656,7 @@ def render_dashboard_html(
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Gold (XAUUSD) Signal Engine</title>
+  <title>Gold (XAUUSD) Live Signal Engine</title>
   <style>
     :root {{
       --bg: #0b0f19; --card: #111827; --border: #1f2937;
@@ -358,14 +670,23 @@ def render_dashboard_html(
     .wrap {{ max-width: 1020px; margin: 0 auto; padding: 24px 16px 48px; }}
     header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }}
     h1 {{ margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }}
-    h2 {{ margin: 0 0 12px; font-size: 1.05rem; }}
+    h2 {{ margin: 0 0 8px; font-size: 1.05rem; }}
     .badge {{
-      display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem;
       font-weight: 700; letter-spacing: 0.04em;
     }}
     .badge-live {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.35); }}
     .badge-warn {{ background: rgba(234,179,8,0.16); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }}
     .badge-info {{ background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid #334155; }}
+    .pulse-dot {{
+      width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
+      box-shadow: 0 0 0 0 rgba(34,197,94,0.7); animation: pulse 1.8s infinite;
+    }}
+    @keyframes pulse {{
+      0% {{ box-shadow: 0 0 0 0 rgba(34,197,94,0.65); }}
+      70% {{ box-shadow: 0 0 0 7px rgba(34,197,94,0); }}
+      100% {{ box-shadow: 0 0 0 0 rgba(34,197,94,0); }}
+    }}
     .card {{
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 18px 20px; margin-bottom: 16px;
@@ -378,19 +699,24 @@ def render_dashboard_html(
     .metric {{ background: #0d1320; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }}
     .metric strong {{ font-size: 1.05rem; margin-top: 2px; }}
     .muted {{ color: var(--muted); font-size: 0.82rem; }}
-    .chart-svg {{ width: 100%; height: auto; display: block; margin-top: 8px; background: #0d1320; border-radius: 10px; border: 1px solid var(--border); }}
+    .chart-svg {{ width: 100%; height: auto; display: block; margin-top: 8px; background: #0d1320; border-radius: 10px; border: 1px solid var(--border); cursor: crosshair; }}
     .comp-row {{ margin-bottom: 11px; }}
     .comp-meta {{ display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }}
     .comp-track {{ height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; }}
     .comp-fill {{ height: 100%; border-radius: 99px; }}
     .comp-desc {{ font-size: 0.78rem; margin-top: 2px; }}
-    .section-head {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }}
+    .section-head {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }}
     ul {{ margin: 6px 0 0; padding-left: 18px; font-size: 0.88rem; }}
     li {{ margin-bottom: 4px; }}
     .table-wrap {{ overflow-x: auto; }}
     table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }}
     th, td {{ padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }}
     th {{ color: var(--muted); font-weight: 600; }}
+    .live-strip {{
+      margin-top: 8px; padding: 7px 11px; border-radius: 8px;
+      background: #0d1320; border: 1px solid var(--border); font-size: 0.8rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+    }}
     footer {{ color: var(--muted); font-size: 0.78rem; text-align: center; margin-top: 22px; }}
   </style>
 </head>
@@ -402,9 +728,9 @@ def render_dashboard_html(
         <div class="muted">Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC · Bar {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC · {html.escape(signal.timeframe)}</div>
       </div>
       <div>
+        <span class="badge badge-live"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">CONNECTING LIVE SPOT...</span></span>
         {source_badge}
         <span class="badge badge-info">{html.escape(signal.regime.regime.upper())}</span>
-        <span class="badge badge-info">{html.escape(signal.session)}</span>
       </div>
     </header>
 
@@ -415,27 +741,29 @@ def render_dashboard_html(
         <div class="muted">Grade: <strong>{signal.grade}</strong> · Score: <strong>{signal.raw_score:+.3f}</strong> · Confidence: <strong>{signal.confidence * 100:.0f}%</strong> · ML P(up): <strong>{ml_txt}</strong></div>
       </div>
       <div style="text-align:right">
-        <div class="muted">{html.escape(signal.symbol)} ({html.escape(signal.broker_symbol)})</div>
-        <div style="font-size:1.9rem;font-weight:700">${signal.price:.2f}</div>
-        <div class="muted">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
+        <div class="muted">Live Spot XAU/USD (Engine {html.escape(signal.broker_symbol)}: ${signal.price:.2f})</div>
+        <div id="live-hero-price" style="font-size:1.9rem;font-weight:700;transition:color 0.25s">${signal.price:.2f}</div>
+        <div id="live-basis-note" class="muted">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
       </div>
     </section>
 
     <section class="card">
       <h2>Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
       <div class="grid-3">{plan_html}</div>
-      <p class="muted" style="margin:10px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
+      <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
+      <p class="muted" style="margin:8px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
     </section>
-
-    {tv_section}
 
     <section class="card">
       <div class="section-head">
-        <h2>Engine Snapshot &amp; Out-of-Sample Signals (Last 110 {html.escape(signal.timeframe)} Bars)</h2>
-        <span class="muted">Static {html.escape(signal.broker_symbol)} snapshot · Green ▲ = BUY · Red ▼ = SELL</span>
+        <h2>Price Action &amp; Out-of-Sample Signals (Live Candle + Last 110 {html.escape(signal.timeframe)} Bars)</h2>
+        <span class="muted">Green ▲ = BUY · Red ▼ = SELL · Blue dashed = LIVE XAU Spot</span>
       </div>
       {price_svg}
+      <div id="chart-tooltip" class="muted" style="margin-top:6px;">Hover any candle to inspect IST timestamp, OHLC, and signal markers.</div>
     </section>
+
+    {tv_section}
 
     <div class="two-col">
       <section class="card">
@@ -454,9 +782,10 @@ def render_dashboard_html(
     {hist_rows_html}
 
     <footer>
-      Probabilistic research &amp; educational tool powered by GitHub Actions. No model can guarantee gold price direction. Always manage risk independently.
+      Live spot price updates every 10s via <code>api.gold-api.com/price/XAU</code> (browser-side); engine signals &amp; backtest refresh every 4h Mon–Fri via GitHub Actions on <code>GC=F</code>. Educational research only — not financial advice.
     </footer>
   </div>
+  {live_script}
 </body>
 </html>
 """
