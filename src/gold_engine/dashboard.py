@@ -914,7 +914,6 @@ def render_dashboard_html(
         for label, cid, val in plan_cells
     )
 
-    price_svg = _build_price_svg(bars, signal, markers)
     tv_section = _build_tradingview_section(signal.timeframe)
     live_script = _build_live_chart_script(bars, signal, markers)
     mtf_section = _build_mtf_section(mtf_overview)
@@ -1143,15 +1142,6 @@ def render_dashboard_html(
       <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
       <p id="plan-1r-note" class="muted" style="margin:8px 0 0"><strong>Management:</strong> Book 50% at 1R, move SL to breakeven, let runner target TP2 (3R).</p>
       <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>Price Action &amp; Out-of-Sample Signals (Live Candle + Last 110 {html.escape(signal.timeframe)} Bars)</h2>
-        <span class="muted">Green ▲ = BUY · Red ▼ = SELL · Blue dashed = LIVE MT5 Tick</span>
-      </div>
-      {price_svg}
-      <div id="chart-tooltip" class="muted" style="margin-top:6px;">Hover any candle to inspect IST timestamp, OHLC, and signal markers.</div>
     </section>
 
     {tv_section}

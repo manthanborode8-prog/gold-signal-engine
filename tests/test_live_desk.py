@@ -293,6 +293,7 @@ class LiveDeskTests(unittest.TestCase):
         self.assertIn("nl-above-p", doc)
         self.assertIn("rib-countdown", doc)
         self.assertIn("NEW_C", doc)
+        self.assertNotIn('id="signal-chart"', doc)
         self.assertNotIn("gold-api.com", doc)
         self.assertNotIn("SYNTHETIC DEMO", doc)
 
