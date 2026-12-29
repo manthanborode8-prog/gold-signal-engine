@@ -5,18 +5,22 @@ from __future__ import annotations
 DESK_CSS = """
     .desk-ribbon {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      background: #0d1320; border: 1px solid var(--border); border-radius: 12px;
-      padding: 9px 14px; margin-bottom: 14px; font-size: 0.78rem;
+      background: linear-gradient(180deg, rgba(14, 21, 36, 0.92), rgba(9, 14, 25, 0.95));
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 14px; margin-bottom: 12px; font-size: 0.76rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.28);
     }
     .rib-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .rib-item { display: inline-flex; align-items: baseline; gap: 4px; padding-right: 12px; border-right: 1px solid rgba(148,163,184,0.14); }
+    .rib-item:last-child { padding-right: 0; border-right: 0; }
     .rib-item strong { color: #f8fafc; font-weight: 700; }
-    .rib-lbl { color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.68rem; margin-right: 4px; }
+    .rib-lbl { color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.65rem; font-weight: 700; }
     .desk-grid {
-      display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: stretch;
+      display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 12px; align-items: stretch;
     }
-    @media (max-width: 900px) { .desk-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 920px) { .desk-grid { grid-template-columns: 1fr; } }
     .desk-chart-wrap {
-      background: #070b14; border: 1px solid var(--border); border-radius: 12px;
+      background: linear-gradient(180deg, #070b15, #050911); border: 1px solid var(--border); border-radius: 12px;
       padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
     }
     .desk-chart-wrap.is-expanded {
@@ -82,15 +86,27 @@ DESK_CSS = """
       overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
     }
     .desk-matrix {
-      background: #070b14; border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+      background: linear-gradient(180deg, #080d18, #060a13); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 12px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
     }
-    .mx-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #cbd5e1; text-transform: uppercase; border-bottom: 1px solid #1e293b; padding-bottom: 5px; }
+    .mx-title { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: #94a3b8; text-transform: uppercase; border-bottom: 1px solid rgba(148,163,184,0.12); padding-bottom: 5px; margin-bottom: 2px; }
     .mx-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.77rem;
-      padding: 3px 4px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%; min-width: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.76rem;
+      padding: 3px 6px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%; min-width: 0;
+      transition: background 0.12s;
     }
-    .mx-row:hover { background: #111827; }
+    .mx-row:hover { background: rgba(148,163,184,0.08); }
+    .desk-proof summary {
+      list-style: none; cursor: pointer; font-size: 0.72rem; color: #94a3b8; padding: 6px 2px 0;
+      display: inline-flex; align-items: center; gap: 6px; user-select: none;
+    }
+    .desk-proof summary::-webkit-details-marker { display: none; }
+    .desk-proof summary:hover { color: #facc15; }
+    .desk-proof-body {
+      margin-top: 6px; padding: 8px 10px; border-radius: 8px;
+      background: rgba(6, 10, 19, 0.75); border: 1px solid var(--border);
+      font-size: 0.72rem; color: #94a3b8; line-height: 1.55;
+    }
     .mx-pill {
       padding: 2px 9px; border-radius: 5px; font-size: 0.7rem; font-weight: 700; min-width: 64px; text-align: center;
       white-space: nowrap; flex-shrink: 0;
@@ -109,13 +125,14 @@ DESK_CSS = """
       border: 1px solid #334155; font-size: 0.74rem; line-height: 1.45;
     }
     .market-map {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
-      margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #0d1320; border: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+      margin-top: 12px; padding: 11px 14px; border-radius: 11px;
+      background: rgba(6, 10, 19, 0.78); border: 1px solid var(--border);
     }
-    .mm-lbl { color: #94a3b8; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-    .mm-val { font-size: 1.05rem; font-weight: 800; margin-top: 1px; }
-    .range-track { height: 5px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 5px; }
-    .range-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); }
+    .mm-lbl { color: #64748b; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .mm-val { font-size: 1.08rem; font-weight: 800; margin-top: 2px; letter-spacing: -0.01em; }
+    .range-track { height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 7px; }
+    .range-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); border-radius: 99px; transition: width 0.35s ease; }
 """
 
 DESK_HTML = """
@@ -226,7 +243,12 @@ DESK_HTML = """
           <div class="range-track"><div id="mm-rfill" class="range-fill" style="width:0%;"></div></div>
         </div>
       </div>
-      <div class="muted" style="margin-top:6px;font-size:0.71rem;">Strict NEW_C rule (<code>+DI/-DI + EMA200 + ER≥0.25 + ADX≥22 + HTF + ATR≥6×cost, SL=2×ATR</code>) — real MT5 60/40 holdout (<code>$0.40/oz</code> cost): <strong>M5</strong> OOS 68.2% / PF 2.17 (n=22, DD 4.4R) · <strong>H1</strong> OOS 57.1% / PF 1.59 (n=21, DD 4.1R) · <strong>H4</strong> OOS 72.7% / PF 3.54 (n=11, DD 2.0R) · <strong>M1 blocked</strong> (OOS PF 0.74, -32.1R). Swing benchmark: <strong>H4 trend_precision</strong> below (n=115, 61.7% / PF 1.94). No repainting, zero fake signals.</div>
+      <details class="desk-proof">
+        <summary>▸ Verified Holdout Proof &amp; Rule Details (<code>NEW_C</code> · zero fake signals)</summary>
+        <div class="desk-proof-body">
+          Strict <code>NEW_C</code> rule (<code>+DI/-DI + EMA200 + ER≥0.25 + ADX≥22 + HTF + ATR≥6×cost, SL=2×ATR</code>) — real MT5 60/40 holdout (<code>$0.40/oz</code> cost): <strong>M5</strong> OOS 68.2% / PF 2.17 (n=22, DD 4.4R) · <strong>H1</strong> OOS 57.1% / PF 1.59 (n=21, DD 4.1R) · <strong>H4</strong> OOS 72.7% / PF 3.54 (n=11, DD 2.0R) · <strong>M1 blocked</strong> (50k bars 4-TF pullback OOS PF 0.60–1.06). Swing benchmark: <strong>H4 trend_precision</strong> below (n=115, 61.7% / PF 1.94). No repainting.
+        </div>
+      </details>
     </section>
 """
 
