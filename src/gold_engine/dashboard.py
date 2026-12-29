@@ -1089,6 +1089,23 @@ def render_dashboard_html(
       background: rgba(136,19,55,0.45); border: 1px solid rgba(244,63,94,0.65); color: #fecdd3;
       border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; font-size: 0.84rem;
     }}
+    .ist-clock {{
+      display: inline-flex; flex-direction: column; align-items: flex-end; justify-content: center;
+      padding: 4px 10px; border-radius: 8px;
+      background: #0c0c0f; border: 1px solid #27272a;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.1; min-width: 118px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }}
+    .ist-time {{
+      font-size: 0.92rem; font-weight: 800; color: #fbbf24; letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }}
+    .ist-date {{
+      font-size: 0.58rem; font-weight: 700; color: #a1a1aa; letter-spacing: 0.06em;
+      text-transform: uppercase; margin-top: 2px;
+    }}
     .curr-toggle {{
       display: inline-flex; background: var(--surface); border: 1px solid var(--border);
       border-radius: 8px; padding: 2px;
@@ -1197,6 +1214,10 @@ def render_dashboard_html(
       </nav>
 
       <div class="bar-right">
+        <div id="ist-digital-clock" class="ist-clock" aria-label="Indian Standard Time digital clock">
+          <div id="ist-clock-time" class="ist-time">--:--:-- --</div>
+          <div id="ist-clock-date" class="ist-date">IST · ---</div>
+        </div>
         <div class="curr-toggle" role="group" aria-label="Currency selector">
           <button id="btn-curr-usd" type="button" class="curr-btn active">USD</button>
           <button id="btn-curr-inr" type="button" class="curr-btn">INR</button>
@@ -1351,6 +1372,22 @@ def render_dashboard_html(
     let startTab = "desk";
     try {{ const s = localStorage.getItem("gold_terminal_tab"); if (s && panes[s]) startTab = s; }} catch {{}}
     activate(startTab);
+
+    function updateIstClock() {{
+      const tEl = document.getElementById("ist-clock-time");
+      const dEl = document.getElementById("ist-clock-date");
+      if (!tEl || !dEl) return;
+      const now = new Date();
+      tEl.textContent = now.toLocaleTimeString("en-IN", {{
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true
+      }}).toUpperCase();
+      const dateStr = now.toLocaleDateString("en-IN", {{
+        timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short"
+      }});
+      dEl.textContent = `IST · ${{dateStr}}`;
+    }}
+    updateIstClock();
+    setInterval(updateIstClock, 1000);
   }})();
   </script>
 </body>
