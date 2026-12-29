@@ -19,7 +19,10 @@ from gold_engine.live_desk import (
     _classify_row_trend,
     _tf_indicators,
     build_htf_bias_series,
+    compute_buy_sell_pressure,
     compute_key_levels_from_bars,
+    compute_next_signal_levels,
+    compute_recent_causal_setups,
     compute_trend_flips,
     evaluate_gate_status,
     find_latest_causal_setup,
@@ -84,6 +87,46 @@ class LiveDeskTests(unittest.TestCase):
         flips = compute_trend_flips(bars, _tf_indicators(bars), lookback=60, max_flips=5)
         self.assertTrue(len(flips) >= 1)
         self.assertIn(flips[-1]["label"], ("Bullish", "Bearish"))
+
+    def test_signal_panel_helpers(self) -> None:
+        start = datetime(2026, 12, 29, 10, 0, tzinfo=timezone.utc)
+        bars = [
+            Bar((start + timedelta(minutes=5 * i)).isoformat(), 3550.0, 3555.0 + (i == 5) * 3.0, 3548.0 - (i == 4) * 2.0, 3554.0, 200.0)
+            for i in range(12)
+        ]
+        nl = compute_next_signal_levels(bars, spot_price=3552.0, lookback=12)
+        self.assertEqual(nl["buy_above"], 3558.0)
+        self.assertEqual(nl["sell_below"], 3546.0)
+        self.assertEqual(nl["buy_dist"], 6.0)
+        self.assertEqual(nl["sell_dist"], 6.0)
+
+        # Closes near highs => high buy pressure %
+        p = compute_buy_sell_pressure(bars, 3)
+        self.assertGreater(p["buy_pct"], 70)
+        self.assertEqual(p["buy_pct"] + p["sell_pct"], 100)
+
+        # Recent setups returns SL and TP3 outcomes honestly
+        ind_bars = [
+            Bar((start + timedelta(minutes=5 * i)).isoformat(), 3600.0, 3601.0, 3599.0, 3600.0, 100.0)
+            for i in range(70)
+        ]
+        n = len(ind_bars)
+        ind = {
+            "ema9": np.full(n, 3600.0),
+            "ema21": np.full(n, 3600.0),
+            "ema50": np.full(n, 3605.0),
+            "rsi": np.full(n, 45.0),
+            "atr": np.full(n, 5.0),
+            "adx": np.full(n, 25.0),
+            "macd_hist": np.full(n, -0.5),
+        }
+        ind["ema9"][57], ind["ema21"][57] = 3601.0, 3600.0
+        ind["ema9"][58], ind["ema21"][58] = 3599.0, 3600.0
+        ind_bars[59] = Bar(ind_bars[59].time, 3600.0, 3612.0, 3599.0, 3609.0, 100.0)  # hits SL
+        rec = compute_recent_causal_setups(ind_bars, ind, sl_atr_mult=1.6, timeframe="M5", strict=False, max_items=5)
+        self.assertEqual(len(rec), 1)
+        self.assertEqual(rec[0]["status"], "SL")
+        self.assertLess(rec[0]["pnl"], 0)
 
     def test_causal_setup_tp_and_be_tracking_no_repaint(self) -> None:
         # Build flat base then steady rise to force a clean EMA9/21/50 bullish crossover
@@ -293,6 +336,11 @@ class LiveDeskTests(unittest.TestCase):
         self.assertIn("nl-above-p", doc)
         self.assertIn("rib-countdown", doc)
         self.assertIn("NEW_C", doc)
+        self.assertIn("sig-buy-above", doc)
+        self.assertIn("sig-last-list", doc)
+        self.assertIn("sig-trend-strip", doc)
+        self.assertIn("sig-flow-15m", doc)
+        self.assertIn("sig-m5-cd", doc)
         self.assertNotIn('id="signal-chart"', doc)
         self.assertNotIn("gold-api.com", doc)
         self.assertNotIn("SYNTHETIC DEMO", doc)

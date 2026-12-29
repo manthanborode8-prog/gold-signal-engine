@@ -592,6 +592,181 @@ def find_latest_causal_setup(
     }
 
 
+def compute_next_signal_levels(bars: list[Bar], spot_price: float | None, lookback: int = 12) -> dict[str, Any]:
+    """Compute real breakout trigger levels (max high / min low of last N closed M5 bars)."""
+    if len(bars) < 3:
+        return {"buy_above": None, "sell_below": None, "buy_dist": None, "sell_dist": None, "lookback": lookback}
+    win = bars[-min(lookback, len(bars)) :]
+    buy_lv = round(max(b.high for b in win), 2)
+    sell_lv = round(min(b.low for b in win), 2)
+    buy_d = round(max(0.0, buy_lv - float(spot_price)), 2) if spot_price is not None else None
+    sell_d = round(max(0.0, float(spot_price) - sell_lv), 2) if spot_price is not None else None
+    return {
+        "buy_above": buy_lv,
+        "sell_below": sell_lv,
+        "buy_dist": buy_d,
+        "sell_dist": sell_d,
+        "lookback": len(win),
+    }
+
+
+def compute_buy_sell_pressure(bars: list[Bar], n_bars: int) -> dict[str, Any]:
+    """Compute real MT5 tick-volume-weighted directional pressure (CLV × tick_volume)."""
+    win = bars[-min(n_bars, len(bars)) :] if bars else []
+    if not win:
+        return {"buy_pct": 50, "sell_pct": 50, "bars": 0}
+    bull_vol = 0.0
+    tot_vol = 0.0
+    for b in win:
+        v = max(1.0, float(b.volume))
+        rng = float(b.high) - float(b.low)
+        clv = ((float(b.close) - float(b.low)) / rng) if rng > 1e-6 else (1.0 if b.close >= b.open else 0.0)
+        clv = max(0.0, min(1.0, clv))
+        bull_vol += v * clv
+        tot_vol += v
+    buy_pct = int(round(100.0 * bull_vol / tot_vol)) if tot_vol > 0 else 50
+    buy_pct = max(0, min(100, buy_pct))
+    return {"buy_pct": buy_pct, "sell_pct": 100 - buy_pct, "bars": len(win)}
+
+
+def compute_recent_causal_setups(
+    bars: list[Bar],
+    ind: dict[str, Any],
+    sl_atr_mult: float = 2.0,
+    timeframe: str = "M5",
+    htf_bars: list[Bar] | None = None,
+    htf_tf: str | None = None,
+    spread_usd: float = 0.15,
+    strict: bool = True,
+    max_items: int = 5,
+) -> list[dict[str, Any]]:
+    """Return the last N REAL causal setups (newest first) with exact realized outcomes (no cherry-picking)."""
+    tf_u = timeframe.upper()
+    if strict and tf_u == "M1":
+        return []
+    n = len(bars)
+    if n < 60:
+        return []
+    htf_close_ts: np.ndarray | None = None
+    htf_bias: np.ndarray | None = None
+    use_htf = bool(strict and htf_bars and htf_tf)
+    if use_htf and htf_bars and htf_tf:
+        htf_close_ts, htf_bias = build_htf_bias_series(htf_bars, htf_tf)
+
+    min_er = 0.20 if tf_u == "D1" else 0.25
+    min_adx = 20.0 if tf_u == "D1" else 22.0
+    cost_ref = max(0.40, float(spread_usd))
+    has_e200 = "ema200" in ind
+    has_di = "pdi" in ind and "mdi" in ind
+    has_er = "er" in ind
+    start = 205 if (strict and has_e200 and n > 215) else 55
+
+    found: list[dict[str, Any]] = []
+    busy_until = -1
+    for i in range(start, n):
+        if i <= busy_until:
+            continue
+        e9, e21, e50 = ind["ema9"][i], ind["ema21"][i], ind["ema50"][i]
+        r, a, ax = ind["rsi"][i], ind["atr"][i], ind["adx"][i]
+        mh, mh_prev = ind["macd_hist"][i], ind["macd_hist"][i - 1]
+        if not all(np.isfinite(x) for x in (e9, e21, e50, r, a, ax, mh, mh_prev)):
+            continue
+        if strict:
+            if ax < min_adx or a < cost_ref * 6.0:
+                continue
+            if has_er and (not np.isfinite(ind["er"][i]) or ind["er"][i] < min_er):
+                continue
+            if has_e200 and not np.isfinite(ind["ema200"][i]):
+                continue
+            if has_di and (not np.isfinite(ind["pdi"][i]) or not np.isfinite(ind["mdi"][i])):
+                continue
+        elif ax < 18.0:
+            continue
+
+        prev_e9, prev_e21 = ind["ema9"][i - 1], ind["ema21"][i - 1]
+        bull_cross = prev_e9 <= prev_e21 and e9 > e21
+        bear_cross = prev_e9 >= prev_e21 and e9 < e21
+        bull_break = e9 > e21 > e50 and mh > 0 and mh_prev <= 0 and 45 <= r <= 72
+        bear_break = e9 < e21 < e50 and mh < 0 and mh_prev >= 0 and 28 <= r <= 55
+        cand = ""
+        if (bull_cross and bars[i].close > e50 and 45 <= r <= 72) or bull_break:
+            cand = "BUY"
+        elif (bear_cross and bars[i].close < e50 and 28 <= r <= 55) or bear_break:
+            cand = "SELL"
+        if not cand:
+            continue
+        if strict:
+            if has_di and ((cand == "BUY" and ind["pdi"][i] <= ind["mdi"][i]) or (cand == "SELL" and ind["mdi"][i] <= ind["pdi"][i])):
+                continue
+            if has_e200 and ((cand == "BUY" and bars[i].close <= ind["ema200"][i]) or (cand == "SELL" and bars[i].close >= ind["ema200"][i])):
+                continue
+            if use_htf:
+                hb = _htf_bias_at_bar(bars[i].time, tf_u, htf_close_ts, htf_bias)
+                if (cand == "BUY" and hb != 1) or (cand == "SELL" and hb != -1):
+                    continue
+
+        entry = float(bars[i].close)
+        sl_dist = max(2.0, round(sl_atr_mult * float(a), 2))
+        if cand == "BUY":
+            sl, tp1, tp2, tp3 = entry - sl_dist, entry + sl_dist, entry + 2 * sl_dist, entry + 3 * sl_dist
+        else:
+            sl, tp1, tp2, tp3 = entry + sl_dist, entry - sl_dist, entry - 2 * sl_dist, entry - 3 * sl_dist
+
+        tp1_hit = tp2_hit = tp3_hit = sl_hit = be_hit = False
+        exit_j = n - 1
+        for j in range(i + 1, n):
+            bj = bars[j]
+            if cand == "BUY":
+                if not tp1_hit and bj.low <= sl:
+                    sl_hit, exit_j = True, j
+                    break
+                if not tp1_hit and bj.high >= tp1:
+                    tp1_hit = True
+                elif tp1_hit and bj.low <= entry:
+                    be_hit, exit_j = True, j
+                    break
+                if tp1_hit and not tp2_hit and bj.high >= tp2:
+                    tp2_hit = True
+                if tp2_hit and not tp3_hit and bj.high >= tp3:
+                    tp3_hit, exit_j = True, j
+                    break
+            else:
+                if not tp1_hit and bj.high >= sl:
+                    sl_hit, exit_j = True, j
+                    break
+                if not tp1_hit and bj.low <= tp1:
+                    tp1_hit = True
+                elif tp1_hit and bj.high >= entry:
+                    be_hit, exit_j = True, j
+                    break
+                if tp1_hit and not tp2_hit and bj.low <= tp2:
+                    tp2_hit = True
+                if tp2_hit and not tp3_hit and bj.low <= tp3:
+                    tp3_hit, exit_j = True, j
+                    break
+
+        if tp3_hit:
+            status, pnl = "TP3", round(sl_dist * 2.0, 2)  # blended 50%@1R + 50%@3R
+        elif tp2_hit and be_hit:
+            status, pnl = "TP2→BE", round(sl_dist * 0.5, 2)
+        elif tp1_hit and be_hit:
+            status, pnl = "TP1→BE", round(sl_dist * 0.5, 2)
+        elif tp2_hit:
+            status, pnl = "TP2", round(sl_dist * 1.5, 2)
+        elif tp1_hit:
+            status, pnl = "TP1", round(sl_dist * 0.5, 2)
+        elif sl_hit:
+            status, pnl = "SL", round(-sl_dist, 2)
+        else:
+            mv = (bars[-1].close - entry) if cand == "BUY" else (entry - bars[-1].close)
+            status, pnl = "OPEN", round(mv, 2)
+
+        found.append({"direction": cand, "time": bars[i].time, "entry": round(entry, 2), "status": status, "pnl": pnl})
+        busy_until = exit_j if (sl_hit or be_hit or tp3_hit) else (i + 3)
+
+    return list(reversed(found[-max_items:]))
+
+
 def _tf_map(mt5: object) -> dict[str, int]:
     return {
         "M1": mt5.TIMEFRAME_M1,  # type: ignore[attr-defined]
@@ -632,7 +807,7 @@ def fetch_mt5_desk_snapshot(
         bear_count = 0
 
         for tf in DESK_TIMEFRAMES:
-            fetch_cnt = 360 if tf == "M5" else 260
+            fetch_cnt = 900 if tf == "M5" else 260
             rates = mt5.copy_rates_from_pos(chosen, tf_ids[tf], 1, fetch_cnt)
             if rates is None or len(rates) < 60:
                 matrix.append({"timeframe": tf, "trend": "N/A", "score": 0.0, "rsi": None, "adx": None, "er": None, "close": None})
@@ -712,6 +887,30 @@ def fetch_mt5_desk_snapshot(
 
         tick_utc = datetime.fromtimestamp(float(tick.time) - offset_s, tz=timezone.utc)
         age_s = max(0.0, (datetime.now(timezone.utc) - tick_utc).total_seconds())
+        next_m5_epoch = (int(tick_utc.timestamp()) // 300 + 1) * 300
+        m5_close_utc = datetime.fromtimestamp(next_m5_epoch, tz=timezone.utc).isoformat()
+        last_signals = (
+            compute_recent_causal_setups(
+                m5_bars,
+                _tf_indicators(m5_bars),
+                sl_atr_mult=2.0,
+                timeframe="M5",
+                htf_bars=h1_bars,
+                htf_tf="H1",
+                spread_usd=spread_now,
+                strict=True,
+                max_items=5,
+            )
+            if len(m5_bars) >= 220
+            else []
+        )
+        signal_panel = {
+            "next_levels": compute_next_signal_levels(m5_bars, mid, lookback=12),
+            "last_signals": last_signals,
+            "pressure_15m": compute_buy_sell_pressure(m5_bars, 3),
+            "pressure_1h": compute_buy_sell_pressure(m5_bars, 12),
+            "m5_close_utc": m5_close_utc,
+        }
         return {
             "source": "mt5",
             "symbol": chosen,
@@ -733,6 +932,7 @@ def fetch_mt5_desk_snapshot(
             "levels": levels,
             "range_pos_pct": range_pos,
             "m5_setup": m5_setup,
+            "signal_panel": signal_panel,
         }
     finally:
         mt5.shutdown()

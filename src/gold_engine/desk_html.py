@@ -122,6 +122,47 @@ DESK_CSS = """
       margin-top: auto; padding: 9px 10px; border-radius: 8px; background: #111114;
       border: 1px solid var(--border); font-size: 0.73rem; line-height: 1.45;
     }
+    .sig-panel {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+      margin-top: 10px;
+    }
+    .sig-card {
+      background: #09090b; border: 1px solid var(--border); border-radius: 10px;
+      padding: 11px 12px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .sig-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.67rem; font-weight: 800; letter-spacing: 0.08em; color: #71717a; text-transform: uppercase;
+    }
+    .sig-trig {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 8px; background: #111114; border: 1px solid var(--border);
+    }
+    .sig-trig.buy { border-left: 3px solid #10b981; }
+    .sig-trig.sell { border-left: 3px solid #f43f5e; }
+    .sig-trig-p { font-size: 1.2rem; font-weight: 800; color: #fafafa; line-height: 1.1; }
+    .sig-trig-lbl { font-size: 0.72rem; font-weight: 700; }
+    .sig-trig-d { font-size: 0.7rem; color: #a1a1aa; text-align: right; }
+    .sig-list { display: flex; flex-direction: column; gap: 5px; }
+    .sig-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 4px 7px; border-radius: 6px; background: #111114; font-size: 0.74rem;
+    }
+    .sig-trend-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .sig-t-tile {
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+      padding: 7px 2px; border-radius: 7px; background: #111114; border: 1px solid var(--border);
+      color: #d4d4d8; font-size: 0.68rem; font-weight: 800;
+    }
+    .sig-t-tile:hover { border-color: #f59e0b; }
+    .flow-lbl { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; margin-bottom: 3px; }
+    .flow-track { height: 7px; border-radius: 99px; background: #27272a; overflow: hidden; }
+    .flow-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 99px; transition: width 0.35s ease; }
+    .cd-row {
+      display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px;
+      padding-top: 7px; border-top: 1px solid var(--border);
+    }
+    .cd-time { font-size: 1.15rem; font-weight: 800; color: #f43f5e; font-variant-numeric: tabular-nums; }
     .market-map {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
       margin-top: 10px; padding: 11px 14px; border-radius: 10px;
@@ -217,6 +258,56 @@ DESK_HTML = """
           </div>
           <div id="mx-setup-box" class="mx-setup-box muted">Loading latest causal Entry / SL / TP1 / TP2 / TP3 setup...</div>
         </aside>
+      </div>
+
+      <div id="desk-signal-panel" class="sig-panel" role="region" aria-label="Next signal triggers, recent signals, trend tiles, and flow">
+        <div class="sig-card">
+          <div class="sig-head"><span>Next Signal (M5 12b)</span><span style="color:#f59e0b;">Breakout</span></div>
+          <div class="sig-trig buy">
+            <div>
+              <div class="sig-trig-lbl" style="color:#10b981;">▲ Buy above</div>
+              <div id="sig-buy-above" class="sig-trig-p">—</div>
+            </div>
+            <div id="sig-buy-dist" class="sig-trig-d">—</div>
+          </div>
+          <div class="sig-trig sell">
+            <div>
+              <div class="sig-trig-lbl" style="color:#f43f5e;">▼ Sell below</div>
+              <div id="sig-sell-below" class="sig-trig-p">—</div>
+            </div>
+            <div id="sig-sell-dist" class="sig-trig-d">—</div>
+          </div>
+        </div>
+
+        <div class="sig-card">
+          <div class="sig-head"><span>Last Signals (NEW_C M5)</span><span>Outcome</span></div>
+          <div id="sig-last-list" class="sig-list"><div class="muted" style="font-size:0.72rem;">Loading real closed-candle setups...</div></div>
+        </div>
+
+        <div class="sig-card">
+          <div class="sig-head"><span>Gold Trend</span><span>Click TF</span></div>
+          <div id="sig-trend-strip" class="sig-trend-row"></div>
+          <div class="cd-row">
+            <div>
+              <div style="font-size:0.76rem;font-weight:700;color:#fafafa;">Next M5 Close</div>
+              <div class="muted" style="font-size:0.66rem;">Closed candle confirmation</div>
+            </div>
+            <div id="sig-m5-cd" class="cd-time">—:—</div>
+          </div>
+        </div>
+
+        <div class="sig-card">
+          <div class="sig-head"><span>Buyers / Sellers</span><span>Tick-Vol Flow</span></div>
+          <div>
+            <div class="flow-lbl"><span id="sig-b15" style="color:#10b981;">—% Buy</span><span style="color:#71717a;font-size:0.64rem;">15m</span><span id="sig-s15" style="color:#f43f5e;">—% Sell</span></div>
+            <div class="flow-track"><div id="sig-flow-15m" class="flow-fill" style="width:50%;"></div></div>
+          </div>
+          <div style="margin-top:4px;">
+            <div class="flow-lbl"><span id="sig-b1h" style="color:#10b981;">—% Buy</span><span style="color:#71717a;font-size:0.64rem;">1H</span><span id="sig-s1h" style="color:#f43f5e;">—% Sell</span></div>
+            <div class="flow-track"><div id="sig-flow-1h" class="flow-fill" style="width:50%;"></div></div>
+          </div>
+          <div class="muted" style="font-size:0.64rem;line-height:1.35;">Computed from real MT5 tick-volume × close location (no fake retail Long/Short %).</div>
+        </div>
       </div>
 
       <div class="market-map" role="region" aria-label="24-hour market map">
@@ -342,6 +433,14 @@ DESK_JS = """
       const mm = String(Math.floor((remS % 3600) / 60)).padStart(2, "0");
       const ss = String(remS % 60).padStart(2, "0");
       cd.textContent = `${lastDesk.levels.next_session_label || "CLOSE"} ~${hh}:${mm}:${ss}`;
+    }
+    const m5cd = document.getElementById("sig-m5-cd");
+    if (m5cd) {
+      const nowS = Math.floor(Date.now() / 1000);
+      const rem5 = 300 - (nowS % 300);
+      const m = String(Math.floor(rem5 / 60));
+      const s = String(rem5 % 60).padStart(2, "0");
+      m5cd.textContent = `${m}:${s}`;
     }
   }
 
@@ -787,6 +886,59 @@ DESK_JS = """
       setT("nl-below-l", nb ? nb.label : "No level below");
       setT("nl-below-d", nb ? `-$${nb.dist.toFixed(2)}` : "—");
       setT("nl-med", (lv.range_24h !== null && lv.median_range_15d !== null) ? `$${lv.range_24h.toFixed(0)} / $${lv.median_range_15d.toFixed(0)}` : (lv.range_24h !== null ? `$${lv.range_24h.toFixed(0)}` : "—"));
+
+      // Populate NEXT SIGNAL / LAST SIGNALS / GOLD TREND / BUYERS-SELLERS panel
+      const sp = d.signal_panel || {};
+      const nl = sp.next_levels || {};
+      setT("sig-buy-above", nl.buy_above ? nl.buy_above.toFixed(2) : "—");
+      setT("sig-buy-dist", nl.buy_dist !== null && nl.buy_dist !== undefined ? `${nl.buy_dist.toFixed(2)} away` : "—");
+      setT("sig-sell-below", nl.sell_below ? nl.sell_below.toFixed(2) : "—");
+      setT("sig-sell-dist", nl.sell_dist !== null && nl.sell_dist !== undefined ? `${nl.sell_dist.toFixed(2)} away` : "—");
+
+      const lastBox = document.getElementById("sig-last-list");
+      if (lastBox) {
+        const list = Array.isArray(sp.last_signals) ? sp.last_signals : [];
+        if (list.length === 0) {
+          lastBox.innerHTML = `<div class="muted" style="font-size:0.72rem;">No strict NEW_C setups in last 900 M5 bars (~3d).</div>`;
+        } else {
+          lastBox.innerHTML = list.map(it => {
+            const isBuy = it.direction === "BUY";
+            const dCol = isBuy ? "#10b981" : "#f43f5e";
+            const pCol = it.pnl >= 0 ? "#10b981" : "#f43f5e";
+            const sign = it.pnl >= 0 ? "+" : "";
+            return `<div class="sig-item"><span style="color:${dCol};font-weight:800;">${isBuy ? "▲ Buy" : "▼ Sell"}</span><strong style="color:#fafafa;">${Number(it.entry).toFixed(2)}</strong><span style="color:${pCol};font-weight:700;font-size:0.7rem;">${it.status} ${sign}${Number(it.pnl).toFixed(2)}</span></div>`;
+          }).join("");
+        }
+      }
+
+      const trStrip = document.getElementById("sig-trend-strip");
+      if (trStrip && Array.isArray(d.matrix)) {
+        const want = ["M1", "M5", "M15", "H1", "H4"];
+        const map = {};
+        d.matrix.forEach(r => { map[r.timeframe] = r; });
+        trStrip.innerHTML = want.map(tf => {
+          const r = map[tf] || { trend: "Neutral" };
+          const arrow = r.trend === "Bullish" ? "▲" : (r.trend === "Bearish" ? "▼" : "◆");
+          const col = r.trend === "Bullish" ? "#10b981" : (r.trend === "Bearish" ? "#f43f5e" : "#f59e0b");
+          const short = tf.replace("M", "M");
+          return `<button type="button" class="sig-t-tile" data-tf="${tf}" aria-label="${tf} ${r.trend}"><span>${short}</span><span style="color:${col};font-size:0.86rem;">${arrow}</span></button>`;
+        }).join("");
+        trStrip.querySelectorAll(".sig-t-tile[data-tf]").forEach(btn => {
+          btn.addEventListener("click", () => switchTf(btn.getAttribute("data-tf")));
+        });
+      }
+
+      const f15 = sp.pressure_15m || { buy_pct: 50, sell_pct: 50 };
+      const f1h = sp.pressure_1h || { buy_pct: 50, sell_pct: 50 };
+      setT("sig-b15", `${f15.buy_pct}% Buy`);
+      setT("sig-s15", `${f15.sell_pct}% Sell`);
+      const bar15 = document.getElementById("sig-flow-15m");
+      if (bar15) bar15.style.width = `${f15.buy_pct}%`;
+      setT("sig-b1h", `${f1h.buy_pct}% Buy`);
+      setT("sig-s1h", `${f1h.sell_pct}% Sell`);
+      const bar1h = document.getElementById("sig-flow-1h");
+      if (bar1h) bar1h.style.width = `${f1h.buy_pct}%`;
+
       tickClock();
       if (showLevels) redraw();
     } catch {}
