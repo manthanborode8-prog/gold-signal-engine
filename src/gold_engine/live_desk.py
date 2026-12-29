@@ -31,7 +31,7 @@ HTF_MAP: dict[str, str | None] = {
 }
 # Verified on real MetaQuotes-Demo XAUUSD 60/40 holdout ($0.40 cost/oz)
 VERIFIED_TF_NOTE: dict[str, str] = {
-    "M1": "NO EDGE (OOS PF 0.74, -32.1R) — signals blocked",
+    "M1": "NO EDGE (50k bars 4-TF pullback OOS PF 0.60–1.06) — blocked",
     "M5": "OOS 68.2% · PF 2.17 (n=22, DD 4.4R) w/ H1 HTF",
     "M15": "LOW EDGE (OOS PF 1.24, IS PF 0.87, n=38)",
     "M30": "MIXED (OOS PF 2.29, IS PF 0.60, n=40)",

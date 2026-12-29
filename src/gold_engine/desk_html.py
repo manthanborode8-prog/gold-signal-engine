@@ -443,10 +443,39 @@ DESK_JS = """
       }
     }
 
-    // Active setup lines + right pills
+    // Index timestamps before drawing shaded R:R zone box underneath candles
+    const bw = Math.max(2, Math.min(11, (CW / Math.max(1, cs.length + rightSlots)) * 0.66));
+    const idxByT = new Map();
+    cs.forEach((c, i) => { idxByT.set(c.t, i); });
+
+    // Shaded Risk/Reward Zone Box (SL red, TP1-TP3 green) + active setup lines
     const pills = [];
     if (setup) {
       const cUp = upCol(), cDn = dnCol();
+      const boxStartIdx = idxByT.has(setup.signal_time) ? idxByT.get(setup.signal_time) : 0;
+      let boxEndIdx = cs.length - 1;
+      if (Array.isArray(setup.hits) && setup.hits.length > 0) {
+        const lastHit = setup.hits[setup.hits.length - 1];
+        if ((lastHit.label === "SL" || lastHit.label === "BE" || lastHit.label === "TP3") && idxByT.has(lastHit.time)) {
+          boxEndIdx = idxByT.get(lastHit.time);
+        }
+      }
+      const bx1 = xp(boxStartIdx);
+      const bx2 = Math.max(bx1 + 24, xp(boxEndIdx) + (panOffset === 0 ? 12 : 0));
+      const bwBox = Math.min(W - PR - bx1, bx2 - bx1);
+      if (bwBox > 4 && setup.entry !== null && setup.sl !== null && setup.tp3 !== null) {
+        const yEnt = Math.max(PT, Math.min(H - PB, yp(setup.entry)));
+        const ySl = Math.max(PT, Math.min(H - PB, yp(setup.sl)));
+        const yTp3 = Math.max(PT, Math.min(H - PB, yp(setup.tp3)));
+        plotG.appendChild(el("rect", {
+          x: bx1, y: Math.min(yEnt, ySl), width: bwBox, height: Math.max(1, Math.abs(ySl - yEnt)),
+          fill: cDn, opacity: 0.14
+        }));
+        plotG.appendChild(el("rect", {
+          x: bx1, y: Math.min(yEnt, yTp3), width: bwBox, height: Math.max(1, Math.abs(yTp3 - yEnt)),
+          fill: cUp, opacity: 0.14
+        }));
+      }
       const specs = [
         ["Entry", setup.entry, "#e2e8f0", "#1e293b", "3,3"],
         ["TP1", setup.tp1, cUp, tpBg(), ""],
@@ -457,18 +486,15 @@ DESK_JS = """
       for (const [lbl, val, col, bg, dash] of specs) {
         if (val === null || val === undefined || val < pMin || val > pMax) continue;
         const y = yp(val);
-        const la = { x1: PL, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": lbl === "Entry" ? 1.1 : 1.3, opacity: 0.82 };
+        const la = { x1: bx1, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": lbl === "Entry" ? 1.15 : 1.3, opacity: 0.85 };
         if (dash) la["stroke-dasharray"] = dash;
         plotG.appendChild(el("line", la));
         pills.push({ lbl: `${lbl} ${Number(val).toFixed(2)}`, y, py: y, col, bg });
       }
     }
 
-    // Candlesticks
-    const bw = Math.max(2, Math.min(11, (CW / Math.max(1, cs.length + rightSlots)) * 0.66));
-    const idxByT = new Map();
+    // Draw candlesticks on top of shaded zone box
     cs.forEach((c, i) => {
-      idxByT.set(c.t, i);
       const x = xp(i);
       const col = c.c >= c.o ? upCol() : dnCol();
       plotG.appendChild(el("line", { x1: x, y1: yp(c.h), x2: x, y2: yp(c.l), stroke: col, "stroke-width": c.live ? 1.6 : 1.1 }));
@@ -518,16 +544,16 @@ DESK_JS = """
       }
     }
 
-    // Signal arrow & TP/BE/SL hit dots
+    // Bold verified signal badge (Bullish+ / Bearish+) & TP/BE/SL hit dots
     if (setup && idxByT.has(setup.signal_time)) {
       const si = idxByT.get(setup.signal_time);
       const sx = xp(si);
-      const sy = setup.direction === "BUY" ? yp(cs[si].l) + 12 : yp(cs[si].h) - 12;
-      const scol = setup.direction === "BUY" ? upCol() : dnCol();
-      const pts = setup.direction === "BUY"
-        ? `${sx},${sy - 8} ${sx - 5.5},${sy + 2} ${sx + 5.5},${sy + 2}`
-        : `${sx},${sy + 8} ${sx - 5.5},${sy - 2} ${sx + 5.5},${sy - 2}`;
-      plotG.appendChild(el("polygon", { points: pts, fill: scol, stroke: "#070b14", "stroke-width": 0.7 }));
+      const isBuy = setup.direction === "BUY";
+      const sy = isBuy ? Math.min(H - PB - 14, yp(cs[si].l) + 18) : Math.max(PT + 14, yp(cs[si].h) - 18);
+      const scol = isBuy ? upCol() : dnCol();
+      const txt = isBuy ? "Bullish+" : "Bearish+";
+      plotG.appendChild(el("rect", { x: sx - 28, y: sy - 9, width: 56, height: 18, rx: 5, fill: scol, stroke: "#f8fafc", "stroke-width": 0.9 }));
+      plotG.appendChild(el("text", { x: sx, y: sy + 3.4, fill: "#070b14", "font-size": 9.8, "font-weight": 900, "text-anchor": "middle" }, txt));
     }
     if (setup && Array.isArray(setup.hits)) {
       for (const h of setup.hits) {
