@@ -5,27 +5,25 @@ from __future__ import annotations
 DESK_CSS = """
     .desk-ribbon {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      background: linear-gradient(180deg, rgba(14, 21, 36, 0.92), rgba(9, 14, 25, 0.95));
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 14px; margin-bottom: 12px; font-size: 0.76rem;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+      background: #111114; border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 13px; margin-bottom: 10px; font-size: 0.74rem;
     }
     .rib-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .rib-item { display: inline-flex; align-items: baseline; gap: 4px; padding-right: 12px; border-right: 1px solid rgba(148,163,184,0.14); }
+    .rib-item { display: inline-flex; align-items: baseline; gap: 4px; padding-right: 12px; border-right: 1px solid var(--border); }
     .rib-item:last-child { padding-right: 0; border-right: 0; }
-    .rib-item strong { color: #f8fafc; font-weight: 700; }
-    .rib-lbl { color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.65rem; font-weight: 700; }
+    .rib-item strong { color: #fafafa; font-weight: 700; }
+    .rib-lbl { color: #71717a; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.63rem; font-weight: 700; }
     .desk-grid {
-      display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 12px; align-items: stretch;
+      display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 12px; align-items: stretch;
     }
-    @media (max-width: 920px) { .desk-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .desk-grid { grid-template-columns: 1fr; } }
     .desk-chart-wrap {
-      background: linear-gradient(180deg, #070b15, #050911); border: 1px solid var(--border); border-radius: 12px;
+      background: #09090b; border: 1px solid var(--border); border-radius: 10px;
       padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
     }
     .desk-chart-wrap.is-expanded {
-      position: fixed; inset: 12px; z-index: 9999; background: #070b14;
-      border: 2px solid #eab308; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+      position: fixed; inset: 12px; z-index: 9999; background: #09090b;
+      border: 2px solid #f59e0b; box-shadow: 0 20px 60px rgba(0,0,0,0.9);
       padding: 14px; overflow: auto;
     }
     .desk-chart-wrap.is-expanded #desk-svg { flex: 1 1 auto; min-height: 70vh; max-height: 78vh; }
@@ -44,15 +42,15 @@ DESK_CSS = """
       outline: 2px solid #facc15; outline-offset: 2px;
     }
     .tf-btn {
-      background: #111827; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px;
-      padding: 4px 9px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      background: #18181b; color: #a1a1aa; border: 1px solid #27272a; border-radius: 6px;
+      padding: 4px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
     }
-    .tf-btn.active { background: #eab308; color: #0b0f19; border-color: #eab308; }
+    .tf-btn.active { background: #f59e0b; color: #09090b; border-color: #f59e0b; }
     .ind-btn {
-      background: #111827; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px;
-      padding: 3px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      background: #18181b; color: #a1a1aa; border: 1px solid #27272a; border-radius: 6px;
+      padding: 3px 8px; font-size: 0.71rem; font-weight: 700; cursor: pointer;
     }
-    .ind-btn:hover, .tf-btn:hover { border-color: #94a3b8; }
+    .ind-btn:hover, .tf-btn:hover { border-color: #52525b; color: #fafafa; }
     .ind-btn.on-e9 { color: #facc15; border-color: #facc15; background: rgba(250,204,21,0.1); }
     .ind-btn.on-e21 { color: #38bdf8; border-color: #38bdf8; background: rgba(56,189,248,0.1); }
     .ind-btn.on-e50 { color: #c084fc; border-color: #c084fc; background: rgba(192,132,252,0.1); }
@@ -67,13 +65,13 @@ DESK_CSS = """
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 5px 0 6px;
       text-align: center;
     }
-    .nl-cell { background: #0d1320; border: 1px solid #1f2937; border-radius: 6px; padding: 4px 2px; }
-    .nl-cell .k { font-size: 0.6rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.04em; }
-    .nl-cell .v { font-size: 0.74rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
-    .nl-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 6px; border-radius: 6px; background: #0d1320; border: 1px solid #1e293b; margin-bottom: 4px; }
+    .nl-cell { background: #111114; border: 1px solid #27272a; border-radius: 6px; padding: 4px 2px; }
+    .nl-cell .k { font-size: 0.6rem; color: #a1a1aa; font-weight: 700; letter-spacing: 0.04em; }
+    .nl-cell .v { font-size: 0.74rem; font-weight: 800; color: #fafafa; font-variant-numeric: tabular-nums; }
+    .nl-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 6px; border-radius: 6px; background: #111114; border: 1px solid #27272a; margin-bottom: 4px; }
     .nl-row strong { font-variant-numeric: tabular-nums; color: #7dd3fc; font-size: 0.74rem; }
     #desk-svg {
-      width: 100%; height: auto; display: block; cursor: grab; background: #070b14;
+      width: 100%; height: auto; display: block; cursor: grab; background: #09090b;
       border-radius: 8px; touch-action: none; user-select: none;
     }
     #desk-svg.is-panning { cursor: grabbing; }
@@ -86,26 +84,26 @@ DESK_CSS = """
       overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
     }
     .desk-matrix {
-      background: linear-gradient(180deg, #080d18, #060a13); border: 1px solid var(--border); border-radius: 12px;
+      background: #09090b; border: 1px solid var(--border); border-radius: 10px;
       padding: 11px 12px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
     }
-    .mx-title { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: #94a3b8; text-transform: uppercase; border-bottom: 1px solid rgba(148,163,184,0.12); padding-bottom: 5px; margin-bottom: 2px; }
+    .mx-title { font-size: 0.67rem; font-weight: 800; letter-spacing: 0.08em; color: #71717a; text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 2px; }
     .mx-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.76rem;
       padding: 3px 6px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%; min-width: 0;
       transition: background 0.12s;
     }
-    .mx-row:hover { background: rgba(148,163,184,0.08); }
+    .mx-row:hover { background: #18181b; }
     .desk-proof summary {
-      list-style: none; cursor: pointer; font-size: 0.72rem; color: #94a3b8; padding: 6px 2px 0;
+      list-style: none; cursor: pointer; font-size: 0.72rem; color: #a1a1aa; padding: 6px 2px 0;
       display: inline-flex; align-items: center; gap: 6px; user-select: none;
     }
     .desk-proof summary::-webkit-details-marker { display: none; }
-    .desk-proof summary:hover { color: #facc15; }
+    .desk-proof summary:hover { color: #fbbf24; }
     .desk-proof-body {
       margin-top: 6px; padding: 8px 10px; border-radius: 8px;
-      background: rgba(6, 10, 19, 0.75); border: 1px solid var(--border);
-      font-size: 0.72rem; color: #94a3b8; line-height: 1.55;
+      background: #09090b; border: 1px solid var(--border);
+      font-size: 0.72rem; color: #a1a1aa; line-height: 1.55;
     }
     .mx-pill {
       padding: 2px 9px; border-radius: 5px; font-size: 0.7rem; font-weight: 700; min-width: 64px; text-align: center;
@@ -121,13 +119,13 @@ DESK_CSS = """
     .desk-hc .pill-bull { background: rgba(56,189,248,0.25); color: #7dd3fc; border-color: #38bdf8; }
     .desk-hc .pill-bear { background: rgba(249,115,22,0.25); color: #fdba74; border-color: #f97316; }
     .mx-setup-box {
-      margin-top: auto; padding: 8px 9px; border-radius: 8px; background: #0d1320;
-      border: 1px solid #334155; font-size: 0.74rem; line-height: 1.45;
+      margin-top: auto; padding: 9px 10px; border-radius: 8px; background: #111114;
+      border: 1px solid var(--border); font-size: 0.73rem; line-height: 1.45;
     }
     .market-map {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
-      margin-top: 12px; padding: 11px 14px; border-radius: 11px;
-      background: rgba(6, 10, 19, 0.78); border: 1px solid var(--border);
+      margin-top: 10px; padding: 11px 14px; border-radius: 10px;
+      background: #09090b; border: 1px solid var(--border);
     }
     .mm-lbl { color: #64748b; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
     .mm-val { font-size: 1.08rem; font-weight: 800; margin-top: 2px; letter-spacing: -0.01em; }
@@ -300,10 +298,10 @@ DESK_JS = """
     return n;
   };
   const pillCls = t => t === "Bullish" ? "pill-bull" : (t === "Bearish" ? "pill-bear" : "pill-neut");
-  const upCol = () => cbMode ? "#38bdf8" : "#22c55e";
-  const dnCol = () => cbMode ? "#f97316" : "#ef4444";
-  const tpBg = () => cbMode ? "#082f49" : "#052e16";
-  const slBg = () => cbMode ? "#431407" : "#450a0a";
+  const upCol = () => cbMode ? "#38bdf8" : "#10b981";
+  const dnCol = () => cbMode ? "#f97316" : "#f43f5e";
+  const tpBg = () => cbMode ? "#082f49" : "#064e3b";
+  const slBg = () => cbMode ? "#431407" : "#4c0519";
   const fmtP = v => (v === null || v === undefined || !Number.isFinite(Number(v))) ? "—" : Number(v).toFixed(2);
   const fmtIST = iso => {
     try {
@@ -431,7 +429,7 @@ DESK_JS = """
     for (let s = 0; s <= 5; s++) {
       const v = pMin + (pMax - pMin) * s / 5;
       const y = yp(v);
-      svg.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#182235", "stroke-width": 1 }));
+      svg.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#1c1c21", "stroke-width": 1 }));
       svg.appendChild(el("text", { x: W - PR + 7, y: y + 3.8, fill: "#94a3b8", "font-size": 10.2 }, v.toFixed(1)));
     }
 

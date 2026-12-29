@@ -191,42 +191,20 @@ def _build_tradingview_section(timeframe: str) -> str:
     }
     tv_interval = tf_map.get(timeframe.upper(), "240")
     return f"""
-    <section class="card tv-card" style="padding:14px 18px;">
-      <details>
-        <summary class="tv-summary">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <h2 style="margin:0;font-size:0.98rem;">External Reference — TradingView Chart</h2>
-            <span class="badge badge-info">OANDA:XAUUSD · Optional</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <a href="https://www.tradingview.com/chart/tmhe0OI3/?symbol=OANDA%3AXAUUSD" rel="noopener nofollow" target="_blank" class="btn-gold">Open Your Saved Layout ↗</a>
-            <span class="muted" style="font-size:0.74rem;">Expand / Hide ▾</span>
-          </div>
-        </summary>
-        <div class="muted" style="margin-top:8px;">Your broker's MT5 price above is the primary trading price. TradingView is shown only as an external visual reference (private layout <code>tmhe0OI3</code> opens via the button).</div>
-        <div class="tradingview-widget-container" style="height:440px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#080c16;margin-top:10px;">
-          <div class="tradingview-widget-container__widget" style="height:calc(100% - 24px);width:100%;"></div>
-          <div class="muted" style="font-size:0.72rem;text-align:right;padding:3px 8px;">
-            <a href="https://www.tradingview.com/symbols/XAUUSD/" rel="noopener nofollow" target="_blank" style="color:#94a3b8;text-decoration:none;">XAUUSD Live Chart by TradingView</a>
-          </div>
-          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
-          {{
-            "autosize": true,
-            "symbol": "OANDA:XAUUSD",
-            "interval": "{tv_interval}",
-            "timezone": "Asia/Kolkata",
-            "theme": "dark",
-            "style": "1",
-            "locale": "en",
-            "backgroundColor": "rgba(8, 12, 22, 1)",
-            "gridColor": "rgba(35, 41, 56, 0.55)",
-            "allow_symbol_change": true,
-            "calendar": false,
-            "support_host": "https://www.tradingview.com"
-          }}
-          </script>
+    <section class="panel tv-card">
+      <div class="section-head" style="margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;">External Reference — TradingView Chart</h2>
+          <div class="muted" style="margin-top:2px;">Your broker's MT5 feed on <strong>Live Desk</strong> is the primary trading price. TradingView is reference only.</div>
         </div>
-      </details>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-info">OANDA:XAUUSD</span>
+          <a href="https://www.tradingview.com/chart/tmhe0OI3/?symbol=OANDA%3AXAUUSD" rel="noopener nofollow" target="_blank" class="btn-amber">Open Saved Layout ↗</a>
+        </div>
+      </div>
+      <div id="tv-lazy-mount" data-interval="{tv_interval}" style="height:560px;width:100%;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#09090b;display:grid;place-items:center;">
+        <div class="muted" style="text-align:center;padding:20px;">TradingView chart loads when this tab is opened (keeps Live Desk fast).</div>
+      </div>
     </section>
     """
 
@@ -988,199 +966,201 @@ def render_dashboard_html(
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>XAUUSD Pro Terminal — Gold MT5 Live Signal Engine</title>
+  <title>GOLD TERMINAL — Gold (XAUUSD) MT5 Signal Engine</title>
   <style>
     :root {{
-      --bg: #05080f;
-      --card: rgba(13, 19, 33, 0.88);
-      --surface: rgba(8, 13, 24, 0.92);
-      --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.25);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --gold: #eab308;
-      --gold-soft: rgba(234, 179, 8, 0.14);
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --bg: #09090b;
+      --card: #111114;
+      --surface: #0c0c0f;
+      --elev: #18181b;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --red: #f43f5e;
+      --cyan: #0ea5e9;
     }}
     * {{ box-sizing: border-box; }}
-    html {{ scroll-behavior: smooth; }}
     body {{
       margin: 0;
       font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background:
-        radial-gradient(ellipse 85% 42% at 50% -12%, rgba(234, 179, 8, 0.13), transparent 68%),
-        radial-gradient(ellipse 55% 32% at 88% 8%, rgba(56, 189, 248, 0.08), transparent 65%),
-        linear-gradient(180deg, #060912 0%, #05080f 45%, #04060c 100%);
+        radial-gradient(ellipse 70% 28% at 50% -6%, rgba(245, 158, 11, 0.08), transparent 70%),
+        var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.48;
       min-height: 100vh;
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
     }}
-    .wrap {{ max-width: 1260px; margin: 0 auto; padding: 18px 18px 48px; }}
-    header.topbar {{
-      position: sticky; top: 0; z-index: 50;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      padding: 12px 16px; margin-bottom: 14px;
-      background: rgba(8, 12, 22, 0.86);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+    /* App shell */
+    .shell {{ max-width: 1340px; margin: 0 auto; padding: 12px 16px 40px; }}
+    header.appbar {{
+      position: sticky; top: 0; z-index: 60;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; margin-bottom: 10px;
+      background: rgba(9, 9, 11, 0.90);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 12px;
     }}
-    .brand {{ display: flex; align-items: center; gap: 11px; }}
+    .brand {{ display: flex; align-items: center; gap: 10px; }}
     .brand-mark {{
-      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
       display: grid; place-items: center;
-      background: linear-gradient(135deg, #facc15 0%, #ca8a04 100%);
-      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.35), inset 0 1px 0 rgba(255,255,255,0.45);
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #09090b; font-weight: 900; font-size: 0.78rem; letter-spacing: -0.04em;
+      box-shadow: 0 2px 12px rgba(245, 158, 11, 0.35);
     }}
-    h1 {{ margin: 0; font-size: 1.18rem; font-weight: 800; letter-spacing: -0.02em; color: #f8fafc; }}
-    h1 .sub-pill {{
-      margin-left: 6px; padding: 2px 7px; border-radius: 5px; font-size: 0.65rem; font-weight: 800;
-      letter-spacing: 0.08em; vertical-align: middle;
-      background: var(--gold-soft); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35);
+    .brand-title {{ font-size: 1.02rem; font-weight: 800; letter-spacing: -0.02em; color: #fafafa; margin: 0; line-height: 1.1; }}
+    .brand-sub {{ font-size: 0.71rem; color: #71717a; margin-top: 1px; }}
+    .app-nav {{
+      display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     }}
-    h2 {{ margin: 0 0 8px; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; color: #f8fafc; }}
+    .nav-tab {{
+      border: 0; background: transparent; color: #a1a1aa; font-size: 0.78rem; font-weight: 600;
+      padding: 6px 13px; border-radius: 7px; cursor: pointer; transition: all 0.14s ease;
+      white-space: nowrap;
+    }}
+    .nav-tab:hover {{ color: #fafafa; background: rgba(255,255,255,0.04); }}
+    .nav-tab.active {{ background: #fafafa; color: #09090b; font-weight: 700; }}
+    .tab-pane {{ display: none; }}
+    .tab-pane.active {{ display: block; }}
+    .bar-right {{ display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }}
+    h2 {{ margin: 0 0 8px; font-size: 0.96rem; font-weight: 700; letter-spacing: -0.01em; color: #fafafa; }}
     .badge {{
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 6px;
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap;
     }}
-    .badge-live {{ background: rgba(34,197,94,0.14); color: #4ade80; border: 1px solid rgba(34,197,94,0.38); }}
-    .badge-warn {{ background: rgba(234,179,8,0.14); color: #facc15; border: 1px solid rgba(234,179,8,0.36); }}
-    .badge-stale {{ background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }}
-    .badge-info {{ background: rgba(148,163,184,0.10); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.22); }}
-    .btn-gold {{
-      display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 8px;
-      background: linear-gradient(135deg, #facc15 0%, #eab308 100%); color: #090d16;
-      font-size: 0.75rem; font-weight: 800; text-decoration: none;
-      box-shadow: 0 2px 10px rgba(234, 179, 8, 0.25); transition: transform 0.12s, filter 0.12s;
+    .badge-live {{ background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }}
+    .badge-warn {{ background: rgba(245,158,11,0.14); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }}
+    .badge-stale {{ background: rgba(244,63,94,0.16); color: #fb7185; border: 1px solid rgba(244,63,94,0.45); }}
+    .badge-info {{ background: var(--elev); color: #d4d4d8; border: 1px solid var(--border); }}
+    .btn-amber {{
+      display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 8px;
+      background: var(--amber); color: #09090b; font-size: 0.76rem; font-weight: 800; text-decoration: none;
     }}
-    .btn-gold:hover {{ filter: brightness(1.08); transform: translateY(-1px); }}
+    .btn-amber:hover {{ background: #fbbf24; }}
     .stale-banner {{
-      background: rgba(127,29,29,0.5); border: 1px solid rgba(239,68,68,0.7); color: #fecaca;
-      border-radius: 12px; padding: 11px 16px; margin-bottom: 14px; font-weight: 600; font-size: 0.86rem;
+      background: rgba(136,19,55,0.45); border: 1px solid rgba(244,63,94,0.65); color: #fecdd3;
+      border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-weight: 600; font-size: 0.84rem;
     }}
     .curr-toggle {{
-      display: inline-flex; background: rgba(6, 10, 19, 0.9); border: 1px solid var(--border-strong);
-      border-radius: 999px; padding: 2px;
+      display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px;
     }}
     .curr-btn {{
-      border: 0; background: transparent; color: #94a3b8; font-size: 0.72rem; font-weight: 700;
-      padding: 4px 11px; border-radius: 999px; cursor: pointer; transition: all 0.16s ease;
+      border: 0; background: transparent; color: #a1a1aa; font-size: 0.71rem; font-weight: 700;
+      padding: 4px 9px; border-radius: 6px; cursor: pointer;
     }}
-    .curr-btn:hover {{ color: #f8fafc; }}
-    .curr-btn.active {{ background: linear-gradient(135deg, #facc15, #eab308); color: #090d16; box-shadow: 0 2px 8px rgba(234,179,8,0.3); }}
-    .calc-bar {{
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;
-      margin: 10px 0 12px; padding: 12px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border);
-    }}
-    .calc-field {{ display: flex; flex-direction: column; gap: 4px; }}
-    .calc-field label {{ color: var(--muted); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }}
-    .calc-field input {{
-      background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1px solid var(--border-strong); border-radius: 8px;
-      padding: 8px 10px; font-size: 0.9rem; font-weight: 700; outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-    }}
-    .calc-field input:focus {{ border-color: #eab308; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.18); }}
+    .curr-btn.active {{ background: var(--amber); color: #09090b; }}
     .pulse-dot {{
-      width: 7px; height: 7px; border-radius: 50%; background: #38bdf8;
-      box-shadow: 0 0 0 0 rgba(34,197,94,0.7); animation: pulse 1.8s infinite;
+      width: 6px; height: 6px; border-radius: 50%; background: #38bdf8;
+      animation: pulse 1.8s infinite;
     }}
     @keyframes pulse {{
-      0% {{ box-shadow: 0 0 0 0 rgba(34,197,94,0.65); }}
-      70% {{ box-shadow: 0 0 0 6px rgba(34,197,94,0); }}
-      100% {{ box-shadow: 0 0 0 0 rgba(34,197,94,0); }}
+      0% {{ box-shadow: 0 0 0 0 rgba(16,185,129,0.65); }}
+      70% {{ box-shadow: 0 0 0 5px rgba(16,185,129,0); }}
+      100% {{ box-shadow: 0 0 0 0 rgba(16,185,129,0); }}
     }}
-    .card {{
-      background: linear-gradient(180deg, rgba(15, 22, 38, 0.92), rgba(10, 15, 26, 0.96));
-      border: 1px solid var(--border); border-radius: 15px;
-      padding: 16px 18px; margin-bottom: 14px;
-      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.03);
+    /* Panels & cards */
+    .card, .panel {{
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px 17px; margin-bottom: 12px;
     }}
     .hero {{
       padding: 0; overflow: hidden;
-      border-left: 4px solid {action_color};
-      background: linear-gradient(135deg, rgba(17, 24, 42, 0.95) 0%, rgba(10, 15, 27, 0.98) 100%);
+      border-left: 3px solid {action_color};
+      background: linear-gradient(90deg, rgba(24,24,27,0.96) 0%, #111114 55%);
     }}
     .hero-main {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
-      padding: 16px 20px 14px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+      padding: 14px 18px;
     }}
     .hero-foot {{
-      padding: 8px 20px; background: rgba(6, 10, 19, 0.72); border-top: 1px solid var(--border);
-      font-size: 0.77rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      padding: 7px 18px; background: var(--surface); border-top: 1px solid var(--border);
+      font-size: 0.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
     }}
     .meta-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }}
     .meta-chip {{
-      font-size: 0.72rem; padding: 2px 8px; border-radius: 6px;
-      background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); color: #cbd5e1;
+      font-size: 0.71rem; padding: 2px 8px; border-radius: 5px;
+      background: var(--elev); border: 1px solid var(--border); color: #d4d4d8;
     }}
-    .signal-word {{ font-size: 1.95rem; font-weight: 800; color: {action_color}; line-height: 1.08; letter-spacing: -0.025em; }}
-    .grid-3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 10px; }}
-    .grid-4 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }}
-    .two-col {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }}
+    .signal-word {{ font-size: 1.7rem; font-weight: 800; color: {action_color}; line-height: 1.05; letter-spacing: -0.025em; }}
+    .calc-bar {{
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+      margin: 10px 0 12px; padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    }}
+    .calc-field {{ display: flex; flex-direction: column; gap: 4px; }}
+    .calc-field label {{ color: #a1a1aa; font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }}
+    .calc-field input {{
+      background: var(--elev); color: #fafafa; border: 1px solid var(--border-strong); border-radius: 7px;
+      padding: 8px 10px; font-size: 0.9rem; font-weight: 700; outline: none;
+    }}
+    .calc-field input:focus {{ border-color: var(--amber); }}
+    .grid-3 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; margin-top: 10px; }}
+    .grid-4 {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 9px; margin-bottom: 12px; }}
+    .two-col {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }}
     .metric {{
-      background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
-      padding: 10px 13px; display: flex; flex-direction: column;
-      transition: border-color 0.15s;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; display: flex; flex-direction: column;
     }}
-    .metric:hover {{ border-color: var(--border-strong); }}
-    .metric strong {{ font-size: 1.04rem; margin-top: 2px; color: #f8fafc; }}
-    .muted {{ color: var(--muted); font-size: 0.8rem; }}
-    .chart-svg {{ width: 100%; height: auto; display: block; margin-top: 8px; background: #070b14; border-radius: 10px; border: 1px solid var(--border); cursor: crosshair; }}
-    .comp-row {{ margin-bottom: 12px; }}
-    .comp-meta {{ display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }}
-    .comp-track {{ height: 7px; background: rgba(30, 41, 59, 0.9); border-radius: 99px; overflow: hidden; }}
+    .metric strong {{ font-size: 1.02rem; margin-top: 2px; color: #fafafa; }}
+    .muted {{ color: var(--muted); font-size: 0.79rem; }}
+    .chart-svg {{ width: 100%; height: auto; display: block; margin-top: 8px; background: var(--surface); border-radius: 9px; border: 1px solid var(--border); }}
+    .comp-row {{ margin-bottom: 11px; }}
+    .comp-meta {{ display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 4px; }}
+    .comp-track {{ height: 6px; background: #27272a; border-radius: 99px; overflow: hidden; }}
     .comp-fill {{ height: 100%; border-radius: 99px; }}
-    .comp-desc {{ font-size: 0.74rem; margin-top: 3px; }}
+    .comp-desc {{ font-size: 0.73rem; margin-top: 2px; color: #a1a1aa; }}
     .section-head {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }}
-    .tv-summary {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      list-style: none; cursor: pointer;
-    }}
-    .tv-summary::-webkit-details-marker {{ display: none; }}
-    ul {{ margin: 6px 0 0; padding-left: 18px; font-size: 0.84rem; color: #cbd5e1; }}
+    ul {{ margin: 6px 0 0; padding-left: 18px; font-size: 0.83rem; color: #d4d4d8; }}
     li {{ margin-bottom: 5px; }}
-    .table-wrap {{ overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }}
-    table {{ width: 100%; border-collapse: collapse; font-size: 0.8rem; }}
-    th, td {{ padding: 9px 12px; border-bottom: 1px solid rgba(148,163,184,0.08); text-align: left; white-space: nowrap; }}
-    th {{ color: #94a3b8; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(15, 23, 42, 0.75); }}
-    tbody tr:hover {{ background: rgba(148, 163, 184, 0.05); }}
+    .table-wrap {{ overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.79rem; }}
+    th, td {{ padding: 8px 11px; border-bottom: 1px solid #1f1f23; text-align: left; white-space: nowrap; }}
+    th {{ color: #a1a1aa; font-weight: 700; font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.06em; background: var(--elev); }}
+    tbody tr:hover {{ background: rgba(255,255,255,0.03); }}
     tbody tr:last-child td {{ border-bottom: 0; }}
     .live-strip {{
-      margin-top: 10px; padding: 8px 12px; border-radius: 9px;
-      background: var(--surface); border: 1px solid var(--border); font-size: 0.78rem;
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border); font-size: 0.77rem;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
     }}
     {DESK_CSS}
     footer {{
-      color: #64748b; font-size: 0.74rem; text-align: center; margin-top: 24px;
-      padding: 14px 12px; border-top: 1px solid var(--border); line-height: 1.6;
+      color: #71717a; font-size: 0.72rem; text-align: center; margin-top: 18px;
+      padding: 12px; border-top: 1px solid var(--border); line-height: 1.55;
     }}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="topbar">
+  <div class="shell">
+    <header class="appbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" stroke="#090d16" stroke-width="2.2" fill="rgba(9,13,22,0.12)"/>
-            <path d="M7.5 14.5L10.5 11.5L13 13.5L16.5 9" stroke="#090d16" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
+        <div class="brand-mark" aria-hidden="true">Au</div>
         <div>
-          <h1>Gold (XAUUSD) MT5 Signal Engine<span class="sub-pill">PRO</span></h1>
-          <div class="muted" style="font-size:0.74rem;">Closed Bar: {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC ({html.escape(offset_label)}) · {html.escape(signal.timeframe)} · Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC</div>
+          <div class="brand-title">GOLD TERMINAL</div>
+          <div class="brand-sub">{html.escape(signal.broker_symbol)} · {html.escape(signal.timeframe)} · {html.escape(offset_label)}</div>
         </div>
       </div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;">
+
+      <nav class="app-nav" role="tablist" aria-label="Terminal workspace views">
+        <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="desk">Live Desk</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="analysis">Analysis &amp; Risk</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="backtest">Backtest &amp; Log</button>
+        <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="tv">TradingView</button>
+      </nav>
+
+      <div class="bar-right">
         <div class="curr-toggle" role="group" aria-label="Currency selector">
-          <button id="btn-curr-usd" type="button" class="curr-btn active">USD ($)</button>
-          <button id="btn-curr-inr" type="button" class="curr-btn">INR (₹)</button>
+          <button id="btn-curr-usd" type="button" class="curr-btn active">USD</button>
+          <button id="btn-curr-inr" type="button" class="curr-btn">INR</button>
         </div>
-        <span id="live-feed-badge" class="badge {'badge-stale' if signal.is_stale else 'badge-info'}"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">{'STALE' if signal.is_stale else 'CHECKING MT5...'}</span></span>
+        <span id="live-feed-badge" class="badge {'badge-stale' if signal.is_stale else 'badge-info'}"><span id="live-dot" class="pulse-dot"></span><span id="live-feed-status">{'STALE' if signal.is_stale else 'MT5...'}</span></span>
         {source_badge}
         {macro_badge}
         <span class="badge badge-info">{html.escape(signal.regime.regime.upper())}</span>
@@ -1191,85 +1171,139 @@ def render_dashboard_html(
       ⚠️ <span id="stale-reason-text">{stale_msg}</span>
     </div>
 
-    {DESK_HTML}
-
-    <section class="card hero">
-      <div class="hero-main">
-        <div>
-          <div class="muted" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Market Bias &amp; Strict Closed-Candle Entry</div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:5px 0 4px;">
-            <span class="signal-word" style="color:{bias_color};">{bias_label} {bias_arrow}</span>
-            <span style="padding:5px 12px;border-radius:999px;font-size:0.78rem;font-weight:800;letter-spacing:0.04em;border:1px solid {action_color};color:{action_color};background:rgba(6,10,19,0.85);">ENTRY: {entry_label}</span>
+    <div id="pane-desk" class="tab-pane active" role="tabpanel">
+      {DESK_HTML}
+      <section class="card hero">
+        <div class="hero-main">
+          <div>
+            <div class="muted" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">Swing Engine Bias &amp; Entry Gate ({html.escape(signal.timeframe)})</div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:4px 0;">
+              <span class="signal-word" style="color:{bias_color};">{bias_label} {bias_arrow}</span>
+              <span style="padding:4px 10px;border-radius:6px;font-size:0.75rem;font-weight:800;letter-spacing:0.04em;border:1px solid {action_color};color:{action_color};background:#09090b;">ENTRY: {entry_label}</span>
+            </div>
+            <div class="meta-chips">
+              <span class="meta-chip">Grade: <strong>{signal.grade}</strong></span>
+              <span class="meta-chip">Score: <strong>{signal.raw_score:+.3f}</strong></span>
+              <span class="meta-chip">Conf: <strong>{signal.confidence * 100:.0f}%</strong></span>
+              <span class="meta-chip">ML P(up): <strong>{ml_txt}</strong></span>
+              <span class="meta-chip">{entry_reason}</span>
+            </div>
           </div>
-          <div class="meta-chips">
-            <span class="meta-chip">Grade: <strong>{signal.grade}</strong></span>
-            <span class="meta-chip">Score: <strong>{signal.raw_score:+.3f}</strong></span>
-            <span class="meta-chip">Confidence: <strong>{signal.confidence * 100:.0f}%</strong></span>
-            <span class="meta-chip">ML P(up): <strong>{ml_txt}</strong></span>
+          <div style="text-align:right;min-width:190px;">
+            <div id="hero-price-sub" class="muted" style="font-size:0.72rem;">{html.escape(signal.source.upper())} ({html.escape(signal.broker_symbol)}) · Closed Bar: ${signal.price:.2f}</div>
+            <div id="live-hero-price" style="font-size:2.05rem;font-weight:800;letter-spacing:-0.03em;line-height:1.15;transition:color 0.25s">${signal.price:.2f}</div>
+            <div id="live-basis-note" class="muted" style="font-size:0.73rem;">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
           </div>
-          <div class="muted" style="margin-top:6px;font-size:0.77rem;">{entry_reason}</div>
         </div>
-        <div style="text-align:right;min-width:190px;">
-          <div id="hero-price-sub" class="muted" style="font-size:0.74rem;">{html.escape(signal.source.upper())} ({html.escape(signal.broker_symbol)}) · Closed Bar: ${signal.price:.2f}</div>
-          <div id="live-hero-price" style="font-size:2.2rem;font-weight:800;letter-spacing:-0.03em;line-height:1.15;transition:color 0.25s">${signal.price:.2f}</div>
-          <div id="live-basis-note" class="muted" style="font-size:0.76rem;">ADX {signal.regime.adx:.1f} · ER {signal.regime.efficiency_ratio:.2f}</div>
-        </div>
-      </div>
-      <div id="mt5-tick-strip" class="hero-foot muted">{html.escape(initial_tick_text)}</div>
-    </section>
-
-    {mtf_section}
-
-    <section class="card">
-      <div class="section-head">
-        <h2 id="risk-plan-heading">Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
-        <span id="fx-rate-status" class="badge badge-info">FX loading...</span>
-      </div>
-      <div class="calc-bar">
-        <div class="calc-field">
-          <label id="calc-balance-label" for="calc-balance">Account Balance ($)</label>
-          <input id="calc-balance" type="number" min="1" step="any" value="{tp.account_balance:.0f}"/>
-        </div>
-        <div class="calc-field">
-          <label for="calc-risk-pct">Risk per Trade (%)</label>
-          <input id="calc-risk-pct" type="number" min="0.1" max="10" step="0.1" value="{tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2):.2f}"/>
-        </div>
-        <div class="calc-field">
-          <label for="calc-fx-rate">USD → INR Rate (live / editable)</label>
-          <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" placeholder="Live FX..."/>
-        </div>
-      </div>
-      <div id="plan-unit-note" class="muted">Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.</div>
-      <div class="grid-3">{plan_html}</div>
-      <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
-      <p id="plan-1r-note" class="muted" style="margin:8px 0 0"><strong>Management:</strong> Book 50% at 1R, move SL to breakeven, let runner target TP2 (3R).</p>
-      <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
-    </section>
-
-    {tv_section}
-
-    <div class="two-col">
-      <section class="card">
-        <h2>Ensemble Component Breakdown</h2>
-        {''.join(comp_rows)}
-      </section>
-      <section class="card">
-        <h2>Key Drivers</h2>
-        <ul>{reasons_html}</ul>
-        <h2 style="margin-top:16px">Risk Gates &amp; Warnings</h2>
-        <ul>{warnings_html}</ul>
+        <div id="mt5-tick-strip" class="hero-foot muted">{html.escape(initial_tick_text)}</div>
       </section>
     </div>
 
-    {bt_section}
-    {hist_rows_html}
+    <div id="pane-analysis" class="tab-pane" role="tabpanel">
+      {mtf_section}
+
+      <section class="card">
+        <div class="section-head">
+          <h2 id="risk-plan-heading">Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
+          <span id="fx-rate-status" class="badge badge-info">FX loading...</span>
+        </div>
+        <div class="calc-bar">
+          <div class="calc-field">
+            <label id="calc-balance-label" for="calc-balance">Account Balance ($)</label>
+            <input id="calc-balance" type="number" min="1" step="any" value="{tp.account_balance:.0f}"/>
+          </div>
+          <div class="calc-field">
+            <label for="calc-risk-pct">Risk per Trade (%)</label>
+            <input id="calc-risk-pct" type="number" min="0.1" max="10" step="0.1" value="{tp.risk_pct if tp.risk_pct > 0 else round(1.0 * signal.regime.position_size_mult, 2):.2f}"/>
+          </div>
+          <div class="calc-field">
+            <label for="calc-fx-rate">USD → INR Rate (live / editable)</label>
+            <input id="calc-fx-rate" type="number" min="40" max="250" step="0.01" placeholder="Live FX..."/>
+          </div>
+        </div>
+        <div id="plan-unit-note" class="muted">Displayed in USD ($). Toggle INR (₹) at the top to convert all prices and enter your rupee capital.</div>
+        <div class="grid-3">{plan_html}</div>
+        <div id="live-trade-tracker" class="live-strip muted">Waiting for live spot tick to calculate distance to SL / TP1...</div>
+        <p id="plan-1r-note" class="muted" style="margin:8px 0 0"><strong>Management:</strong> Book 50% at 1R, move SL to breakeven, let runner target TP2 (3R).</p>
+        <p class="muted" style="margin:4px 0 0"><strong>Invalidation:</strong> {html.escape(tp.invalidation)}</p>
+      </section>
+
+      <div class="two-col">
+        <section class="card">
+          <h2>Ensemble Component Breakdown</h2>
+          {''.join(comp_rows)}
+        </section>
+        <section class="card">
+          <h2>Key Drivers</h2>
+          <ul>{reasons_html}</ul>
+          <h2 style="margin-top:16px">Risk Gates &amp; Warnings</h2>
+          <ul>{warnings_html}</ul>
+        </section>
+      </div>
+    </div>
+
+    <div id="pane-backtest" class="tab-pane" role="tabpanel">
+      {bt_section}
+      {hist_rows_html}
+    </div>
+
+    <div id="pane-tv" class="tab-pane" role="tabpanel">
+      {tv_section}
+    </div>
 
     <footer>
-      Primary price &amp; closed candles come strictly from your broker's <strong>MetaTrader 5</strong> terminal via local <code>/api/live</code> (no silent Yahoo or third-party spot substitution). DXY/US10Y fall back to Yahoo Finance only if missing in MT5 and are labelled <strong>delayed</strong>. FX display uses <code>open.er-api.com</code>. Educational research only — not financial advice.
+      Primary price &amp; closed candles come strictly from your broker's <strong>MetaTrader 5</strong> terminal via local <code>/api/live</code> (no silent Yahoo or third-party spot substitution). DXY/US10Y fall back to Yahoo Finance only if missing in MT5 and are labelled <strong>delayed</strong>. FX display uses <code>open.er-api.com</code>. Closed Bar: {html.escape(signal.bar_time[:16].replace('T', ' '))} UTC · Updated {html.escape(signal.generated_at[:19].replace('T', ' '))} UTC. Educational research only — not financial advice.
     </footer>
   </div>
   {live_script}
   {DESK_JS}
+  <script>
+  (() => {{
+    const tabs = document.querySelectorAll(".nav-tab[data-tab]");
+    const panes = {{
+      desk: document.getElementById("pane-desk"),
+      analysis: document.getElementById("pane-analysis"),
+      backtest: document.getElementById("pane-backtest"),
+      tv: document.getElementById("pane-tv"),
+    }};
+    let tvMounted = false;
+    function mountTvIfNeeded() {{
+      if (tvMounted) return;
+      const host = document.getElementById("tv-lazy-mount");
+      if (!host) return;
+      tvMounted = true;
+      const interval = host.getAttribute("data-interval") || "240";
+      host.style.display = "block";
+      host.innerHTML = '<div class="tradingview-widget-container" style="height:100%;width:100%;"><div class="tradingview-widget-container__widget" style="height:calc(100% - 22px);width:100%;"></div><div class="muted" style="font-size:0.7rem;text-align:right;padding:2px 8px;"><a href="https://www.tradingview.com/symbols/XAUUSD/" rel="noopener nofollow" target="_blank" style="color:#a1a1aa;text-decoration:none;">XAUUSD by TradingView</a></div></div>';
+      const sc = document.createElement("script");
+      sc.type = "text/javascript";
+      sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+      sc.async = true;
+      sc.textContent = JSON.stringify({{
+        autosize: true, symbol: "OANDA:XAUUSD", interval,
+        timezone: "Asia/Kolkata", theme: "dark", style: "1", locale: "en",
+        backgroundColor: "rgba(9, 9, 11, 1)", gridColor: "rgba(39, 39, 42, 0.7)",
+        allow_symbol_change: true, calendar: false, support_host: "https://www.tradingview.com"
+      }});
+      host.querySelector(".tradingview-widget-container").appendChild(sc);
+    }}
+    function activate(key) {{
+      if (!panes[key]) key = "desk";
+      tabs.forEach(t => {{
+        const on = t.getAttribute("data-tab") === key;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", String(on));
+      }});
+      Object.entries(panes).forEach(([k, el]) => {{ if (el) el.classList.toggle("active", k === key); }});
+      if (key === "tv") mountTvIfNeeded();
+      try {{ localStorage.setItem("gold_terminal_tab", key); }} catch {{}}
+    }}
+    tabs.forEach(t => t.addEventListener("click", () => activate(t.getAttribute("data-tab"))));
+    let startTab = "desk";
+    try {{ const s = localStorage.getItem("gold_terminal_tab"); if (s && panes[s]) startTab = s; }} catch {{}}
+    activate(startTab);
+  }})();
+  </script>
 </body>
 </html>
 """
