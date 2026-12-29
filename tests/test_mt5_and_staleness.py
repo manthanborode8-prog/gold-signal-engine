@@ -64,6 +64,18 @@ class Mt5AndStalenessTests(unittest.TestCase):
         closed = drop_unclosed_bars(bars, "H4", now_utc=now)
         self.assertEqual(len(closed), 1)
         self.assertEqual(closed[0].time, "2026-12-28T08:00:00+00:00")
+        # M1 and M5 must NOT fall back to 3600s (which would drop the latest hour!)
+        m5_now = datetime(2026, 12, 29, 17, 8, tzinfo=timezone.utc)
+        m5_bars = [
+            Bar("2026-12-29T17:00:00+00:00", 3553, 3556, 3552, 3555, 100),  # closes 17:05 -> CLOSED
+            Bar("2026-12-29T17:05:00+00:00", 3555, 3558, 3554, 3557, 100),  # closes 17:10 -> OPEN (drop!)
+        ]
+        self.assertEqual(len(drop_unclosed_bars(m5_bars, "M5", now_utc=m5_now)), 1)
+        m1_bars = [
+            Bar("2026-12-29T17:07:00+00:00", 3556, 3557, 3555, 3556, 50),   # closes 17:08 -> CLOSED
+            Bar("2026-12-29T17:08:00+00:00", 3556, 3558, 3556, 3557, 20),   # closes 17:09 -> OPEN (drop!)
+        ]
+        self.assertEqual(len(drop_unclosed_bars(m1_bars, "M1", now_utc=m5_now)), 1)
 
     def test_staleness_detection(self) -> None:
         # Fresh weekday bar + fresh tick

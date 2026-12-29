@@ -8,6 +8,7 @@ import functools
 import json
 import threading
 import time
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from .benchmark import (
 from .dashboard import write_dashboard
 from .data import fetch_mt5_live_tick, load_market_data
 from .engine import EngineConfig, generate_latest_signal
+from .live_desk import fetch_mt5_candles_payload, fetch_mt5_desk_snapshot
 from .models import BacktestSummary, SignalResult
 from .notify import format_signal_message, send_notifications
 
@@ -315,7 +317,8 @@ def _make_server_handler(
 ):
     class DashboardHandler(SimpleHTTPRequestHandler):
         def do_GET(self) -> None:
-            route = self.path.split("?", 1)[0]
+            parsed = urllib.parse.urlsplit(self.path)
+            route = parsed.path
             if route == "/api/live":
                 try:
                     with _MT5_LOCK:
@@ -324,6 +327,50 @@ def _make_server_handler(
                             server_utc_offset_hours=server_utc_offset,
                         )
                     body = json.dumps(tick).encode("utf-8")
+                    self.send_response(200)
+                except Exception as exc:
+                    body = json.dumps({"error": str(exc), "stale": True, "source": "mt5"}).encode("utf-8")
+                    self.send_response(503)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if route == "/api/desk":
+                try:
+                    with _MT5_LOCK:
+                        snap = fetch_mt5_desk_snapshot(
+                            mt5_symbol=mt5_symbol,
+                            server_utc_offset_hours=server_utc_offset,
+                        )
+                    body = json.dumps(snap).encode("utf-8")
+                    self.send_response(200)
+                except Exception as exc:
+                    body = json.dumps({"error": str(exc), "stale": True, "source": "mt5"}).encode("utf-8")
+                    self.send_response(503)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if route == "/api/candles":
+                qs = urllib.parse.parse_qs(parsed.query)
+                tf = (qs.get("tf") or ["M5"])[0].upper()
+                try:
+                    cnt = max(40, min(200, int((qs.get("count") or ["120"])[0])))
+                except ValueError:
+                    cnt = 120
+                try:
+                    with _MT5_LOCK:
+                        payload = fetch_mt5_candles_payload(
+                            timeframe=tf,
+                            count=cnt,
+                            mt5_symbol=mt5_symbol,
+                            server_utc_offset_hours=server_utc_offset,
+                        )
+                    body = json.dumps(payload).encode("utf-8")
                     self.send_response(200)
                 except Exception as exc:
                     body = json.dumps({"error": str(exc), "stale": True, "source": "mt5"}).encode("utf-8")

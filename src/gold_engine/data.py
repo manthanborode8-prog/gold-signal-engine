@@ -58,6 +58,8 @@ YF_RANGE_FALLBACK = {
 }
 
 BAR_SECONDS = {
+    "M1": 60,
+    "M5": 300,
     "M15": 900,
     "M30": 1800,
     "H1": 3600,

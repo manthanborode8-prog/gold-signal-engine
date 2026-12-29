@@ -6,6 +6,7 @@ import html
 import json
 from pathlib import Path
 
+from .desk_html import DESK_CSS, DESK_HTML, DESK_JS
 from .models import BacktestSummary, Bar, SignalResult
 
 
@@ -1068,6 +1069,7 @@ def render_dashboard_html(
       background: #0d1320; border: 1px solid var(--border); font-size: 0.8rem;
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
     }}
+    {DESK_CSS}
     footer {{ color: var(--muted); font-size: 0.78rem; text-align: center; margin-top: 22px; }}
   </style>
 </head>
@@ -1093,6 +1095,8 @@ def render_dashboard_html(
     <div id="stale-banner" class="stale-banner" style="display:{stale_display};">
       ⚠️ <span id="stale-reason-text">{stale_msg}</span>
     </div>
+
+    {DESK_HTML}
 
     <section class="card hero">
       <div>
@@ -1173,6 +1177,7 @@ def render_dashboard_html(
     </footer>
   </div>
   {live_script}
+  {DESK_JS}
 </body>
 </html>
 """
