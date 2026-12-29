@@ -25,6 +25,42 @@ DESK_CSS = """
       position: fixed; inset: 12px; z-index: 9999; background: #09090b;
       border: 2px solid #f59e0b; box-shadow: 0 20px 60px rgba(0,0,0,0.9);
       padding: 14px; overflow: auto;
+      animation: expandIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes expandIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes liveRing {
+      0% { opacity: 0.9; transform: scale(1); }
+      100% { opacity: 0; transform: scale(3.1); }
+    }
+    @keyframes urgencyPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.06); }
+    }
+    .live-pulse-ring {
+      transform-box: fill-box; transform-origin: center;
+      animation: liveRing 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .cd-urgent { animation: urgencyPulse 0.9s ease-in-out infinite; }
+    .tf-btn, .ind-btn { transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease; }
+    .tf-btn:active, .ind-btn:active { transform: scale(0.94); }
+    .sig-card {
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
+    }
+    .sig-card:hover { transform: translateY(-2px); border-color: #3f3f46; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    .sig-trig, .sig-t-tile, .sig-item {
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .sig-trig:hover, .sig-t-tile:hover { transform: translateY(-1px); background: #18181b; }
+    .sig-item:hover { background: #18181b; }
+    .flow-track, .range-track { position: relative; }
+    .flow-fill, .range-fill { position: relative; overflow: hidden; }
+    .flow-fill::after, .range-fill::after {
+      content: ""; position: absolute; inset: 0; width: 42%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+      animation: shimmer 2.8s ease-in-out infinite;
     }
     .desk-chart-wrap.is-expanded #desk-svg { flex: 1 1 auto; min-height: 70vh; max-height: 78vh; }
     .desk-backdrop {
@@ -372,7 +408,14 @@ DESK_JS = """
   let lastData = null;
   let lastDesk = null;
   let isDragging = false, dragStartX = 0, dragStartOffset = 0;
-  let lastPMin = 0, lastPMax = 1;
+  let lastPMin = 0, lastPMax = 1, lastDeskMid = null;
+  const flashPrice = (id, cur, prev) => {
+    const node = document.getElementById(id);
+    if (!node || prev === null || cur === prev) return;
+    node.classList.remove("tick-up", "tick-dn");
+    void node.offsetWidth;
+    node.classList.add(cur > prev ? "tick-up" : "tick-dn");
+  };
 
   try {
     cbMode = localStorage.getItem("desk_cb_mode") === "1";
@@ -441,6 +484,7 @@ DESK_JS = """
       const m = String(Math.floor(rem5 / 60));
       const s = String(rem5 % 60).padStart(2, "0");
       m5cd.textContent = `${m}:${s}`;
+      m5cd.classList.toggle("cd-urgent", rem5 <= 30);
     }
   }
 
@@ -685,10 +729,15 @@ DESK_JS = """
       }
     }
 
-    // Live price line + pill
+    // Live price line + pulsing beacon + pill
     if (tickMid !== null && Number.isFinite(tickMid) && tickMid >= pMin && tickMid <= pMax) {
       const ly = yp(tickMid);
       plotG.appendChild(el("line", { x1: PL, y1: ly, x2: W - PR, y2: ly, stroke: "#f8fafc", "stroke-width": 1.1, "stroke-dasharray": "2,2", opacity: 0.75 }));
+      if (panOffset === 0 && cs.length > 0) {
+        const lx = xp(cs.length - 1);
+        plotG.appendChild(el("circle", { cx: lx, cy: ly, r: 4.2, fill: "#38bdf8", opacity: 0.85, class: "live-pulse-ring" }));
+        plotG.appendChild(el("circle", { cx: lx, cy: ly, r: 3.4, fill: "#f8fafc", stroke: "#0ea5e9", "stroke-width": 1.2 }));
+      }
       pills.push({ lbl: tickMid.toFixed(2), y: ly, py: ly, col: "#0b0f19", bg: "#f8fafc", bold: true });
     }
 
@@ -871,6 +920,11 @@ DESK_JS = """
       setT("mm-res", lv.high_24h ? `$${lv.high_24h.toFixed(2)}` : "—");
       setT("mm-res-d", (lv.high_24h && mid !== null) ? `$${(lv.high_24h - mid).toFixed(2)} above spot` : "—");
       setT("mm-spot", mid !== null ? `$${mid.toFixed(2)}` : "—");
+      if (mid !== null) {
+        flashPrice("mm-spot", mid, lastDeskMid);
+        flashPrice("live-hero-price", mid, lastDeskMid);
+        lastDeskMid = mid;
+      }
       setT("mm-spread", d.tick ? `Bid ${d.tick.bid.toFixed(2)} · Ask ${d.tick.ask.toFixed(2)} · Spr $${d.tick.spread.toFixed(2)}` : "—");
       setT("mm-rpos", d.range_pos_pct !== null && d.range_pos_pct !== undefined ? `${d.range_pos_pct.toFixed(1)}%` : "—");
       const rf = document.getElementById("mm-rfill");

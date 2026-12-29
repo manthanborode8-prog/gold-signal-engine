@@ -1028,7 +1028,48 @@ def render_dashboard_html(
     .nav-tab:hover {{ color: #fafafa; background: rgba(255,255,255,0.04); }}
     .nav-tab.active {{ background: #fafafa; color: #09090b; font-weight: 700; }}
     .tab-pane {{ display: none; }}
-    .tab-pane.active {{ display: block; }}
+    .tab-pane.active {{ display: block; animation: paneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }}
+    @keyframes paneIn {{
+      from {{ opacity: 0; transform: translateY(8px); }}
+      to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    @keyframes cardRise {{
+      from {{ opacity: 0; transform: translateY(10px) scale(0.992); }}
+      to {{ opacity: 1; transform: translateY(0) scale(1); }}
+    }}
+    @keyframes flashUp {{
+      0% {{ text-shadow: 0 0 18px rgba(16,185,129,0.9); color: #34d399; transform: scale(1.03); }}
+      100% {{ text-shadow: none; transform: scale(1); }}
+    }}
+    @keyframes flashDown {{
+      0% {{ text-shadow: 0 0 18px rgba(244,63,94,0.9); color: #fb7185; transform: scale(1.03); }}
+      100% {{ text-shadow: none; transform: scale(1); }}
+    }}
+    @keyframes shimmer {{
+      0% {{ transform: translateX(-100%); }}
+      100% {{ transform: translateX(220%); }}
+    }}
+    @keyframes brandGlow {{
+      0%, 100% {{ box-shadow: 0 2px 12px rgba(245, 158, 11, 0.32); }}
+      50% {{ box-shadow: 0 2px 22px rgba(245, 158, 11, 0.58); }}
+    }}
+    .tick-up {{ animation: flashUp 0.55s cubic-bezier(0.22, 1, 0.36, 1); }}
+    .tick-dn {{ animation: flashDown 0.55s cubic-bezier(0.22, 1, 0.36, 1); }}
+    .brand-mark {{ animation: brandGlow 3.6s ease-in-out infinite; }}
+    .nav-tab:active, .curr-btn:active, .btn-amber:active {{ transform: scale(0.96); }}
+    .btn-amber {{ transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.18s ease; }}
+    .btn-amber:hover {{ transform: translateY(-1px); box-shadow: 0 4px 14px rgba(245,158,11,0.35); }}
+    .card, .panel {{
+      animation: cardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }}
+    .card:hover, .panel:hover {{ border-color: #3f3f46; }}
+    .metric {{ transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease; }}
+    .metric:hover {{ transform: translateY(-2px); border-color: #3f3f46; background: #141418; }}
+    .comp-fill {{ transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }}
+    @media (prefers-reduced-motion: reduce) {{
+      *, *::before, *::after {{ animation: none !important; transition: none !important; }}
+    }}
     .bar-right {{ display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }}
     h2 {{ margin: 0 0 8px; font-size: 0.96rem; font-weight: 700; letter-spacing: -0.01em; color: #fafafa; }}
     .badge {{
@@ -1296,6 +1337,14 @@ def render_dashboard_html(
       }});
       Object.entries(panes).forEach(([k, el]) => {{ if (el) el.classList.toggle("active", k === key); }});
       if (key === "tv") mountTvIfNeeded();
+      if (panes[key]) {{
+        panes[key].querySelectorAll(".card, .panel, .sig-card").forEach((el, idx) => {{
+          el.style.animation = "none";
+          void el.offsetWidth;
+          el.style.animation = "";
+          el.style.animationDelay = `${{Math.min(idx * 45, 220)}}ms`;
+        }});
+      }}
       try {{ localStorage.setItem("gold_terminal_tab", key); }} catch {{}}
     }}
     tabs.forEach(t => t.addEventListener("click", () => activate(t.getAttribute("data-tab"))));
