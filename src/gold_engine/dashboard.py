@@ -840,12 +840,17 @@ def render_dashboard_html(
         else f'<span class="badge badge-warn">{html.escape(signal.source.upper())} (DELAYED — NOT MT5)</span>'
     )
     macro_badge = (
-        '<span class="badge badge-warn">MACRO: DELAYED YAHOO</span>'
-        if signal.macro_source == "yahoo_delayed"
+        '<span class="badge badge-live" title="DXY computed live from 6 MT5 FX pairs using official ICE formula">DXY: LIVE MT5</span>'
+        '<span class="badge badge-warn" title="Broker MT5 has no spot US10Y yield symbol; US10Y uses delayed Yahoo">US10Y: DELAYED</span>'
+        if signal.macro_source == "mt5_dxy_yahoo_us10y"
         else (
-            '<span class="badge badge-live">MACRO: MT5</span>'
-            if signal.macro_source == "mt5"
-            else '<span class="badge badge-info">MACRO: N/A</span>'
+            '<span class="badge badge-warn">MACRO: DELAYED YAHOO</span>'
+            if signal.macro_source == "yahoo_delayed"
+            else (
+                '<span class="badge badge-live">MACRO: MT5</span>'
+                if signal.macro_source == "mt5"
+                else '<span class="badge badge-info">MACRO: N/A</span>'
+            )
         )
     )
     stale_display = "block" if signal.is_stale else "none"

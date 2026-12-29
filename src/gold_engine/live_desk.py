@@ -14,6 +14,7 @@ from .data import (
     _wait_for_tick,
     compute_server_utc_offset_seconds,
     drop_unclosed_bars,
+    fetch_mt5_live_ice_dxy,
     server_epoch_to_utc_iso,
 )
 from .indicators import adx, atr, efficiency_ratio, ema, macd, rsi
@@ -911,10 +912,12 @@ def fetch_mt5_desk_snapshot(
             "pressure_1h": compute_buy_sell_pressure(m5_bars, 12),
             "m5_close_utc": m5_close_utc,
         }
+        dxy_live = fetch_mt5_live_ice_dxy(mt5, chosen)
         return {
             "source": "mt5",
             "symbol": chosen,
             "server_utc_offset_hours": round(offset_s / 3600.0, 2),
+            "dxy_live": dxy_live,
             "tick": {
                 "bid": round(bid, 2),
                 "ask": round(ask, 2),

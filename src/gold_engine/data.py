@@ -29,6 +29,94 @@ MT5_GOLD_CANDIDATES = ("XAUUSD", "XAUUSDm", "XAUUSD.r", "XAUUSD.raw", "XAUUSD.pr
 MT5_DXY_CANDIDATES = ("USDX", "DXY", "DX", "USDOLLAR", "USDX.r", "DXY.cash")
 MT5_US10Y_CANDIDATES = ("US10Y", "TNX", "TNOTE10", "UST10Y")
 
+# Official ICE U.S. Dollar Index (DXY) basket constant & exponents
+ICE_DXY_CONSTANT = 50.14348112
+ICE_DXY_BASKET = (
+    ("EURUSD", -0.576),
+    ("USDJPY", 0.136),
+    ("GBPUSD", -0.119),
+    ("USDCAD", 0.091),
+    ("USDSEK", 0.042),
+    ("USDCHF", 0.036),
+)
+
+
+def compute_ice_dxy_value(quotes: dict[str, float]) -> float | None:
+    """Compute the exact official ICE DXY index from the 6 live FX pair mid/close prices."""
+    val = ICE_DXY_CONSTANT
+    for pair, exp in ICE_DXY_BASKET:
+        px = quotes.get(pair)
+        if px is None or not math.isfinite(px) or px <= 0.0:
+            return None
+        val *= px ** exp
+    return round(val, 3) if 70.0 <= val <= 150.0 else None
+
+
+def _pair_candidates(pair: str, gold_symbol: str) -> list[str]:
+    """Infer optional broker suffix (e.g. 'm', '.r', '.pro') from the chosen gold symbol."""
+    cands = [pair]
+    gs = gold_symbol or ""
+    for prefix in ("XAUUSD", "GOLD"):
+        if gs.upper().startswith(prefix) and len(gs) > len(prefix):
+            suf = gs[len(prefix) :]
+            cands.insert(0, f"{pair}{suf}")
+            break
+    return cands
+
+
+def fetch_mt5_live_ice_dxy(mt5: object, gold_symbol: str = "XAUUSD") -> dict[str, object] | None:
+    """Read live ICE DXY directly from the broker's 6 MT5 FX ticks (zero Yahoo delay)."""
+    mids: dict[str, float] = {}
+    for pair, _ in ICE_DXY_BASKET:
+        sym = _pick_mt5_symbol(mt5, _pair_candidates(pair, gold_symbol))
+        if sym is None:
+            return None
+        tick = mt5.symbol_info_tick(sym)  # type: ignore[attr-defined]
+        if tick is None or float(tick.bid) <= 0.0:
+            tick = _wait_for_tick(mt5, sym, timeout_s=1.5)
+        if tick is None or float(tick.bid) <= 0.0:
+            return None
+        ask = float(tick.ask) if float(tick.ask) > 0.0 else float(tick.bid)
+        mids[pair] = (float(tick.bid) + ask) / 2.0
+    val = compute_ice_dxy_value(mids)
+    if val is None:
+        return None
+    return {"value": val, "source": "mt5_ice_basket"}
+
+
+def _build_mt5_ice_dxy_bars(
+    mt5: object,
+    mt5_tf: int,
+    offset_s: int,
+    bars: int,
+    timeframe: str,
+    gold_symbol: str,
+) -> list[Bar]:
+    """Build closed historical ICE DXY bars directly from the 6 MT5 FX pairs (aligned on UTC timestamps)."""
+    by_pair: dict[str, dict[str, Bar]] = {}
+    for pair, _ in ICE_DXY_BASKET:
+        sym = _pick_mt5_symbol(mt5, _pair_candidates(pair, gold_symbol))
+        if sym is None:
+            return []
+        rates = mt5.copy_rates_from_pos(sym, mt5_tf, 1, bars)  # type: ignore[attr-defined]
+        if rates is None or len(rates) == 0:
+            return []
+        p_bars = drop_unclosed_bars(_mt5_rates_to_bars(rates, offset_s, bars), timeframe)
+        if not p_bars:
+            return []
+        by_pair[pair] = {b.time: b for b in p_bars}
+    common = sorted(set.intersection(*(set(m.keys()) for m in by_pair.values())))
+    out: list[Bar] = []
+    for t in common:
+        o = compute_ice_dxy_value({p: by_pair[p][t].open for p, _ in ICE_DXY_BASKET})
+        c = compute_ice_dxy_value({p: by_pair[p][t].close for p, _ in ICE_DXY_BASKET})
+        if o is None or c is None:
+            continue
+        hi = max(o, c)
+        lo = min(o, c)
+        out.append(Bar(time=t, open=o, high=hi, low=lo, close=c, volume=0.0))
+    return out[-bars:]
+
 YF_MAP = {
     "XAUUSD": "GC=F",
     "DXY": "DX-Y.NYB",
@@ -512,6 +600,11 @@ def _fetch_mt5_dataset(
                         dxy_bars = cand_bars
                         dxy_source = "mt5"
             if not dxy_bars:
+                ice_bars = _build_mt5_ice_dxy_bars(mt5, mt5_tf, offset_s, bars, timeframe, chosen)
+                if ice_bars:
+                    dxy_bars = ice_bars
+                    dxy_source = "mt5_ice_basket"
+            if not dxy_bars:
                 try:
                     _, dxy_bars = fetch_yahoo_ticker(YF_MAP["DXY"], timeframe, bars)
                     if dxy_bars:
@@ -536,11 +629,14 @@ def _fetch_mt5_dataset(
                 except Exception:
                     us10y_bars = []
 
-        if dxy_source == "mt5" and us10y_source == "mt5":
+        dxy_is_live = dxy_source in ("mt5", "mt5_ice_basket")
+        if dxy_is_live and us10y_source == "mt5":
             macro_source = "mt5"
+        elif dxy_is_live and us10y_source == "yahoo_delayed":
+            macro_source = "mt5_dxy_yahoo_us10y"
         elif "yahoo_delayed" in (dxy_source, us10y_source):
             macro_source = "yahoo_delayed"
-        elif dxy_source == "mt5" or us10y_source == "mt5":
+        elif dxy_is_live or us10y_source == "mt5":
             macro_source = "mt5"
         else:
             macro_source = "unavailable"

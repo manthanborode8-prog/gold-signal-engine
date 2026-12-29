@@ -16,6 +16,7 @@ from fixtures import make_test_dataset
 from gold_engine.cli import HISTORY_FIELDS, _append_history
 from gold_engine.dashboard import render_dashboard_html
 from gold_engine.data import (
+    compute_ice_dxy_value,
     compute_server_utc_offset_seconds,
     drop_unclosed_bars,
     load_market_data,
@@ -154,6 +155,43 @@ class Mt5AndStalenessTests(unittest.TestCase):
             )
             rows = _append_history(hp, sig)
             self.assertEqual(rows, [])
+
+    def test_ice_dxy_formula_and_partial_live_badge(self) -> None:
+        val = compute_ice_dxy_value(
+            {
+                "EURUSD": 1.0630,
+                "USDJPY": 162.71,
+                "GBPUSD": 1.2733,
+                "USDCAD": 1.4405,
+                "USDSEK": 10.5637,
+                "USDCHF": 0.8682,
+            }
+        )
+        self.assertIsNotNone(val)
+        assert val is not None
+        self.assertAlmostEqual(val, 106.76, places=1)
+        self.assertIsNone(compute_ice_dxy_value({"EURUSD": 1.06}))
+
+        base = make_test_dataset(symbol="XAUUSD", timeframe="H4", n_bars=220)
+        ds = type(base)(
+            symbol="XAUUSD",
+            broker_symbol="XAUUSD",
+            broker_name="MetaQuotes",
+            timeframe="H4",
+            source="mt5",
+            bars=base.bars,
+            dxy_bars=base.dxy_bars,
+            us10y_bars=base.us10y_bars,
+            macro_source="mt5_dxy_yahoo_us10y",
+            dxy_source="mt5_ice_basket",
+            us10y_source="yahoo_delayed",
+            server_utc_offset_hours=2.0,
+        )
+        sig = generate_latest_signal(ds)
+        doc = render_dashboard_html(ds.bars, sig, None, [])
+        self.assertIn("DXY: LIVE MT5", doc)
+        self.assertIn("US10Y: DELAYED", doc)
+        self.assertIn("rib-dxy", doc)
 
 
 if __name__ == "__main__":

@@ -218,6 +218,7 @@ DESK_HTML = """
         <span class="rib-item"><span class="rib-lbl">Prev Day</span><strong id="rib-pd">—</strong></span>
         <span class="rib-item"><span class="rib-lbl">Prev Week</span><strong id="rib-pw">—</strong></span>
         <span class="rib-item"><span class="rib-lbl">24H Range</span><strong id="rib-24h">—</strong></span>
+        <span class="rib-item"><span class="rib-lbl">DXY Live</span><strong id="rib-dxy" style="color:#34d399;">—</strong></span>
       </div>
       <div class="rib-group">
         <span id="rib-session" class="badge badge-info">—</span>
@@ -896,6 +897,7 @@ DESK_JS = """
       setT("rib-pd", lv.pdh ? `${lv.pdh.toFixed(2)} / ${lv.pdl.toFixed(2)}` : "—");
       setT("rib-pw", lv.pwh ? `${lv.pwh.toFixed(2)} / ${lv.pwl.toFixed(2)}` : "—");
       setT("rib-24h", lv.range_24h !== null && lv.range_24h !== undefined ? `$${lv.range_24h.toFixed(2)}` : "—");
+      setT("rib-dxy", d.dxy_live && d.dxy_live.value ? Number(d.dxy_live.value).toFixed(3) : "—");
       setT("rib-session", lv.active_session || "—");
 
       const posEl = document.getElementById("mx-cur-pos");
