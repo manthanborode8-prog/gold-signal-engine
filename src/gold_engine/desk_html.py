@@ -53,8 +53,21 @@ DESK_CSS = """
     .ind-btn.on-e21 { color: #38bdf8; border-color: #38bdf8; background: rgba(56,189,248,0.1); }
     .ind-btn.on-e50 { color: #c084fc; border-color: #c084fc; background: rgba(192,132,252,0.1); }
     .ind-btn.on-e200 { color: #f8fafc; border-color: #94a3b8; background: rgba(148,163,184,0.18); }
-    .ind-btn.on-lv { color: #f8fafc; border-color: #eab308; background: rgba(234,179,8,0.14); }
+    .ind-btn.on-lv { color: #7dd3fc; border-color: #38bdf8; background: rgba(56,189,248,0.16); }
+    .ind-btn.on-fl { color: #4ade80; border-color: #22c55e; background: rgba(34,197,94,0.14); }
     .ind-btn.on-hc { color: #38bdf8; border-color: #f97316; background: rgba(249,115,22,0.14); }
+    .nl-box {
+      border-top: 1px solid #1e293b; margin-top: 4px; padding-top: 6px; font-size: 0.72rem;
+    }
+    .nl-tri {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 5px 0 6px;
+      text-align: center;
+    }
+    .nl-cell { background: #0d1320; border: 1px solid #1f2937; border-radius: 6px; padding: 4px 2px; }
+    .nl-cell .k { font-size: 0.6rem; color: #94a3b8; font-weight: 700; letter-spacing: 0.04em; }
+    .nl-cell .v { font-size: 0.74rem; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+    .nl-row { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 6px; border-radius: 6px; background: #0d1320; border: 1px solid #1e293b; margin-bottom: 4px; }
+    .nl-row strong { font-variant-numeric: tabular-nums; color: #7dd3fc; font-size: 0.74rem; }
     #desk-svg {
       width: 100%; height: auto; display: block; cursor: grab; background: #070b14;
       border-radius: 8px; touch-action: none; user-select: none;
@@ -116,7 +129,8 @@ DESK_HTML = """
       </div>
       <div class="rib-group">
         <span id="rib-session" class="badge badge-info">—</span>
-        <span id="rib-clock" style="font-variant-numeric:tabular-nums;color:#cbd5e1;font-weight:700;">—</span>
+        <span id="rib-countdown" class="muted" style="font-variant-numeric:tabular-nums;font-size:0.74rem;font-weight:700;color:#cbd5e1;">—</span>
+        <span id="rib-clock" style="font-variant-numeric:tabular-nums;color:#f8fafc;font-weight:700;">—</span>
       </div>
     </div>
 
@@ -142,7 +156,8 @@ DESK_HTML = """
               <button type="button" id="tog-e21" class="ind-btn on-e21" aria-pressed="true" title="Toggle EMA 21">EMA 21</button>
               <button type="button" id="tog-e50" class="ind-btn on-e50" aria-pressed="true" title="Toggle EMA 50">EMA 50</button>
               <button type="button" id="tog-e200" class="ind-btn on-e200" aria-pressed="true" title="Toggle EMA 200 trend gate">EMA 200</button>
-              <button type="button" id="tog-lv" class="ind-btn" aria-pressed="false" title="Show PDH/PDL and London H/L lines">Levels</button>
+              <button type="button" id="tog-lv" class="ind-btn on-lv" aria-pressed="true" title="Show nearest ABOVE / BELOW liquidity levels">Nearest Lvls</button>
+              <button type="button" id="tog-fl" class="ind-btn on-fl" aria-pressed="true" title="Show Bullish / Bearish trend-state flip tags">Flips</button>
               <button type="button" id="tog-hc" class="ind-btn" aria-pressed="false" title="Colorblind-safe blue/amber palette">CB Mode</button>
               <span id="desk-live-badge" class="badge badge-info" style="font-size:0.66rem;padding:2px 7px;">MT5</span>
             </div>
@@ -174,6 +189,17 @@ DESK_HTML = """
           <div class="mx-row" style="cursor:default;"><span style="color:#cbd5e1;font-weight:700;">Current Position</span><span id="mx-cur-pos" class="mx-pill pill-neut">—</span></div>
           <div class="mx-row" style="cursor:default;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:2px;"><span style="color:#cbd5e1;font-weight:700;">Current Trend</span><span id="mx-cur-trend" class="mx-pill pill-neut">—</span></div>
           <div id="mx-rows" style="display:flex;flex-direction:column;gap:4px;"></div>
+          <div class="nl-box" aria-label="Nearest structural levels">
+            <div class="mx-title" style="border:0;padding:0;margin-bottom:2px;color:#7dd3fc;">Nearest Levels</div>
+            <div class="nl-tri">
+              <div class="nl-cell"><div class="k">ABOVE</div><div id="nl-above-p" class="v">—</div></div>
+              <div class="nl-cell"><div class="k">BELOW</div><div id="nl-below-p" class="v">—</div></div>
+              <div class="nl-cell"><div class="k">GAP</div><div id="nl-gap" class="v">—</div></div>
+            </div>
+            <div class="nl-row"><span id="nl-above-l" style="color:#cbd5e1;font-size:0.69rem;">Above</span><strong id="nl-above-d">—</strong></div>
+            <div class="nl-row"><span id="nl-below-l" style="color:#cbd5e1;font-size:0.69rem;">Below</span><strong id="nl-below-d">—</strong></div>
+            <div class="nl-row" style="margin-bottom:0;"><span style="color:#94a3b8;font-size:0.68rem;">24H / 15D med</span><strong id="nl-med" style="color:#facc15;">—</strong></div>
+          </div>
           <div id="mx-setup-box" class="mx-setup-box muted">Loading latest causal Entry / SL / TP1 / TP2 / TP3 setup...</div>
         </aside>
       </div>
@@ -226,7 +252,7 @@ DESK_JS = """
   const badge = document.getElementById("desk-live-badge");
 
   let activeTf = "M5";
-  let showE9 = true, showE21 = true, showE50 = true, showE200 = true, showLevels = false, cbMode = false, expanded = false;
+  let showE9 = true, showE21 = true, showE50 = true, showE200 = true, showLevels = true, showFlips = true, cbMode = false, expanded = false;
   let viewCount = DEFAULT_VIEW;
   let panOffset = 0; // 0 = pinned to live right edge
   let fitSetupOnly = false;
@@ -239,7 +265,10 @@ DESK_JS = """
 
   try {
     cbMode = localStorage.getItem("desk_cb_mode") === "1";
-    showLevels = localStorage.getItem("desk_show_levels") === "1";
+    const lvSaved = localStorage.getItem("desk_show_nearest_v2");
+    if (lvSaved !== null) showLevels = lvSaved === "1";
+    const flSaved = localStorage.getItem("desk_show_flips");
+    if (flSaved !== null) showFlips = flSaved === "1";
   } catch {}
 
   const el = (t, a, txt) => {
@@ -267,6 +296,8 @@ DESK_JS = """
     if (bHc) { bHc.classList.toggle("on-hc", cbMode); bHc.setAttribute("aria-pressed", String(cbMode)); }
     const bLv = document.getElementById("tog-lv");
     if (bLv) { bLv.classList.toggle("on-lv", showLevels); bLv.setAttribute("aria-pressed", String(showLevels)); }
+    const bFl = document.getElementById("tog-fl");
+    if (bFl) { bFl.classList.toggle("on-fl", showFlips); bFl.setAttribute("aria-pressed", String(showFlips)); }
     const bEx = document.getElementById("desk-expand");
     if (bEx) {
       bEx.setAttribute("aria-pressed", String(expanded));
@@ -278,11 +309,20 @@ DESK_JS = """
 
   function tickClock() {
     const clk = document.getElementById("rib-clock");
-    if (!clk) return;
-    const now = new Date();
-    const ist = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: false });
-    const utc = now.toISOString().slice(11, 19);
-    clk.textContent = `${ist} IST · ${utc} UTC`;
+    if (clk) {
+      const now = new Date();
+      const ist = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: false });
+      const utc = now.toISOString().slice(11, 19);
+      clk.textContent = `${ist} IST · ${utc} UTC`;
+    }
+    const cd = document.getElementById("rib-countdown");
+    if (cd && lastDesk && lastDesk.levels && lastDesk.levels.next_session_utc) {
+      const remS = Math.max(0, Math.floor((Date.parse(lastDesk.levels.next_session_utc) - Date.now()) / 1000));
+      const hh = String(Math.floor(remS / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((remS % 3600) / 60)).padStart(2, "0");
+      const ss = String(remS % 60).padStart(2, "0");
+      cd.textContent = `${lastDesk.levels.next_session_label || "CLOSE"} ~${hh}:${mm}:${ss}`;
+    }
   }
 
   function getVisibleSlice(allCs) {
@@ -330,6 +370,15 @@ DESK_JS = """
       }
     }
     if (tickMid !== null && Number.isFinite(tickMid) && panOffset === 0) vals.push(tickMid);
+    // Include nearest above / below levels softly when close (< 1.2% from spot) so glowing cyan bands stay visible
+    if (showLevels && !fitSetupOnly && lastDesk && lastDesk.levels && panOffset === 0) {
+      const refC = cs[cs.length - 1].c;
+      for (const nlv of [lastDesk.levels.nearest_above, lastDesk.levels.nearest_below]) {
+        if (nlv && Number.isFinite(Number(nlv.price)) && Math.abs(nlv.price - refC) / refC < 0.012) {
+          vals.push(Number(nlv.price));
+        }
+      }
+    }
     let pMin = Math.min(...vals), pMax = Math.max(...vals);
     if (pMax <= pMin) pMax = pMin + 1;
     const pad = (pMax - pMin) * 0.09;
@@ -342,11 +391,18 @@ DESK_JS = """
 
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-    // Clip path so candles/EMAs never bleed into right axis
+    // Clip path + cyan glow filter for Nearest Levels bands
     const defs = el("defs", {});
     const clip = el("clipPath", { id: "desk-plot-clip" });
     clip.appendChild(el("rect", { x: PL, y: PT - 4, width: CW + 2, height: CH + 8 }));
     defs.appendChild(clip);
+    const glow = el("filter", { id: "cyan-glow", x: "-10%", y: "-50%", width: "120%", height: "200%" });
+    glow.appendChild(el("feGaussianBlur", { stdDeviation: "2.2", result: "blur" }));
+    const mg = el("feMerge", {});
+    mg.appendChild(el("feMergeNode", { in: "blur" }));
+    mg.appendChild(el("feMergeNode", { in: "SourceGraphic" }));
+    glow.appendChild(mg);
+    defs.appendChild(glow);
     svg.appendChild(defs);
 
     // Grid
@@ -360,20 +416,30 @@ DESK_JS = """
     const plotG = el("g", { "clip-path": "url(#desk-plot-clip)" });
     svg.appendChild(plotG);
 
-    // Optional real key levels (PDH, PDL, London H/L) from /api/desk
+    // Glowing cyan NEAREST ABOVE / BELOW structural bands + subtle secondary levels
     if (showLevels && lastDesk && lastDesk.levels) {
       const lv = lastDesk.levels;
-      const kSpecs = [
-        ["PDH", lv.pdh, "#f59e0b"],
-        ["PDL", lv.pdl, "#f59e0b"],
-        ["LDN H", lv.london && lv.london.high, "#38bdf8"],
-        ["LDN L", lv.london && lv.london.low, "#38bdf8"],
-      ];
-      for (const [nm, val, col] of kSpecs) {
-        if (!val || val < pMin || val > pMax) continue;
-        const y = yp(val);
-        plotG.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": 0.9, "stroke-dasharray": "6,4", opacity: 0.55 }));
-        plotG.appendChild(el("text", { x: PL + 4, y: y - 3, fill: col, "font-size": 9.5, "font-weight": 700, opacity: 0.85 }, `${nm} ${Number(val).toFixed(2)}`));
+      const nAbove = lv.nearest_above;
+      const nBelow = lv.nearest_below;
+      const nearPrices = new Set([nAbove && nAbove.price, nBelow && nBelow.price].filter(Boolean));
+      if (Array.isArray(lv.all_levels)) {
+        for (const kl of lv.all_levels) {
+          if (nearPrices.has(kl.price) || kl.price < pMin || kl.price > pMax) continue;
+          const y = yp(kl.price);
+          plotG.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#38bdf8", "stroke-width": 0.75, "stroke-dasharray": "5,5", opacity: 0.30 }));
+          plotG.appendChild(el("text", { x: PL + 4, y: y - 3, fill: "#7dd3fc", "font-size": 8.8, "font-weight": 600, opacity: 0.55 }, `${kl.label} ${Number(kl.price).toFixed(2)}`));
+        }
+      }
+      for (const nlv of [nAbove, nBelow]) {
+        if (!nlv || nlv.price < pMin || nlv.price > pMax) continue;
+        const y = yp(nlv.price);
+        plotG.appendChild(el("rect", { x: PL, y: y - 3.5, width: CW, height: 7, fill: "#0ea5e9", opacity: 0.14 }));
+        plotG.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#38bdf8", "stroke-width": 2.1, filter: "url(#cyan-glow)" }));
+        const shortLbl = `${nlv.label.replace(" so far", "")} ${Number(nlv.price).toFixed(2)}`;
+        const pillW = Math.min(176, Math.max(96, shortLbl.length * 6.5 + 18));
+        const px = Math.max(PL + 4, W - PR - pillW - 4);
+        plotG.appendChild(el("rect", { x: px, y: y - 10, width: pillW, height: 20, rx: 10, fill: "#0284c7", stroke: "#7dd3fc", "stroke-width": 1.1, filter: "url(#cyan-glow)" }));
+        plotG.appendChild(el("text", { x: px + pillW / 2, y: y + 3.6, fill: "#f8fafc", "font-size": 9.8, "font-weight": 800, "text-anchor": "middle" }, shortLbl));
       }
     }
 
@@ -435,6 +501,21 @@ DESK_JS = """
         }
       });
       if (pts.length > 1) plotG.appendChild(el("polyline", { fill: "none", stroke: "#cbd5e1", "stroke-width": 1.35, "stroke-dasharray": "5,4", opacity: 0.78, points: pts.join(" ") }));
+    }
+
+    // Causal Bullish / Bearish trend-state flip pills (informational only)
+    if (showFlips && Array.isArray(data.flips)) {
+      for (const fl of data.flips) {
+        if (!idxByT.has(fl.time)) continue;
+        const fi = idxByT.get(fl.time);
+        const fx = xp(fi);
+        const isBull = fl.label === "Bullish";
+        const fy = isBull ? Math.min(H - PB - 12, yp(cs[fi].l) + 18) : Math.max(PT + 12, yp(cs[fi].h) - 18);
+        const bg = isBull ? "rgba(34,197,94,0.22)" : "rgba(239,68,68,0.22)";
+        const bd = isBull ? upCol() : dnCol();
+        plotG.appendChild(el("rect", { x: fx - 24, y: fy - 8, width: 48, height: 15, rx: 4, fill: bg, stroke: bd, "stroke-width": 0.8 }));
+        plotG.appendChild(el("text", { x: fx, y: fy + 2.8, fill: "#f8fafc", "font-size": 8.6, "font-weight": 700, "text-anchor": "middle" }, fl.label));
+      }
     }
 
     // Signal arrow & TP/BE/SL hit dots
@@ -649,6 +730,18 @@ DESK_JS = """
       setT("mm-rpos", d.range_pos_pct !== null && d.range_pos_pct !== undefined ? `${d.range_pos_pct.toFixed(1)}%` : "—");
       const rf = document.getElementById("mm-rfill");
       if (rf && d.range_pos_pct !== null && d.range_pos_pct !== undefined) rf.style.width = `${d.range_pos_pct}%`;
+
+      // Populate NEAREST LEVELS readout
+      const na = lv.nearest_above, nb = lv.nearest_below;
+      setT("nl-above-p", na ? na.price.toFixed(2) : "—");
+      setT("nl-below-p", nb ? nb.price.toFixed(2) : "—");
+      setT("nl-gap", lv.level_gap !== null && lv.level_gap !== undefined ? `$${lv.level_gap.toFixed(2)}` : "—");
+      setT("nl-above-l", na ? na.label : "No level above");
+      setT("nl-above-d", na ? `+$${na.dist.toFixed(2)}` : "—");
+      setT("nl-below-l", nb ? nb.label : "No level below");
+      setT("nl-below-d", nb ? `-$${nb.dist.toFixed(2)}` : "—");
+      setT("nl-med", (lv.range_24h !== null && lv.median_range_15d !== null) ? `$${lv.range_24h.toFixed(0)} / $${lv.median_range_15d.toFixed(0)}` : (lv.range_24h !== null ? `$${lv.range_24h.toFixed(0)}` : "—"));
+      tickClock();
       if (showLevels) redraw();
     } catch {}
   }
@@ -689,7 +782,10 @@ DESK_JS = """
   bindTog("tog-e50", "on-e50", () => showE50, v => showE50 = v);
   bindTog("tog-e200", "on-e200", () => showE200, v => showE200 = v);
   bindTog("tog-lv", "on-lv", () => showLevels, v => showLevels = v, v => {
-    try { localStorage.setItem("desk_show_levels", v ? "1" : "0"); } catch {}
+    try { localStorage.setItem("desk_show_nearest_v2", v ? "1" : "0"); } catch {}
+  });
+  bindTog("tog-fl", "on-fl", () => showFlips, v => showFlips = v, v => {
+    try { localStorage.setItem("desk_show_flips", v ? "1" : "0"); } catch {}
   });
   bindTog("tog-hc", "on-hc", () => cbMode, v => cbMode = v, v => {
     try { localStorage.setItem("desk_cb_mode", v ? "1" : "0"); } catch {}

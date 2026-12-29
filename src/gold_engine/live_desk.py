@@ -130,8 +130,9 @@ def compute_key_levels_from_bars(
     h1_bars: list[Bar],
     d1_bars: list[Bar],
     now_utc: datetime | None = None,
+    spot_price: float | None = None,
 ) -> dict[str, Any]:
-    """Compute real Asian/London/NY session H/L, PDH/PDL, PWH/PWL, and 24H range."""
+    """Compute real Asian/London/NY session H/L, PDH/PDL, PWH/PWL, 24H range, 15D median, and nearest levels."""
     now = now_utc if now_utc is not None else datetime.now(timezone.utc)
     today = now.date()
 
@@ -158,15 +159,27 @@ def compute_key_levels_from_bars(
             elif 13 <= dt.hour < 21:
                 ny.append(b)
 
-    # Previous calendar day high/low from D1 (fallback to yesterday H1)
+    # Previous calendar day high/low from D1
     pdh = pdl = pwh = pwl = None
-    if d1_bars:
-        prev_d = d1_bars[-1]
-        dt_last = datetime.fromisoformat(prev_d.time.replace("Z", "+00:00")).astimezone(timezone.utc)
-        if dt_last.date() >= today:
-            prev_d = d1_bars[-2] if len(d1_bars) >= 2 else None
-        if prev_d is not None:
-            pdh, pdl = round(prev_d.high, 2), round(prev_d.low, 2)
+    completed_d1: list[Bar] = []
+    for b in d1_bars:
+        dt_b = datetime.fromisoformat(b.time.replace("Z", "+00:00")).astimezone(timezone.utc)
+        if dt_b.date() < today:
+            completed_d1.append(b)
+    if completed_d1:
+        prev_d = completed_d1[-1]
+        pdh, pdl = round(prev_d.high, 2), round(prev_d.low, 2)
+    elif d1_bars:
+        prev_d = d1_bars[-2] if len(d1_bars) >= 2 else d1_bars[-1]
+        pdh, pdl = round(prev_d.high, 2), round(prev_d.low, 2)
+
+    # 15-day median completed daily range (real MT5 D1 volatility context)
+    median_range_15d = None
+    recent_15 = completed_d1[-15:] if len(completed_d1) >= 5 else d1_bars[-15:]
+    if len(recent_15) >= 5:
+        ranges_15 = [b.high - b.low for b in recent_15 if b.high > b.low]
+        if ranges_15:
+            median_range_15d = round(float(np.median(ranges_15)), 2)
 
     # Previous ISO week H/L from D1
     cur_week = now.isocalendar()[:2]
@@ -183,25 +196,90 @@ def compute_key_levels_from_bars(
         pwh = round(max(b.high for b in wk_chunk), 2)
         pwl = round(min(b.low for b in wk_chunk), 2)
 
+    asian_hl = _hl(asian)
+    london_hl = _hl(london)
+    ny_hl = _hl(ny)
     h24 = _hl(last_24h)
     r24 = round(h24["high"] - h24["low"], 2) if (h24["high"] is not None and h24["low"] is not None) else None
 
+    # Active session + exact UTC close target for honest live countdown
     if 7 <= now.hour < 13:
         active_session = "LONDON"
+        next_label, next_dt = "LDN / NY", now.replace(hour=13, minute=0, second=0, microsecond=0)
     elif 13 <= now.hour < 17:
         active_session = "LDN / NY OVERLAP"
+        next_label, next_dt = "NY CLOSE", now.replace(hour=21, minute=0, second=0, microsecond=0)
     elif 17 <= now.hour < 21:
         active_session = "NEW YORK"
+        next_label, next_dt = "NY CLOSE", now.replace(hour=21, minute=0, second=0, microsecond=0)
     elif 21 <= now.hour < 23:
         active_session = "ROLLOVER"
+        next_label, next_dt = "ASIAN OPEN", now.replace(hour=23, minute=0, second=0, microsecond=0)
     else:
         active_session = "ASIAN"
+        if now.hour >= 23:
+            next_dt = (now + timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
+        else:
+            next_dt = now.replace(hour=7, minute=0, second=0, microsecond=0)
+        next_label = "LONDON OPEN"
+
+    # Build real candidate structural levels and find exact nearest ABOVE / BELOW spot
+    raw_candidates: list[tuple[str, float | None]] = [
+        ("PWH", pwh),
+        ("PWL", pwl),
+        ("PDH", pdh),
+        ("PDL", pdl),
+        ("Asian high", asian_hl["high"]),
+        ("Asian low", asian_hl["low"]),
+        ("London high", london_hl["high"]),
+        ("London low", london_hl["low"]),
+        ("NY high so far", ny_hl["high"]),
+        ("NY low so far", ny_hl["low"]),
+        ("24H high", h24["high"]),
+        ("24H low", h24["low"]),
+    ]
+    all_levels: list[dict[str, Any]] = []
+    seen_prices: list[tuple[float, int]] = []
+    for label, price in raw_candidates:
+        if price is None:
+            continue
+        p = round(float(price), 2)
+        # Merge identical prices (e.g. NY low == 24H low) keeping the more specific session label first
+        merged = False
+        for sp, idx in seen_prices:
+            if abs(sp - p) < 0.08:
+                # Prefer specific NY/London/Asian/PD/PW over generic 24H
+                if all_levels[idx]["label"].startswith("24H") and not label.startswith("24H"):
+                    all_levels[idx]["label"] = label
+                merged = True
+                break
+        if not merged:
+            seen_prices.append((p, len(all_levels)))
+            all_levels.append({"label": label, "price": p})
+
+    nearest_above = None
+    nearest_below = None
+    level_gap = None
+    if spot_price is not None and np.isfinite(spot_price):
+        sp = float(spot_price)
+        above = sorted((lv for lv in all_levels if lv["price"] > sp + 0.05), key=lambda x: x["price"])
+        below = sorted((lv for lv in all_levels if lv["price"] < sp - 0.05), key=lambda x: x["price"], reverse=True)
+        if above:
+            lv = above[0]
+            nearest_above = {"label": lv["label"], "price": lv["price"], "dist": round(lv["price"] - sp, 2)}
+        if below:
+            lv = below[0]
+            nearest_below = {"label": lv["label"], "price": lv["price"], "dist": round(sp - lv["price"], 2)}
+        if nearest_above and nearest_below:
+            level_gap = round(nearest_above["price"] - nearest_below["price"], 2)
 
     return {
         "active_session": active_session,
-        "asian": _hl(asian),
-        "london": _hl(london),
-        "ny": _hl(ny),
+        "next_session_label": next_label,
+        "next_session_utc": next_dt.isoformat(),
+        "asian": asian_hl,
+        "london": london_hl,
+        "ny": ny_hl,
         "pdh": pdh,
         "pdl": pdl,
         "pwh": pwh,
@@ -209,7 +287,35 @@ def compute_key_levels_from_bars(
         "high_24h": h24["high"],
         "low_24h": h24["low"],
         "range_24h": r24,
+        "median_range_15d": median_range_15d,
+        "all_levels": sorted(all_levels, key=lambda x: x["price"], reverse=True),
+        "nearest_above": nearest_above,
+        "nearest_below": nearest_below,
+        "level_gap": level_gap,
     }
+
+
+def compute_trend_flips(bars: list[Bar], ind: dict[str, Any], lookback: int = 180, max_flips: int = 8) -> list[dict[str, Any]]:
+    """Return strictly causal Bullish/Bearish trend-state flip tags on closed bars (informational only)."""
+    n = len(bars)
+    if n < 60:
+        return []
+    start = max(55, n - lookback)
+    flips: list[dict[str, Any]] = []
+    prev_dir = ""
+    for i in range(start, n):
+        t_lbl, _ = _classify_row_trend(ind, i)
+        if t_lbl in ("Bullish", "Bearish"):
+            if prev_dir and t_lbl != prev_dir:
+                flips.append(
+                    {
+                        "time": bars[i].time,
+                        "label": t_lbl,
+                        "price": round(bars[i].low if t_lbl == "Bullish" else bars[i].high, 2),
+                    }
+                )
+            prev_dir = t_lbl
+    return flips[-max_flips:]
 
 
 def build_htf_bias_series(htf_bars: list[Bar], htf_tf: str) -> tuple[np.ndarray, np.ndarray]:
@@ -596,10 +702,10 @@ def fetch_mt5_desk_snapshot(
         else:
             cur_pos = overall_trend
 
-        levels = compute_key_levels_from_bars(h1_bars, d1_bars)
         bid = float(tick.bid)
         ask = float(tick.ask)
         mid = round((bid + ask) / 2.0, 2)
+        levels = compute_key_levels_from_bars(h1_bars, d1_bars, spot_price=mid)
         range_pos = None
         if levels["high_24h"] is not None and levels["low_24h"] is not None and levels["high_24h"] > levels["low_24h"]:
             range_pos = round(max(0.0, min(100.0, (mid - levels["low_24h"]) / (levels["high_24h"] - levels["low_24h"]) * 100.0)), 1)
@@ -695,6 +801,7 @@ def fetch_mt5_candles_payload(
             spread_usd=spread_now,
             strict=True,
         )
+        flips = compute_trend_flips(closed_bars, ind_closed, lookback=min(count, 260), max_flips=8)
         trend_lbl, trend_sc = _classify_row_trend(ind_closed, len(closed_bars) - 1)
 
         slice_start = max(0, len(all_bars) - count)
@@ -744,6 +851,7 @@ def fetch_mt5_candles_payload(
                 "stale": age_s > 120.0,
             },
             "setup": setup,
+            "flips": flips,
             "candles": candles_out,
         }
     finally:

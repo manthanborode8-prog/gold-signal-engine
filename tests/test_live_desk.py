@@ -20,6 +20,7 @@ from gold_engine.live_desk import (
     _tf_indicators,
     build_htf_bias_series,
     compute_key_levels_from_bars,
+    compute_trend_flips,
     evaluate_gate_status,
     find_latest_causal_setup,
 )
@@ -51,8 +52,9 @@ class LiveDeskTests(unittest.TestCase):
             Bar("2026-12-25T00:00:00+00:00", 3610, 3655, 3590, 3620, 1000),  # prev week
             Bar("2026-12-28T00:00:00+00:00", 3620, 3643, 3582, 3590, 1000),  # prev day (this week)
         ]
-        lv = compute_key_levels_from_bars(h1_bars, d1_bars, now_utc=now)
+        lv = compute_key_levels_from_bars(h1_bars, d1_bars, now_utc=now, spot_price=3555.0)
         self.assertEqual(lv["active_session"], "LDN / NY OVERLAP")
+        self.assertEqual(lv["next_session_label"], "NY CLOSE")
         self.assertEqual(lv["asian"], {"high": 3600.0, "low": 3580.0})
         self.assertEqual(lv["london"], {"high": 3625.0, "low": 3588.0})
         self.assertEqual(lv["ny"], {"high": 3618.0, "low": 3550.0})
@@ -63,6 +65,25 @@ class LiveDeskTests(unittest.TestCase):
         self.assertEqual(lv["high_24h"], 3625.0)
         self.assertEqual(lv["low_24h"], 3550.0)
         self.assertEqual(lv["range_24h"], 75.0)
+        self.assertEqual(lv["nearest_above"], {"label": "Asian low", "price": 3580.0, "dist": 25.0})
+        self.assertEqual(lv["nearest_below"], {"label": "NY low so far", "price": 3550.0, "dist": 5.0})
+        self.assertEqual(lv["level_gap"], 30.0)
+
+        # 15-day median completed daily range
+        d1_15 = [
+            Bar((datetime(2026, 12, 10, tzinfo=timezone.utc) + timedelta(days=i)).isoformat(), 3500, 3500 + 20 + i, 3500, 3510, 1000)
+            for i in range(15)
+        ]
+        lv15 = compute_key_levels_from_bars(h1_bars, d1_15, now_utc=now, spot_price=3555.0)
+        self.assertEqual(lv15["median_range_15d"], 27.0)
+
+    def test_compute_trend_flips_causal(self) -> None:
+        start = datetime(2026, 12, 29, 8, 0, tzinfo=timezone.utc)
+        closes = [3600.0] * 60 + [3600.0 - 0.8 * i for i in range(1, 20)] + [3584.0 + 1.2 * i for i in range(1, 25)]
+        bars = _make_bars_from_closes(closes, start, step_minutes=5, spread=0.5)
+        flips = compute_trend_flips(bars, _tf_indicators(bars), lookback=60, max_flips=5)
+        self.assertTrue(len(flips) >= 1)
+        self.assertIn(flips[-1]["label"], ("Bullish", "Bearish"))
 
     def test_causal_setup_tp_and_be_tracking_no_repaint(self) -> None:
         # Build flat base then steady rise to force a clean EMA9/21/50 bullish crossover
@@ -268,6 +289,9 @@ class LiveDeskTests(unittest.TestCase):
         self.assertIn("tog-hc", doc)
         self.assertIn("tog-lv", doc)
         self.assertIn("tog-e200", doc)
+        self.assertIn("tog-fl", doc)
+        self.assertIn("nl-above-p", doc)
+        self.assertIn("rib-countdown", doc)
         self.assertIn("NEW_C", doc)
         self.assertNotIn("gold-api.com", doc)
         self.assertNotIn("SYNTHETIC DEMO", doc)
