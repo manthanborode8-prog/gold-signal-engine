@@ -835,6 +835,21 @@ def render_dashboard_html(
         "SELL": "#ef4444",
         "NEUTRAL": "#eab308",
     }[signal.action]
+    trend_comp = next((c for c in signal.components if c.name == "trend"), None)
+    if trend_comp is not None:
+        e12_v = trend_comp.metrics.get("ema_12")
+        e26_v = trend_comp.metrics.get("ema_26")
+        e50_v = trend_comp.metrics.get("ema_50")
+        if e12_v is not None and e26_v is not None and e50_v is not None and e12_v > e26_v > e50_v:
+            bias_label, bias_color, bias_arrow = "BULLISH BIAS", "#22c55e", "▲"
+        elif e12_v is not None and e26_v is not None and e50_v is not None and e12_v < e26_v < e50_v:
+            bias_label, bias_color, bias_arrow = "BEARISH BIAS", "#ef4444", "▼"
+        else:
+            bias_label, bias_color, bias_arrow = "MIXED BIAS", "#eab308", "◆"
+    else:
+        bias_label, bias_color, bias_arrow = "MIXED BIAS", "#eab308", "◆"
+    entry_label = signal.action if signal.action in ("BUY", "SELL") else "WAIT · NO TRADE"
+    entry_reason = html.escape(signal.reasons[0]) if signal.reasons else ""
     source_badge = (
         f'<span class="badge badge-live">MT5: {html.escape(signal.broker_symbol)}</span>'
         if signal.source == "mt5"
@@ -1081,9 +1096,13 @@ def render_dashboard_html(
 
     <section class="card hero">
       <div>
-        <div class="muted">Closed-Candle Engine Calculation (Not Financial Advice)</div>
-        <div class="signal-word">{signal.action}</div>
-        <div class="muted">Grade: <strong>{signal.grade}</strong> · Score: <strong>{signal.raw_score:+.3f}</strong> · Confidence: <strong>{signal.confidence * 100:.0f}%</strong> · ML P(up): <strong>{ml_txt}</strong></div>
+        <div class="muted">Market Bias + Strict Closed-Candle Entry (Not Financial Advice)</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:4px 0 6px;">
+          <span class="signal-word" style="color:{bias_color};font-size:2.0rem;">{bias_label} {bias_arrow}</span>
+          <span style="padding:5px 12px;border-radius:999px;font-size:0.85rem;font-weight:800;border:1px solid {action_color};color:{action_color};background:rgba(15,23,42,0.85);">ENTRY: {entry_label}</span>
+        </div>
+        <div class="muted">Grade: <strong>{signal.grade}</strong> · Raw Score: <strong>{signal.raw_score:+.3f}</strong> · Confidence: <strong>{signal.confidence * 100:.0f}%</strong> · ML P(up): <strong>{ml_txt}</strong></div>
+        <div class="muted" style="margin-top:3px;font-size:0.78rem;">{entry_reason}</div>
       </div>
       <div style="text-align:right">
         <div id="hero-price-sub" class="muted">{html.escape(signal.source.upper())} ({html.escape(signal.broker_symbol)}) · Closed Bar: ${signal.price:.2f}</div>
