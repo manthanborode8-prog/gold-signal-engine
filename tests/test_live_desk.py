@@ -18,7 +18,9 @@ from gold_engine.engine import generate_latest_signal
 from gold_engine.live_desk import (
     _classify_row_trend,
     _tf_indicators,
+    build_htf_bias_series,
     compute_key_levels_from_bars,
+    evaluate_gate_status,
     find_latest_causal_setup,
 )
 from gold_engine.models import Bar
@@ -70,7 +72,7 @@ class LiveDeskTests(unittest.TestCase):
         start = datetime(2026, 12, 29, 8, 0, tzinfo=timezone.utc)
         bars = _make_bars_from_closes(closes, start, spread=0.6)
         ind = _tf_indicators(bars)
-        setup_a = find_latest_causal_setup(bars, ind, sl_atr_mult=1.5, lookback=35)
+        setup_a = find_latest_causal_setup(bars, ind, sl_atr_mult=1.5, lookback=35, strict=False)
         self.assertIsNotNone(setup_a)
         assert setup_a is not None
         self.assertEqual(setup_a["direction"], "BUY")
@@ -90,7 +92,7 @@ class LiveDeskTests(unittest.TestCase):
             Bar(t2, tp1, tp1, entry - 0.5, entry - 0.1, 100.0),
         ]
         # Pin indicators on the original prefix while passing full bars to check hit status directly
-        ext_setup = find_latest_causal_setup(ext_bars, _tf_indicators(ext_bars), sl_atr_mult=1.5, lookback=37)
+        ext_setup = find_latest_causal_setup(ext_bars, _tf_indicators(ext_bars), sl_atr_mult=1.5, lookback=37, strict=False)
         self.assertIsNotNone(ext_setup)
         assert ext_setup is not None
         if ext_setup["signal_time"] == setup_a["signal_time"]:
@@ -127,7 +129,7 @@ class LiveDeskTests(unittest.TestCase):
         # Path 1: hits SL (3600 + 1.6*5 = 3608)
         bars_sl = list(bars)
         bars_sl[59] = Bar(bars[59].time, 3600.0, 3609.0, 3599.0, 3607.0, 100.0)
-        s_sl = find_latest_causal_setup(bars_sl, ind, sl_atr_mult=1.6, lookback=10)
+        s_sl = find_latest_causal_setup(bars_sl, ind, sl_atr_mult=1.6, lookback=10, strict=False)
         assert s_sl is not None
         self.assertEqual(s_sl["direction"], "SELL")
         self.assertEqual(s_sl["status"], "SL HIT")
@@ -138,7 +140,7 @@ class LiveDeskTests(unittest.TestCase):
         bars_tp[59] = Bar(bars[59].time, 3600.0, 3601.0, 3591.0, 3592.0, 100.0)
         bars_tp[60] = Bar(bars[60].time, 3592.0, 3594.0, 3583.0, 3584.0, 100.0)
         bars_tp[61] = Bar(bars[61].time, 3584.0, 3585.0, 3575.0, 3576.0, 100.0)
-        s_tp = find_latest_causal_setup(bars_tp, ind, sl_atr_mult=1.6, lookback=10)
+        s_tp = find_latest_causal_setup(bars_tp, ind, sl_atr_mult=1.6, lookback=10, strict=False)
         assert s_tp is not None
         self.assertEqual(s_tp["status"], "TP3 HIT")
         self.assertEqual([h["label"] for h in s_tp["hits"]], ["TP1", "TP2", "TP3"])
@@ -147,10 +149,73 @@ class LiveDeskTests(unittest.TestCase):
         bars_be = list(bars)
         bars_be[59] = Bar(bars[59].time, 3600.0, 3601.0, 3591.0, 3593.0, 100.0)
         bars_be[60] = Bar(bars[60].time, 3593.0, 3600.5, 3592.0, 3600.0, 100.0)
-        s_be = find_latest_causal_setup(bars_be, ind, sl_atr_mult=1.6, lookback=10)
+        s_be = find_latest_causal_setup(bars_be, ind, sl_atr_mult=1.6, lookback=10, strict=False)
         assert s_be is not None
         self.assertEqual(s_be["status"], "TP1 → BE")
         self.assertEqual([h["label"] for h in s_be["hits"]], ["TP1", "BE"])
+
+    def test_strict_new_c_blocks_m1_and_enforces_di_ema200_er_htf(self) -> None:
+        start = datetime(2026, 12, 29, 8, 0, tzinfo=timezone.utc)
+        bars = [
+            Bar((start + timedelta(minutes=5 * i)).isoformat(), 3600.0, 3601.0, 3599.0, 3600.0, 100.0)
+            for i in range(62)
+        ]
+        n = len(bars)
+        base_ind = {
+            "ema9": np.full(n, 3600.0),
+            "ema21": np.full(n, 3600.0),
+            "ema50": np.full(n, 3605.0),
+            "ema200": np.full(n, 3610.0),
+            "rsi": np.full(n, 45.0),
+            "atr": np.full(n, 4.0),  # >= 6 * 0.40 = 2.40
+            "adx": np.full(n, 26.0),
+            "er": np.full(n, 0.35),
+            "pdi": np.full(n, 10.0),
+            "mdi": np.full(n, 28.0),
+            "macd_hist": np.full(n, -0.5),
+        }
+        base_ind["ema9"][57] = 3601.0
+        base_ind["ema21"][57] = 3600.0
+        base_ind["ema9"][58] = 3599.0
+        base_ind["ema21"][58] = 3600.0
+
+        # M1 MUST always be blocked under strict mode
+        self.assertIsNone(find_latest_causal_setup(bars, base_ind, timeframe="M1", strict=True))
+        m1_gate = evaluate_gate_status(bars, base_ind, timeframe="M1")
+        self.assertFalse(m1_gate["enabled"])
+        self.assertFalse(m1_gate["passed"])
+
+        # M5 passes when DI, EMA200, ER, ADX, ATR all agree
+        ok = find_latest_causal_setup(bars, base_ind, timeframe="M5", strict=True)
+        self.assertIsNotNone(ok)
+        assert ok is not None
+        self.assertEqual(ok["direction"], "SELL")
+
+        # Failing ER (<0.25) blocks signal
+        low_er = dict(base_ind)
+        low_er["er"] = np.full(n, 0.15)
+        self.assertIsNone(find_latest_causal_setup(bars, low_er, timeframe="M5", strict=True))
+
+        # Failing EMA200 (price above EMA200 for SELL) blocks signal
+        bad_e200 = dict(base_ind)
+        bad_e200["ema200"] = np.full(n, 3590.0)
+        self.assertIsNone(find_latest_causal_setup(bars, bad_e200, timeframe="M5", strict=True))
+
+        # Failing DI (+DI > -DI for SELL) blocks signal
+        bad_di = dict(base_ind)
+        bad_di["pdi"] = np.full(n, 30.0)
+        bad_di["mdi"] = np.full(n, 12.0)
+        self.assertIsNone(find_latest_causal_setup(bars, bad_di, timeframe="M5", strict=True))
+
+        # Causal HTF test: bullish already-closed H1 bars block M5 SELL
+        h1_start = start - timedelta(hours=80)
+        h1_bull = _make_bars_from_closes([3500.0 + i * 1.5 for i in range(90)], h1_start, step_minutes=60, spread=0.5)
+        self.assertIsNone(find_latest_causal_setup(bars, base_ind, timeframe="M5", htf_bars=h1_bull, htf_tf="H1", strict=True))
+        hc, hb = build_htf_bias_series(h1_bull, "H1")
+        self.assertEqual(int(hb[-1]), 1)
+        m5_gate = evaluate_gate_status(bars, base_ind, timeframe="M5", htf_close_ts=hc, htf_bias=hb)
+        self.assertTrue(m5_gate["enabled"])
+        self.assertEqual(m5_gate["htf_bias"], "Bullish")
 
     def test_classify_row_trend(self) -> None:
         bull = {
@@ -202,6 +267,8 @@ class LiveDeskTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', doc)
         self.assertIn("tog-hc", doc)
         self.assertIn("tog-lv", doc)
+        self.assertIn("tog-e200", doc)
+        self.assertIn("NEW_C", doc)
         self.assertNotIn("gold-api.com", doc)
         self.assertNotIn("SYNTHETIC DEMO", doc)
 

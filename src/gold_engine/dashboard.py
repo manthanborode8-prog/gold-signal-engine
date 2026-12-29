@@ -995,7 +995,7 @@ def render_dashboard_html(
       margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.5;
     }}
-    .wrap {{ max-width: 1020px; margin: 0 auto; padding: 24px 16px 48px; }}
+    .wrap {{ max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }}
     header {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }}
     h1 {{ margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }}
     h2 {{ margin: 0 0 8px; font-size: 1.05rem; }}

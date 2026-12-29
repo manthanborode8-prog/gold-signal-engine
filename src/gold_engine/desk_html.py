@@ -12,12 +12,12 @@ DESK_CSS = """
     .rib-item strong { color: #f8fafc; font-weight: 700; }
     .rib-lbl { color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.68rem; margin-right: 4px; }
     .desk-grid {
-      display: grid; grid-template-columns: minmax(0, 1fr) 238px; gap: 12px; align-items: stretch;
+      display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: stretch;
     }
-    @media (max-width: 820px) { .desk-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .desk-grid { grid-template-columns: 1fr; } }
     .desk-chart-wrap {
       background: #070b14; border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
     }
     .desk-chart-wrap.is-expanded {
       position: fixed; inset: 12px; z-index: 9999; background: #070b14;
@@ -52,6 +52,7 @@ DESK_CSS = """
     .ind-btn.on-e9 { color: #facc15; border-color: #facc15; background: rgba(250,204,21,0.1); }
     .ind-btn.on-e21 { color: #38bdf8; border-color: #38bdf8; background: rgba(56,189,248,0.1); }
     .ind-btn.on-e50 { color: #c084fc; border-color: #c084fc; background: rgba(192,132,252,0.1); }
+    .ind-btn.on-e200 { color: #f8fafc; border-color: #94a3b8; background: rgba(148,163,184,0.18); }
     .ind-btn.on-lv { color: #f8fafc; border-color: #eab308; background: rgba(234,179,8,0.14); }
     .ind-btn.on-hc { color: #38bdf8; border-color: #f97316; background: rgba(249,115,22,0.14); }
     #desk-svg {
@@ -69,17 +70,22 @@ DESK_CSS = """
     }
     .desk-matrix {
       background: #070b14; border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
     }
     .mx-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #cbd5e1; text-transform: uppercase; border-bottom: 1px solid #1e293b; padding-bottom: 5px; }
     .mx-row {
-      display: flex; align-items: center; justify-content: space-between; font-size: 0.77rem;
-      padding: 3px 4px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.77rem;
+      padding: 3px 4px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%; min-width: 0;
     }
     .mx-row:hover { background: #111827; }
     .mx-pill {
-      padding: 2px 9px; border-radius: 5px; font-size: 0.7rem; font-weight: 700; min-width: 62px; text-align: center;
+      padding: 2px 9px; border-radius: 5px; font-size: 0.7rem; font-weight: 700; min-width: 64px; text-align: center;
+      white-space: nowrap; flex-shrink: 0;
     }
+    .gate-grid { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .gate-chip { font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+    .gate-ok { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+    .gate-no { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
     .pill-bull { background: rgba(34,197,94,0.22); color: #4ade80; border: 1px solid rgba(34,197,94,0.45); }
     .pill-bear { background: rgba(239,68,68,0.22); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
     .pill-neut { background: rgba(234,179,8,0.18); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }
@@ -135,6 +141,7 @@ DESK_HTML = """
               <button type="button" id="tog-e9" class="ind-btn on-e9" aria-pressed="true" title="Toggle EMA 9">EMA 9</button>
               <button type="button" id="tog-e21" class="ind-btn on-e21" aria-pressed="true" title="Toggle EMA 21">EMA 21</button>
               <button type="button" id="tog-e50" class="ind-btn on-e50" aria-pressed="true" title="Toggle EMA 50">EMA 50</button>
+              <button type="button" id="tog-e200" class="ind-btn on-e200" aria-pressed="true" title="Toggle EMA 200 trend gate">EMA 200</button>
               <button type="button" id="tog-lv" class="ind-btn" aria-pressed="false" title="Show PDH/PDL and London H/L lines">Levels</button>
               <button type="button" id="tog-hc" class="ind-btn" aria-pressed="false" title="Colorblind-safe blue/amber palette">CB Mode</button>
               <span id="desk-live-badge" class="badge badge-info" style="font-size:0.66rem;padding:2px 7px;">MT5</span>
@@ -193,7 +200,7 @@ DESK_HTML = """
           <div class="range-track"><div id="mm-rfill" class="range-fill" style="width:0%;"></div></div>
         </div>
       </div>
-      <div class="muted" style="margin-top:6px;font-size:0.71rem;">Note: Fast desk rule (EMA 9/21/50 + MACD + RSI + ADX≥18) is for live momentum/levels only — real MT5 test (<code>$0.15</code> spread): M5 <strong>54.3%</strong> / PF 1.17 (1mo only), M15 47.4% / PF 0.99, H1 45.4% / PF 0.90. Validated swing engine is <strong>H4 trend_precision</strong> below (61.7% / PF 1.94). TP1=1R · TP2=2R · TP3=3R from closed candles (no repainting).</div>
+      <div class="muted" style="margin-top:6px;font-size:0.71rem;">Strict NEW_C rule (<code>+DI/-DI + EMA200 + ER≥0.25 + ADX≥22 + HTF + ATR≥6×cost, SL=2×ATR</code>) — real MT5 60/40 holdout (<code>$0.40/oz</code> cost): <strong>M5</strong> OOS 68.2% / PF 2.17 (n=22, DD 4.4R) · <strong>H1</strong> OOS 57.1% / PF 1.59 (n=21, DD 4.1R) · <strong>H4</strong> OOS 72.7% / PF 3.54 (n=11, DD 2.0R) · <strong>M1 blocked</strong> (OOS PF 0.74, -32.1R). Swing benchmark: <strong>H4 trend_precision</strong> below (n=115, 61.7% / PF 1.94). No repainting, zero fake signals.</div>
     </section>
 """
 
@@ -219,7 +226,7 @@ DESK_JS = """
   const badge = document.getElementById("desk-live-badge");
 
   let activeTf = "M5";
-  let showE9 = true, showE21 = true, showE50 = true, showLevels = false, cbMode = false, expanded = false;
+  let showE9 = true, showE21 = true, showE50 = true, showE200 = true, showLevels = false, cbMode = false, expanded = false;
   let viewCount = DEFAULT_VIEW;
   let panOffset = 0; // 0 = pinned to live right edge
   let fitSetupOnly = false;
@@ -420,6 +427,15 @@ DESK_JS = """
     if (showE9) drawLine("ema9", "#facc15");
     if (showE21) drawLine("ema21", "#38bdf8");
     if (showE50) drawLine("ema50", "#c084fc");
+    if (showE200) {
+      const pts = [];
+      cs.forEach((c, i) => {
+        if (c.ema200 !== null && c.ema200 !== undefined && Number.isFinite(Number(c.ema200))) {
+          pts.push(`${xp(i).toFixed(1)},${yp(Number(c.ema200)).toFixed(1)}`);
+        }
+      });
+      if (pts.length > 1) plotG.appendChild(el("polyline", { fill: "none", stroke: "#cbd5e1", "stroke-width": 1.35, "stroke-dasharray": "5,4", opacity: 0.78, points: pts.join(" ") }));
+    }
 
     // Signal arrow & TP/BE/SL hit dots
     if (setup && idxByT.has(setup.signal_time)) {
@@ -492,19 +508,37 @@ DESK_JS = """
     svg.setAttribute("aria-label", `${activeTf} XAUUSD chart showing ${cs.length} candles, trend ${data.trend}, last close ${lastC.c.toFixed(2)}.${setup ? ` Setup ${setup.direction} ${setup.status} Entry ${setup.entry}, SL ${setup.sl}, TP1 ${setup.tp1}.` : ""}`);
   }
 
-  function renderSetupBox(setup, tf) {
+  function renderSetupBox(setup, tf, gate, verifiedNote) {
     if (!mxSetup) return;
+    let chipsHtml = "";
+    if (gate && Array.isArray(gate.checks)) {
+      chipsHtml = `<div class="gate-grid">` + gate.checks.map(ch =>
+        `<span class="gate-chip ${ch.ok ? "gate-ok" : "gate-no"}" title="${ch.label}: ${ch.detail}">${ch.ok ? "✓" : "✗"} ${ch.label}</span>`
+      ).join("") + `</div>`;
+    }
+    const noteHtml = verifiedNote ? `<div class="muted" style="font-size:0.65rem;margin-top:4px;line-height:1.3;">${verifiedNote}</div>` : "";
+    if (gate && gate.enabled === false) {
+      mxSetup.innerHTML =
+        `<div style="color:#fca5a5;font-weight:800;margin-bottom:2px;">${tf} SIGNALS BLOCKED</div>` +
+        `<div class="muted" style="font-size:0.7rem;">No verified edge after spread. Switch to <strong>M5</strong>, <strong>H1</strong>, or <strong>H4</strong>.</div>` +
+        chipsHtml + noteHtml;
+      return;
+    }
     if (!setup) {
-      mxSetup.innerHTML = `<strong>${tf} Setup:</strong> No recent EMA/MACD signal in last 90 bars.`;
+      mxSetup.innerHTML =
+        `<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:2px;"><strong>${tf} WAIT</strong><span style="color:#facc15;font-weight:700;font-size:0.68rem;">NO TRADE</span></div>` +
+        `<div class="muted" style="font-size:0.69rem;">No high-confidence NEW_C setup passed all filters recently.</div>` +
+        chipsHtml + noteHtml;
       return;
     }
     const dc = setup.direction === "BUY" ? upCol() : dnCol();
     mxSetup.innerHTML =
-      `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><strong style="color:${dc}">${tf} ${setup.direction}</strong><span style="color:#facc15;font-weight:700">${setup.status}</span></div>` +
+      `<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;"><strong style="color:${dc}">${tf} ${setup.direction}</strong><span style="color:#facc15;font-weight:700;white-space:nowrap;">${setup.status}</span></div>` +
       `<div>Entry: <strong>${fmtP(setup.entry)}</strong> · SL: <span style="color:${dnCol()}">${fmtP(setup.sl)}</span></div>` +
       `<div>TP1: <span style="color:${upCol()}">${fmtP(setup.tp1)}</span> · TP2: <span style="color:${upCol()}">${fmtP(setup.tp2)}</span></div>` +
       `<div>TP3: <span style="color:${upCol()}">${fmtP(setup.tp3)}</span></div>` +
-      `<div class="muted" style="font-size:0.68rem;margin-top:2px;">${fmtIST(setup.signal_time)} IST (closed bar)</div>`;
+      `<div class="muted" style="font-size:0.66rem;margin-top:2px;">${fmtIST(setup.signal_time)} IST (closed bar)</div>` +
+      chipsHtml + noteHtml;
   }
 
   function redraw() {
@@ -560,7 +594,7 @@ DESK_JS = """
       if (!res.ok || data.error) throw new Error(data.error || "MT5 error");
       lastData = data;
       drawChart(data);
-      renderSetupBox(data.setup, activeTf);
+      renderSetupBox(data.setup, activeTf, data.gate, data.verified_note);
       if (indStrip && data.indicators) {
         const i = data.indicators;
         indStrip.textContent = `${activeTf} · ${data.trend} · RSI ${i.rsi ?? "—"} · MACD ${i.macd_hist ?? "—"} · ADX ${i.adx ?? "—"} · ER ${i.er ?? "—"} · ATR $${i.atr ?? "—"}`;
@@ -653,13 +687,14 @@ DESK_JS = """
   bindTog("tog-e9", "on-e9", () => showE9, v => showE9 = v);
   bindTog("tog-e21", "on-e21", () => showE21, v => showE21 = v);
   bindTog("tog-e50", "on-e50", () => showE50, v => showE50 = v);
+  bindTog("tog-e200", "on-e200", () => showE200, v => showE200 = v);
   bindTog("tog-lv", "on-lv", () => showLevels, v => showLevels = v, v => {
     try { localStorage.setItem("desk_show_levels", v ? "1" : "0"); } catch {}
   });
   bindTog("tog-hc", "on-hc", () => cbMode, v => cbMode = v, v => {
     try { localStorage.setItem("desk_cb_mode", v ? "1" : "0"); } catch {}
     applyThemeButtons();
-    if (lastData) renderSetupBox(lastData.setup, activeTf);
+    if (lastData) renderSetupBox(lastData.setup, activeTf, lastData.gate, lastData.verified_note);
   });
 
   const on = (id, fn) => { const n = document.getElementById(id); if (n) n.addEventListener("click", fn); };

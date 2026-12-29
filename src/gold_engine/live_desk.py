@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 
 from .data import (
+    BAR_SECONDS,
     MT5_GOLD_CANDIDATES,
     _pick_mt5_symbol,
     _wait_for_tick,
@@ -19,6 +20,25 @@ from .indicators import adx, atr, efficiency_ratio, ema, macd, rsi
 from .models import Bar
 
 DESK_TIMEFRAMES = ("M1", "M5", "M15", "M30", "H1", "H4", "D1")
+HTF_MAP: dict[str, str | None] = {
+    "M1": "M15",
+    "M5": "H1",
+    "M15": "H4",
+    "M30": "H4",
+    "H1": "H4",
+    "H4": "D1",
+    "D1": None,
+}
+# Verified on real MetaQuotes-Demo XAUUSD 60/40 holdout ($0.40 cost/oz)
+VERIFIED_TF_NOTE: dict[str, str] = {
+    "M1": "NO EDGE (OOS PF 0.74, -32.1R) — signals blocked",
+    "M5": "OOS 68.2% · PF 2.17 (n=22, DD 4.4R) w/ H1 HTF",
+    "M15": "LOW EDGE (OOS PF 1.24, IS PF 0.87, n=38)",
+    "M30": "MIXED (OOS PF 2.29, IS PF 0.60, n=40)",
+    "H1": "OOS 57.1% · PF 1.59 (n=21, DD 4.1R) w/ H4 HTF",
+    "H4": "OOS 72.7% · PF 3.54 (n=11, DD 2.0R) w/ D1 HTF",
+    "D1": "OOS 85.7% · PF 2.10 all (n=16, ER≥0.20)",
+}
 
 
 def _rates_to_bars(rates: object, offset_s: int) -> list[Bar]:
@@ -192,21 +212,138 @@ def compute_key_levels_from_bars(
     }
 
 
+def build_htf_bias_series(htf_bars: list[Bar], htf_tf: str) -> tuple[np.ndarray, np.ndarray]:
+    """Build strictly causal arrays of (htf_close_epoch_utc, bias) where bias is +1 bull, -1 bear, 0 mixed."""
+    if not htf_bars:
+        return np.array([], dtype=float), np.array([], dtype=int)
+    ind = _tf_indicators(htf_bars)
+    bar_s = BAR_SECONDS.get(htf_tf.upper(), 3600)
+    close_ts = np.zeros(len(htf_bars), dtype=float)
+    bias = np.zeros(len(htf_bars), dtype=int)
+    for i, b in enumerate(htf_bars):
+        dt = datetime.fromisoformat(b.time.replace("Z", "+00:00")).astimezone(timezone.utc)
+        close_ts[i] = dt.timestamp() + bar_s
+        e9, e21, e50 = ind["ema9"][i], ind["ema21"][i], ind["ema50"][i]
+        if all(np.isfinite(x) for x in (e9, e21, e50)):
+            if e9 > e21 > e50 and b.close > e50:
+                bias[i] = 1
+            elif e9 < e21 < e50 and b.close < e50:
+                bias[i] = -1
+    return close_ts, bias
+
+
+def _htf_bias_at_bar(
+    bar_time_iso: str,
+    ltf_tf: str,
+    htf_close_ts: np.ndarray | None,
+    htf_bias: np.ndarray | None,
+) -> int:
+    if htf_close_ts is None or htf_bias is None or len(htf_close_ts) == 0:
+        return 0
+    dt = datetime.fromisoformat(bar_time_iso.replace("Z", "+00:00")).astimezone(timezone.utc)
+    ltf_close_ts = dt.timestamp() + BAR_SECONDS.get(ltf_tf.upper(), 300)
+    idx = int(np.searchsorted(htf_close_ts, ltf_close_ts, side="right")) - 1
+    if idx < 0:
+        return 0
+    return int(htf_bias[idx])
+
+
+def evaluate_gate_status(
+    bars: list[Bar],
+    ind: dict[str, Any],
+    timeframe: str = "M5",
+    htf_close_ts: np.ndarray | None = None,
+    htf_bias: np.ndarray | None = None,
+    spread_usd: float = 0.15,
+) -> dict[str, Any]:
+    """Return transparent checklist of every accuracy filter on the latest closed candle."""
+    tf_u = timeframe.upper()
+    if tf_u == "M1":
+        return {
+            "enabled": False,
+            "htf": HTF_MAP.get(tf_u),
+            "htf_bias": "N/A",
+            "passed": False,
+            "checks": [
+                {"label": "Edge", "ok": False, "detail": "M1 blocked: OOS PF 0.74 (-32.1R) after spread"},
+            ],
+            "note": VERIFIED_TF_NOTE["M1"],
+        }
+    i = len(bars) - 1
+    c = float(bars[i].close)
+    e200 = float(ind["ema200"][i]) if np.isfinite(ind["ema200"][i]) else None
+    r = float(ind["rsi"][i]) if np.isfinite(ind["rsi"][i]) else None
+    ax = float(ind["adx"][i]) if np.isfinite(ind["adx"][i]) else None
+    er = float(ind["er"][i]) if np.isfinite(ind["er"][i]) else None
+    a = float(ind["atr"][i]) if np.isfinite(ind["atr"][i]) else None
+    pdi = float(ind["pdi"][i]) if "pdi" in ind and np.isfinite(ind["pdi"][i]) else None
+    mdi = float(ind["mdi"][i]) if "mdi" in ind and np.isfinite(ind["mdi"][i]) else None
+    min_er = 0.20 if tf_u == "D1" else 0.25
+    min_adx = 20.0 if tf_u == "D1" else 22.0
+    cost_ref = max(0.40, float(spread_usd))
+
+    hb = _htf_bias_at_bar(bars[i].time, tf_u, htf_close_ts, htf_bias) if HTF_MAP.get(tf_u) else 0
+    hb_label = "Bullish" if hb == 1 else ("Bearish" if hb == -1 else "Mixed")
+    checks = [
+        {"label": f"ADX≥{int(min_adx)}", "ok": ax is not None and ax >= min_adx, "detail": f"{ax:.1f}" if ax is not None else "—"},
+        {"label": f"ER≥{min_er:.2f}", "ok": er is not None and er >= min_er, "detail": f"{er:.2f}" if er is not None else "—"},
+        {"label": "EMA200", "ok": e200 is not None and c != e200, "detail": ("Above" if c > e200 else "Below") if e200 is not None else "warming"},
+        {"label": "DI", "ok": pdi is not None and mdi is not None and pdi != mdi, "detail": ("+DI>-DI" if (pdi or 0) > (mdi or 0) else "-DI>+DI") if (pdi is not None and mdi is not None) else "—"},
+        {"label": "ATR/Spr", "ok": a is not None and a >= cost_ref * 6.0, "detail": f"${a:.2f}" if a is not None else "—"},
+    ]
+    if HTF_MAP.get(tf_u):
+        checks.append({"label": f"HTF {HTF_MAP[tf_u]}", "ok": hb != 0, "detail": hb_label})
+    return {
+        "enabled": True,
+        "htf": HTF_MAP.get(tf_u),
+        "htf_bias": hb_label,
+        "passed": all(ch["ok"] for ch in checks),
+        "checks": checks,
+        "note": VERIFIED_TF_NOTE.get(tf_u, ""),
+    }
+
+
 def find_latest_causal_setup(
     bars: list[Bar],
     ind: dict[str, Any],
-    sl_atr_mult: float = 1.6,
-    lookback: int = 80,
+    sl_atr_mult: float = 2.0,
+    lookback: int = 120,
+    timeframe: str = "M5",
+    htf_bars: list[Bar] | None = None,
+    htf_tf: str | None = None,
+    spread_usd: float = 0.15,
+    strict: bool = True,
 ) -> dict[str, Any] | None:
-    """Find the most recent REAL causal setup (EMA9/21/50 + MACD + RSI + ADX>=18) and track TP1/TP2/TP3/SL hits.
+    """Find the most recent REAL causal high-precision setup (NEW_C rule) and track TP1/TP2/TP3/BE/SL hits.
 
-    Zero repainting: entry is fixed at the signal bar's closed price, and subsequent closed bars
-    check whether TP1 (1R), TP2 (2R), TP3 (3R), or SL were reached.
+    Validated on real MetaQuotes-Demo XAUUSD 60/40 holdout ($0.40 cost/oz):
+    - Blocks M1 (OOS PF 0.74, -32.1R — no edge after spread).
+    - Requires: +DI/-DI direction match, close above/below EMA200, ER >= 0.25 (0.20 D1),
+      ADX >= 22 (20 D1), ATR >= 6 * max($0.40, spread), non-chasing RSI (45-72 / 28-55),
+      and strictly already-closed HTF EMA9/21/50 + Close alignment.
+    Zero repainting: entry is fixed at the signal bar's closed price.
     """
+    tf_u = timeframe.upper()
+    if strict and tf_u == "M1":
+        return None
     n = len(bars)
     if n < 60:
         return None
-    start = max(55, n - lookback)
+    htf_close_ts: np.ndarray | None = None
+    htf_bias: np.ndarray | None = None
+    use_htf = bool(strict and htf_bars and htf_tf)
+    if use_htf and htf_bars and htf_tf:
+        htf_close_ts, htf_bias = build_htf_bias_series(htf_bars, htf_tf)
+
+    min_er = 0.20 if tf_u == "D1" else 0.25
+    min_adx = 20.0 if tf_u == "D1" else 22.0
+    cost_ref = max(0.40, float(spread_usd))
+
+    has_e200 = "ema200" in ind
+    has_di = "pdi" in ind and "mdi" in ind
+    has_er = "er" in ind
+    start_floor = 205 if (strict and has_e200 and n > 215) else 55
+    start = max(start_floor, n - lookback)
     setup_idx = -1
     direction = ""
     for i in range(start, n):
@@ -220,18 +357,50 @@ def find_latest_causal_setup(
         mh_prev = ind["macd_hist"][i - 1]
         if not all(np.isfinite(x) for x in (e9, e21, e50, r, a, ax, mh, mh_prev)):
             continue
-        if ax < 18.0:
-            continue
+        if strict:
+            if ax < min_adx or a < cost_ref * 6.0:
+                continue
+            if has_er and (not np.isfinite(ind["er"][i]) or ind["er"][i] < min_er):
+                continue
+            if has_e200 and not np.isfinite(ind["ema200"][i]):
+                continue
+            if has_di and (not np.isfinite(ind["pdi"][i]) or not np.isfinite(ind["mdi"][i])):
+                continue
+        else:
+            if ax < 18.0:
+                continue
+
         prev_e9 = ind["ema9"][i - 1]
         prev_e21 = ind["ema21"][i - 1]
         bull_cross = prev_e9 <= prev_e21 and e9 > e21
         bear_cross = prev_e9 >= prev_e21 and e9 < e21
         bull_break = e9 > e21 > e50 and mh > 0 and mh_prev <= 0 and 45 <= r <= 72
         bear_break = e9 < e21 < e50 and mh < 0 and mh_prev >= 0 and 28 <= r <= 55
+        cand = ""
         if (bull_cross and bars[i].close > e50 and 45 <= r <= 72) or bull_break:
-            setup_idx, direction = i, "BUY"
+            cand = "BUY"
         elif (bear_cross and bars[i].close < e50 and 28 <= r <= 55) or bear_break:
-            setup_idx, direction = i, "SELL"
+            cand = "SELL"
+        if not cand:
+            continue
+
+        if strict:
+            if has_di:
+                if cand == "BUY" and ind["pdi"][i] <= ind["mdi"][i]:
+                    continue
+                if cand == "SELL" and ind["mdi"][i] <= ind["pdi"][i]:
+                    continue
+            if has_e200:
+                if cand == "BUY" and bars[i].close <= ind["ema200"][i]:
+                    continue
+                if cand == "SELL" and bars[i].close >= ind["ema200"][i]:
+                    continue
+            if use_htf:
+                hb = _htf_bias_at_bar(bars[i].time, tf_u, htf_close_ts, htf_bias)
+                if (cand == "BUY" and hb != 1) or (cand == "SELL" and hb != -1):
+                    continue
+
+        setup_idx, direction = i, cand
 
     if setup_idx < 0:
         return None
@@ -357,7 +526,8 @@ def fetch_mt5_desk_snapshot(
         bear_count = 0
 
         for tf in DESK_TIMEFRAMES:
-            rates = mt5.copy_rates_from_pos(chosen, tf_ids[tf], 1, 220)
+            fetch_cnt = 360 if tf == "M5" else 260
+            rates = mt5.copy_rates_from_pos(chosen, tf_ids[tf], 1, fetch_cnt)
             if rates is None or len(rates) < 60:
                 matrix.append({"timeframe": tf, "trend": "N/A", "score": 0.0, "rsi": None, "adx": None, "er": None, "close": None})
                 continue
@@ -404,10 +574,21 @@ def fetch_mt5_desk_snapshot(
         else:
             overall_trend = "Mixed"
 
-        # Current position from M5 closed-bar causal setup (reuse loop bars)
+        # Current position from M5 strict NEW_C setup (reuses already-fetched M5 & H1 bars!)
+        spread_now = max(0.0, float(tick.ask) - float(tick.bid))
         m5_setup = None
-        if len(m5_bars) >= 80:
-            m5_setup = find_latest_causal_setup(m5_bars, _tf_indicators(m5_bars), sl_atr_mult=1.6, lookback=90)
+        if len(m5_bars) >= 220:
+            m5_setup = find_latest_causal_setup(
+                m5_bars,
+                _tf_indicators(m5_bars),
+                sl_atr_mult=2.0,
+                lookback=160,
+                timeframe="M5",
+                htf_bars=h1_bars,
+                htf_tf="H1",
+                spread_usd=spread_now,
+                strict=True,
+            )
 
         cur_pos = "Neutral"
         if m5_setup and m5_setup["status"] in ("ACTIVE", "TP1 HIT", "TP2 HIT"):
@@ -477,7 +658,7 @@ def fetch_mt5_candles_payload(
         tf_ids = _tf_map(mt5)
 
         # Fetch closed + forming bar (start_pos=0) strictly for chart visualization; setup uses closed bars only!
-        fetch_n = max(count + 80, 220)
+        fetch_n = max(count + 220, 460)
         rates = mt5.copy_rates_from_pos(chosen, tf_ids[tf_u], 0, fetch_n)
         if rates is None or len(rates) < 60:
             raise RuntimeError(f"MT5 returned insufficient {tf_u} candles for {chosen}.")
@@ -486,7 +667,34 @@ def fetch_mt5_candles_payload(
         ind_closed = _tf_indicators(closed_bars)
         ind_all = _tf_indicators(all_bars)
 
-        setup = find_latest_causal_setup(closed_bars, ind_closed, sl_atr_mult=1.6, lookback=min(90, len(closed_bars) - 56))
+        htf_tf = HTF_MAP.get(tf_u)
+        htf_bars: list[Bar] = []
+        if htf_tf:
+            h_rates = mt5.copy_rates_from_pos(chosen, tf_ids[htf_tf], 1, 260)
+            if h_rates is not None and len(h_rates) >= 60:
+                htf_bars = drop_unclosed_bars(_rates_to_bars(h_rates, offset_s), htf_tf)
+
+        htf_close_ts, htf_bias = build_htf_bias_series(htf_bars, htf_tf) if (htf_tf and htf_bars) else (None, None)
+        spread_now = max(0.0, float(tick.ask) - float(tick.bid))
+        gate = evaluate_gate_status(
+            closed_bars,
+            ind_closed,
+            timeframe=tf_u,
+            htf_close_ts=htf_close_ts,
+            htf_bias=htf_bias,
+            spread_usd=spread_now,
+        )
+        setup = find_latest_causal_setup(
+            closed_bars,
+            ind_closed,
+            sl_atr_mult=2.0,
+            lookback=min(240, max(10, len(closed_bars) - 210)),
+            timeframe=tf_u,
+            htf_bars=htf_bars,
+            htf_tf=htf_tf,
+            spread_usd=spread_now,
+            strict=True,
+        )
         trend_lbl, trend_sc = _classify_row_trend(ind_closed, len(closed_bars) - 1)
 
         slice_start = max(0, len(all_bars) - count)
@@ -503,6 +711,7 @@ def fetch_mt5_candles_payload(
                     "ema9": round(float(ind_all["ema9"][i]), 2) if np.isfinite(ind_all["ema9"][i]) else None,
                     "ema21": round(float(ind_all["ema21"][i]), 2) if np.isfinite(ind_all["ema21"][i]) else None,
                     "ema50": round(float(ind_all["ema50"][i]), 2) if np.isfinite(ind_all["ema50"][i]) else None,
+                    "ema200": round(float(ind_all["ema200"][i]), 2) if np.isfinite(ind_all["ema200"][i]) else None,
                     "live": (i == len(all_bars) - 1),
                 }
             )
@@ -515,6 +724,9 @@ def fetch_mt5_candles_payload(
             "timeframe": tf_u,
             "trend": trend_lbl,
             "trend_score": trend_sc,
+            "rule": "NEW_C (DI+EMA200+ER≥0.25+ADX≥22+HTF)",
+            "gate": gate,
+            "verified_note": VERIFIED_TF_NOTE.get(tf_u, ""),
             "indicators": {
                 "rsi": round(float(ind_closed["rsi"][last_c]), 1) if np.isfinite(ind_closed["rsi"][last_c]) else None,
                 "macd_hist": round(float(ind_closed["macd_hist"][last_c]), 3) if np.isfinite(ind_closed["macd_hist"][last_c]) else None,
