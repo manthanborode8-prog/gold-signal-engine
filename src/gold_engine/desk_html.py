@@ -22,14 +22,15 @@ DESK_CSS = """
       padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden;
     }
     .desk-chart-wrap.is-expanded {
-      position: fixed; inset: 12px; z-index: 9999; background: #09090b;
-      border: 2px solid #f59e0b; box-shadow: 0 20px 60px rgba(0,0,0,0.9);
-      padding: 14px; overflow: auto;
-      animation: expandIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      position: fixed; inset: 14px; z-index: 10000; background: #09090b;
+      border: 2px solid #f59e0b; border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.92);
+      padding: 16px; overflow: auto;
+      animation: expandIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     @keyframes expandIn {
-      from { opacity: 0; transform: scale(0.96); }
-      to { opacity: 1; transform: scale(1); }
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: none; }
     }
     @keyframes liveRing {
       0% { opacity: 0.9; transform: scale(1); }
@@ -64,7 +65,8 @@ DESK_CSS = """
     }
     .desk-chart-wrap.is-expanded #desk-svg { flex: 1 1 auto; min-height: 70vh; max-height: 78vh; }
     .desk-backdrop {
-      display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 9998;
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 9990;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
     }
     .desk-backdrop.open { display: block; }
     .desk-toolbar {
@@ -601,8 +603,9 @@ DESK_JS = """
         plotG.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#38bdf8", "stroke-width": 2.1, filter: "url(#cyan-glow)" }));
         const shortLbl = `${nlv.label.replace(" so far", "")} ${Number(nlv.price).toFixed(2)}`;
         const pillW = Math.min(176, Math.max(96, shortLbl.length * 6.5 + 18));
-        const px = Math.max(PL + 4, W - PR - pillW - 4);
-        plotG.appendChild(el("rect", { x: px, y: y - 10, width: pillW, height: 20, rx: 10, fill: "#0284c7", stroke: "#7dd3fc", "stroke-width": 1.1, filter: "url(#cyan-glow)" }));
+        // Anchor left so glowing cyan pill never covers the live right-edge candles
+        const px = PL + 6;
+        plotG.appendChild(el("rect", { x: px, y: y - 10, width: pillW, height: 20, rx: 10, fill: "#0284c7", stroke: "#7dd3fc", "stroke-width": 1.1, opacity: 0.94, filter: "url(#cyan-glow)" }));
         plotG.appendChild(el("text", { x: px + pillW / 2, y: y + 3.6, fill: "#f8fafc", "font-size": 9.8, "font-weight": 800, "text-anchor": "middle" }, shortLbl));
       }
     }
@@ -855,8 +858,25 @@ DESK_JS = """
     announce("Reset chart to default 110 live candles");
   }
 
+  const wrapPlaceholder = document.createComment("desk-chart-home");
   function toggleExpand(forceState) {
     expanded = typeof forceState === "boolean" ? forceState : !expanded;
+    if (wrap) {
+      if (expanded) {
+        if (backdrop && backdrop.parentNode !== document.body) document.body.appendChild(backdrop);
+        if (wrap.parentNode !== document.body && wrap.parentNode) {
+          wrap.parentNode.insertBefore(wrapPlaceholder, wrap);
+          document.body.appendChild(wrap);
+        }
+        document.body.style.overflow = "hidden";
+      } else {
+        if (wrapPlaceholder.parentNode) {
+          wrapPlaceholder.parentNode.insertBefore(wrap, wrapPlaceholder);
+          wrapPlaceholder.parentNode.removeChild(wrapPlaceholder);
+        }
+        document.body.style.overflow = "";
+      }
+    }
     applyThemeButtons();
     if (expanded) svg.focus();
     redraw();

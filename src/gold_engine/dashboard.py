@@ -1036,11 +1036,11 @@ def render_dashboard_html(
     .tab-pane.active {{ display: block; animation: paneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }}
     @keyframes paneIn {{
       from {{ opacity: 0; transform: translateY(8px); }}
-      to {{ opacity: 1; transform: translateY(0); }}
+      to {{ opacity: 1; transform: none; }}
     }}
     @keyframes cardRise {{
       from {{ opacity: 0; transform: translateY(10px) scale(0.992); }}
-      to {{ opacity: 1; transform: translateY(0) scale(1); }}
+      to {{ opacity: 1; transform: none; }}
     }}
     @keyframes flashUp {{
       0% {{ text-shadow: 0 0 18px rgba(16,185,129,0.9); color: #34d399; transform: scale(1.03); }}
@@ -1065,7 +1065,7 @@ def render_dashboard_html(
     .btn-amber {{ transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.18s ease; }}
     .btn-amber:hover {{ transform: translateY(-1px); box-shadow: 0 4px 14px rgba(245,158,11,0.35); }}
     .card, .panel {{
-      animation: cardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: cardRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }}
     .card:hover, .panel:hover {{ border-color: #3f3f46; }}
