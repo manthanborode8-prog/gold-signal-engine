@@ -51,6 +51,9 @@ class Mt5AndStalenessTests(unittest.TestCase):
             compute_server_utc_offset_seconds(0.0, now_utc_epoch=now_utc, explicit_offset_hours=3.0),
             10800,
         )
+        # Cached 13.25h-old tick (like right after PC wake-up) must be rejected, not fake UTC-11.25!
+        with self.assertRaises(ValueError):
+            compute_server_utc_offset_seconds(now_utc - 11.25 * 3600, now_utc_epoch=now_utc)
 
     def test_drop_unclosed_bars(self) -> None:
         now = datetime(2026, 12, 28, 14, 30, tzinfo=timezone.utc)
@@ -112,9 +115,15 @@ class Mt5AndStalenessTests(unittest.TestCase):
             live_tick=LiveTick(time="2026-12-28T12:00:00+00:00", bid=3600.0, ask=3600.3, mid=3600.15, spread=0.3),
         )
         sig = generate_latest_signal(ds)
-        html_doc = render_dashboard_html(ds.bars, sig, None, [])
+        mtf = [
+            {"timeframe": "H1", "bar_time": "2026-12-29T15:00:00+00:00", "price": 3563.38, "ema_50": 3604.02, "rsi": 27.2, "adx": 18.3, "er": 0.25, "bias": "BEARISH", "action": "NEUTRAL", "grade": "NO_TRADE", "reason": "ADX < 22"},
+        ]
+        html_doc = render_dashboard_html(ds.bars, sig, None, [], mtf_overview=mtf)
         self.assertNotIn("api.gold-api.com", html_doc)
         self.assertIn("/api/live", html_doc)
+        self.assertIn("/api/state", html_doc)
+        self.assertIn("Multi-Timeframe Live Indicators", html_doc)
+        self.assertIn("BEARISH BIAS", html_doc)
         self.assertIn("MACRO: DELAYED YAHOO", html_doc)
         self.assertIn("stale-banner", html_doc)
         self.assertIn("MT5: XAUUSDm", html_doc)

@@ -6,6 +6,8 @@ import argparse
 import csv
 import functools
 import json
+import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -238,20 +240,118 @@ def _add_common_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--min-grade", default=None, choices=["A", "B", "C"])
 
 
-def _make_server_handler(docs_dir: str, mt5_symbol: str | None, server_utc_offset: float | None):
+def _build_mtf_overview(
+    symbol: str,
+    source: str,
+    mt5_symbol: str | None,
+    server_utc_offset: float | None,
+    preset: str,
+) -> list[dict[str, object]]:
+    """Compute closed-bar indicator bias + strict signal across H1, H4, and D1."""
+    overview: list[dict[str, object]] = []
+    cfg = get_preset_config(preset)
+    for tf in ("H1", "H4", "D1"):
+        try:
+            ds = load_market_data(
+                symbol=symbol,
+                timeframe=tf,
+                bars=500,
+                source=source,
+                include_macro=False,
+                mt5_symbol=mt5_symbol,
+                server_utc_offset_hours=server_utc_offset,
+            )
+            sig = generate_latest_signal(ds, config=cfg)
+            trd = next(c for c in sig.components if c.name == "trend")
+            mom = next(c for c in sig.components if c.name == "momentum")
+            e12 = float(trd.metrics.get("ema_12", sig.price))
+            e26 = float(trd.metrics.get("ema_26", sig.price))
+            e50 = float(trd.metrics.get("ema_50", sig.price))
+            bias = "BULLISH" if (e12 > e26 > e50) else ("BEARISH" if (e12 < e26 < e50) else "MIXED")
+            overview.append(
+                {
+                    "timeframe": tf,
+                    "bar_time": sig.bar_time,
+                    "price": round(sig.price, 2),
+                    "ema_50": round(e50, 2),
+                    "rsi": float(mom.metrics.get("rsi_14", 50.0)),
+                    "adx": sig.regime.adx,
+                    "er": sig.regime.efficiency_ratio,
+                    "bias": bias,
+                    "action": sig.action,
+                    "grade": sig.grade,
+                    "reason": sig.reasons[0] if sig.reasons else "",
+                }
+            )
+        except Exception as exc:
+            overview.append(
+                {
+                    "timeframe": tf,
+                    "bar_time": "",
+                    "price": 0.0,
+                    "ema_50": None,
+                    "rsi": 50.0,
+                    "adx": 0.0,
+                    "er": 0.0,
+                    "bias": "MIXED",
+                    "action": "NEUTRAL",
+                    "grade": "NO_TRADE",
+                    "reason": f"Unavailable: {str(exc)[:60]}",
+                }
+            )
+    return overview
+
+
+_MT5_LOCK = threading.Lock()
+
+
+def _make_server_handler(
+    docs_dir: str,
+    reports_dir: str,
+    mt5_symbol: str | None,
+    server_utc_offset: float | None,
+    state_lock: threading.Lock,
+    state: dict[str, object],
+):
     class DashboardHandler(SimpleHTTPRequestHandler):
         def do_GET(self) -> None:
-            if self.path.split("?", 1)[0] == "/api/live":
+            route = self.path.split("?", 1)[0]
+            if route == "/api/live":
                 try:
-                    tick = fetch_mt5_live_tick(
-                        mt5_symbol=mt5_symbol,
-                        server_utc_offset_hours=server_utc_offset,
-                    )
+                    with _MT5_LOCK:
+                        tick = fetch_mt5_live_tick(
+                            mt5_symbol=mt5_symbol,
+                            server_utc_offset_hours=server_utc_offset,
+                        )
                     body = json.dumps(tick).encode("utf-8")
                     self.send_response(200)
                 except Exception as exc:
                     body = json.dumps({"error": str(exc), "stale": True, "source": "mt5"}).encode("utf-8")
                     self.send_response(503)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if route == "/api/state":
+                with state_lock:
+                    payload = dict(state)
+                if not payload:
+                    latest_json = Path(reports_dir) / "latest_signal.json"
+                    if latest_json.exists():
+                        try:
+                            j = json.loads(latest_json.read_text(encoding="utf-8"))
+                            payload = {
+                                "bar_time": j.get("bar_time", ""),
+                                "generated_at": j.get("generated_at", ""),
+                                "action": j.get("action", ""),
+                                "price": j.get("price"),
+                            }
+                        except Exception:
+                            pass
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(body)))
@@ -281,12 +381,19 @@ def main(argv: list[str] | None = None) -> int:
     run_p.add_argument("--notify", action="store_true", help="Send optional Telegram/Discord alerts")
     run_p.add_argument("--notify-only-actionable", action="store_true")
 
-    serve_p = sub.add_parser("serve", help="Serve docs/ dashboard with live /api/live MT5 ticks")
+    serve_p = sub.add_parser("serve", help="Serve docs/ dashboard with live /api/live MT5 ticks and auto-refresh")
     serve_p.add_argument("--docs-dir", default="docs")
+    serve_p.add_argument("--reports-dir", default="reports")
     serve_p.add_argument("--host", default="127.0.0.1")
     serve_p.add_argument("--port", type=int, default=8787)
     serve_p.add_argument("--mt5-symbol", default=None)
     serve_p.add_argument("--server-utc-offset", type=float, default=None)
+    serve_p.add_argument("--timeframe", default="H4", choices=["M15", "M30", "H1", "H4", "D1"])
+    serve_p.add_argument("--bars", type=int, default=5000)
+    serve_p.add_argument("--preset", default="trend_precision")
+    serve_p.add_argument("--exit-mode", default="partial_1r")
+    serve_p.add_argument("--refresh-seconds", type=int, default=60)
+    serve_p.add_argument("--no-auto-refresh", action="store_true")
 
     bt_p = sub.add_parser("backtest", help="Run strict walk-forward out-of-sample backtest")
     _add_common_args(bt_p)
@@ -316,16 +423,82 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "serve":
         docs_path = Path(args.docs_dir).resolve()
-        if not docs_path.exists():
-            raise FileNotFoundError(f"Dashboard directory not found: {docs_path}. Run 'gold-engine run --build-docs' first.")
-        handler = _make_server_handler(str(docs_path), args.mt5_symbol, args.server_utc_offset)
+        docs_path.mkdir(parents=True, exist_ok=True)
+        reports_path = Path(args.reports_dir).resolve()
+        reports_path.mkdir(parents=True, exist_ok=True)
+        state_lock = threading.Lock()
+        state: dict[str, object] = {}
+        stop_evt = threading.Event()
+
+        def _refresh_once(last_stamp: str) -> str:
+            with _MT5_LOCK:
+                mtf = _build_mtf_overview("XAUUSD", "mt5", args.mt5_symbol, args.server_utc_offset, args.preset)
+            stamp = "|".join(f"{m['timeframe']}:{m['bar_time']}" for m in mtf)
+            if stamp == last_stamp and (docs_path / "index.html").exists():
+                return last_stamp
+            cfg_s = get_preset_config(args.preset)
+            with _MT5_LOCK:
+                ds_s = load_market_data(
+                    symbol="XAUUSD",
+                    timeframe=args.timeframe,
+                    bars=args.bars,
+                    source="mt5",
+                    mt5_symbol=args.mt5_symbol,
+                    server_utc_offset_hours=args.server_utc_offset,
+                )
+            sig_s = generate_latest_signal(ds_s, config=cfg_s)
+            bt_s, mk_s = run_walk_forward_backtest(
+                ds_s,
+                config=cfg_s,
+                warmup_bars=220,
+                retrain_every=max(24, len(ds_s.bars) // 60),
+                max_hold_bars=24 if ds_s.timeframe == "H1" else (20 if ds_s.timeframe == "H4" else 15),
+                exit_mode=args.exit_mode,
+            )
+            (reports_path / "latest_signal.json").write_text(json.dumps(sig_s.to_dict(), indent=2), encoding="utf-8")
+            (reports_path / "LATEST_SIGNAL.md").write_text(_render_markdown(sig_s, bt_s), encoding="utf-8")
+            (reports_path / "backtest_summary.json").write_text(json.dumps(bt_s.to_dict(), indent=2), encoding="utf-8")
+            hist = _append_history(reports_path / "signal_history.csv", sig_s)
+            write_dashboard(docs_path / "index.html", ds_s.bars, sig_s, bt_s, mk_s, history_rows=hist, mtf_overview=mtf)
+            with state_lock:
+                state.update(
+                    {
+                        "bar_time": sig_s.bar_time,
+                        "generated_at": sig_s.generated_at,
+                        "action": sig_s.action,
+                        "price": round(sig_s.price, 2),
+                        "mtf_stamp": stamp,
+                    }
+                )
+            return stamp
+
+        def _auto_loop() -> None:
+            last_stamp = ""
+            while not stop_evt.is_set():
+                try:
+                    last_stamp = _refresh_once(last_stamp)
+                except Exception:
+                    pass
+                stop_evt.wait(max(20, int(args.refresh_seconds)))
+
+        if not args.no_auto_refresh:
+            t = threading.Thread(target=_auto_loop, daemon=True)
+            t.start()
+
+        handler = _make_server_handler(
+            str(docs_path), str(reports_path), args.mt5_symbol, args.server_utc_offset, state_lock, state
+        )
         server = ThreadingHTTPServer((args.host, args.port), handler)
-        print(f"Serving MT5 dashboard at http://{args.host}:{args.port}/ (live ticks at /api/live). Press Ctrl+C to stop.")
+        print(
+            f"Serving MT5 dashboard at http://{args.host}:{args.port}/ "
+            "(live ticks at /api/live, auto-refresh on new closed bar). Press Ctrl+C to stop."
+        )
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
         finally:
+            stop_evt.set()
             server.server_close()
         return 0
 
@@ -452,6 +625,11 @@ def main(argv: list[str] | None = None) -> int:
         history_rows = _append_history(rdir / "signal_history.csv", signal)
 
     if args.build_docs:
+        mtf_ov = (
+            _build_mtf_overview(args.symbol, args.source, args.mt5_symbol, args.server_utc_offset, args.preset)
+            if args.source == "mt5"
+            else None
+        )
         write_dashboard(
             Path(args.docs_dir) / "index.html",
             ds.bars,
@@ -459,6 +637,7 @@ def main(argv: list[str] | None = None) -> int:
             bt_summary,
             markers,
             history_rows=history_rows,
+            mtf_overview=mtf_ov,
         )
 
     if args.notify:

@@ -265,7 +265,9 @@ def _build_live_chart_script(
         "macroSource": signal.macro_source,
         "serverUtcOffset": signal.server_utc_offset_hours,
         "barTime": signal.bar_time,
+        "generatedAt": signal.generated_at,
         "timeframe": signal.timeframe,
+        "mtfStamp": signal.bar_time,
         "isStale": signal.is_stale,
         "staleReason": signal.stale_reason,
         "liveTick": signal.live_tick.to_dict() if signal.live_tick is not None else None,
@@ -753,9 +755,70 @@ def _build_live_chart_script(
   pollMt5Live();
   setInterval(pollMt5Live, 2000);
   setInterval(evaluateClientStaleness, 5000);
+  async function checkNewBar() {{
+    if (window.location.protocol === "file:") return;
+    try {{
+      const res = await fetch("/api/state", {{ cache: "no-store" }});
+      if (!res.ok) return;
+      const st = await res.json();
+      if (st && st.generated_at && st.generated_at !== DATA.generatedAt) {{
+        window.location.reload();
+      }}
+    }} catch {{}}
+  }}
+  setInterval(checkNewBar, 20000);
 }})();
 </script>
 """
+
+
+def _build_mtf_section(mtf_overview: list[dict[str, object]] | None) -> str:
+    """Render compact H1 / H4 / D1 indicator bias + strict signal status strip."""
+    if not mtf_overview:
+        return ""
+    cards = []
+    for item in mtf_overview:
+        tf = html.escape(str(item.get("timeframe", "")))
+        bias = str(item.get("bias", "MIXED"))
+        action = str(item.get("action", "NEUTRAL"))
+        price = float(item.get("price", 0.0))
+        ema50 = float(item.get("ema_50", 0.0)) if item.get("ema_50") is not None else None
+        rsi_v = float(item.get("rsi", 50.0))
+        adx_v = float(item.get("adx", 0.0))
+        er_v = float(item.get("er", 0.0))
+        bar_t = html.escape(str(item.get("bar_time", ""))[:16].replace("T", " "))
+        reason = html.escape(str(item.get("reason", "")))
+        bias_col = "#22c55e" if bias == "BULLISH" else ("#ef4444" if bias == "BEARISH" else "#eab308")
+        act_col = "#22c55e" if action == "BUY" else ("#ef4444" if action == "SELL" else "#94a3b8")
+        act_lbl = action if action in ("BUY", "SELL") else "WAIT (CHOP)"
+        er_mark = "✓" if er_v >= 0.25 else "✗"
+        adx_mark = "✓" if adx_v >= 22.0 else "✗"
+        ema_txt = f"${ema50:.2f}" if ema50 is not None else "—"
+        cards.append(
+            f"""
+            <div class="metric" style="border-top:3px solid {bias_col};gap:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.98rem;margin:0;">{tf}</strong>
+                <span style="font-size:0.72rem;font-weight:700;color:{bias_col};">{html.escape(bias)} BIAS</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span style="font-size:1.05rem;font-weight:800;color:{act_col};">{act_lbl}</span>
+                <span class="muted">${price:.2f}</span>
+              </div>
+              <div class="muted" style="font-size:0.75rem;">EMA50 {ema_txt} · RSI {rsi_v:.1f} · ADX {adx_v:.1f}{adx_mark} · ER {er_v:.2f}{er_mark}</div>
+              <div class="muted" style="font-size:0.71rem;">{bar_t} UTC · {reason}</div>
+            </div>
+            """
+        )
+    return f"""
+    <section class="card">
+      <div class="section-head">
+        <h2>Multi-Timeframe Live Indicators (H1 / H4 / D1)</h2>
+        <span class="muted">Bias = EMA12/26/50 stack · Entry = strict ER≥0.25 &amp; ADX≥22 (62.3% H4 win rate)</span>
+      </div>
+      <div class="grid-3">{''.join(cards)}</div>
+    </section>
+    """
 
 
 def render_dashboard_html(
@@ -764,6 +827,7 @@ def render_dashboard_html(
     backtest: BacktestSummary | None,
     markers: list[dict[str, str | float]],
     history_rows: list[dict[str, str]] | None = None,
+    mtf_overview: list[dict[str, object]] | None = None,
 ) -> str:
     """Render a complete standalone HTML page for GitHub Pages."""
     action_color = {
@@ -837,6 +901,7 @@ def render_dashboard_html(
     price_svg = _build_price_svg(bars, signal, markers)
     tv_section = _build_tradingview_section(signal.timeframe)
     live_script = _build_live_chart_script(bars, signal, markers)
+    mtf_section = _build_mtf_section(mtf_overview)
 
     if backtest is not None:
         pf_text = f"{backtest.profit_factor:.2f}" if backtest.profit_factor is not None else "N/A"
@@ -1029,6 +1094,8 @@ def render_dashboard_html(
 
     <div id="mt5-tick-strip" class="live-strip muted" style="margin:-6px 0 16px;">{html.escape(initial_tick_text)}</div>
 
+    {mtf_section}
+
     <section class="card">
       <div class="section-head">
         <h2 id="risk-plan-heading">Illustrative Risk Plan ({tp.risk_pct:.2f}% risk on ${tp.account_balance:,.0f})</h2>
@@ -1099,8 +1166,12 @@ def write_dashboard(
     backtest: BacktestSummary | None,
     markers: list[dict[str, str | float]],
     history_rows: list[dict[str, str]] | None = None,
+    mtf_overview: list[dict[str, object]] | None = None,
 ) -> Path:
     p = Path(output_path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(render_dashboard_html(bars, signal, backtest, markers, history_rows), encoding="utf-8")
+    p.write_text(
+        render_dashboard_html(bars, signal, backtest, markers, history_rows, mtf_overview=mtf_overview),
+        encoding="utf-8",
+    )
     return p

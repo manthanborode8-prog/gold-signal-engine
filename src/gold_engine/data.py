@@ -85,23 +85,29 @@ def compute_server_utc_offset_seconds(
     now_utc_epoch: float | None = None,
     explicit_offset_hours: float | None = None,
 ) -> int:
-    """Compute MT5 broker server offset from UTC in seconds (rounded to nearest 15 min).
+    """Compute MT5 broker server offset from UTC in seconds (whole-hour auto-detect with freshness guard).
 
     Example: broker server clock is UTC+2 (EET) -> returns +7200 so utc_ts = server_ts - 7200.
+    Refuses to auto-detect from a stale/cached tick (e.g. right after PC wake-up) so a stale
+    price can never masquerade as fresh (age_seconds=0, stale=False).
     """
     if explicit_offset_hours is not None:
         return int(round(explicit_offset_hours * 3600))
     now_ts = now_utc_epoch if now_utc_epoch is not None else datetime.now(timezone.utc).timestamp()
     raw_diff = server_epoch - now_ts
-    # Only auto-detect if the tick is reasonably fresh; otherwise weekend/stale clock skews detection
-    if abs(raw_diff) > 15 * 3600:
+    rounded = int(round(raw_diff / 3600.0) * 3600)
+    drift_from_hour = abs(raw_diff - rounded)
+    if drift_from_hour > 180.0:
         raise ValueError(
-            f"Cannot safely auto-detect MT5 broker server UTC offset (tick vs UTC diff={raw_diff / 3600:.2f}h). "
-            "Pass --server-utc-offset explicitly (e.g. --server-utc-offset 2 or 3)."
+            f"Cannot safely auto-detect MT5 broker server UTC offset (tick vs UTC diff={raw_diff / 3600:.2f}h, "
+            f"off whole hour by {drift_from_hour:.0f}s — tick may be stale/cached). "
+            "Pass --server-utc-offset explicitly (e.g. --server-utc-offset 2)."
         )
-    rounded = int(round(raw_diff / 900.0) * 900)
-    if rounded < -12 * 3600 or rounded > 14 * 3600:
-        raise ValueError(f"Detected MT5 server UTC offset {rounded / 3600:.2f}h is out of range [-12, +14].")
+    if rounded < -5 * 3600 or rounded > 9 * 3600:
+        raise ValueError(
+            f"Detected MT5 server UTC offset {rounded / 3600:+.0f}h is outside expected broker range [-5, +9]. "
+            "Pass --server-utc-offset explicitly."
+        )
     return rounded
 
 
