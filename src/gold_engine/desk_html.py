@@ -1,4 +1,4 @@
-"""Pro Live Desk HTML/CSS/JS component: session ribbon, M1..D1 matrix, live TF switcher, EMA9/21/50, TP1/2/3."""
+"""Pro Live Desk HTML/CSS/JS component: zoom/pan/fit/expand chart, keyboard & a11y controls, M1..D1 matrix, EMA9/21/50, TP1/2/3."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ DESK_CSS = """
     }
     .rib-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .rib-item strong { color: #f8fafc; font-weight: 700; }
-    .rib-lbl { color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.68rem; margin-right: 4px; }
+    .rib-lbl { color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.68rem; margin-right: 4px; }
     .desk-grid {
       display: grid; grid-template-columns: minmax(0, 1fr) 238px; gap: 12px; align-items: stretch;
     }
@@ -19,22 +19,54 @@ DESK_CSS = """
       background: #070b14; border: 1px solid var(--border); border-radius: 12px;
       padding: 10px; display: flex; flex-direction: column; gap: 8px;
     }
+    .desk-chart-wrap.is-expanded {
+      position: fixed; inset: 12px; z-index: 9999; background: #070b14;
+      border: 2px solid #eab308; box-shadow: 0 20px 60px rgba(0,0,0,0.85);
+      padding: 14px; overflow: auto;
+    }
+    .desk-chart-wrap.is-expanded #desk-svg { flex: 1 1 auto; min-height: 70vh; max-height: 78vh; }
+    .desk-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.78); z-index: 9998;
+    }
+    .desk-backdrop.open { display: block; }
     .desk-toolbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .tf-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tf-bar, .ctrl-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .tf-btn, .ind-btn, .mx-row {
+      outline: none;
+    }
+    .tf-btn:focus-visible, .ind-btn:focus-visible, .mx-row:focus-visible, #desk-svg:focus-visible {
+      outline: 2px solid #facc15; outline-offset: 2px;
+    }
     .tf-btn {
-      background: #111827; color: #94a3b8; border: 1px solid #1f2937; border-radius: 6px;
-      padding: 4px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      background: #111827; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px;
+      padding: 4px 9px; font-size: 0.75rem; font-weight: 700; cursor: pointer;
     }
     .tf-btn.active { background: #eab308; color: #0b0f19; border-color: #eab308; }
     .ind-btn {
-      background: #111827; color: #94a3b8; border: 1px solid #1f2937; border-radius: 6px;
-      padding: 3px 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer;
+      background: #111827; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px;
+      padding: 3px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
     }
-    .ind-btn.on-e9 { color: #facc15; border-color: #facc15; }
-    .ind-btn.on-e21 { color: #38bdf8; border-color: #38bdf8; }
-    .ind-btn.on-e50 { color: #c084fc; border-color: #c084fc; }
+    .ind-btn:hover, .tf-btn:hover { border-color: #94a3b8; }
+    .ind-btn.on-e9 { color: #facc15; border-color: #facc15; background: rgba(250,204,21,0.1); }
+    .ind-btn.on-e21 { color: #38bdf8; border-color: #38bdf8; background: rgba(56,189,248,0.1); }
+    .ind-btn.on-e50 { color: #c084fc; border-color: #c084fc; background: rgba(192,132,252,0.1); }
+    .ind-btn.on-lv { color: #f8fafc; border-color: #eab308; background: rgba(234,179,8,0.14); }
+    .ind-btn.on-hc { color: #38bdf8; border-color: #f97316; background: rgba(249,115,22,0.14); }
+    #desk-svg {
+      width: 100%; height: auto; display: block; cursor: grab; background: #070b14;
+      border-radius: 8px; touch-action: none; user-select: none;
+    }
+    #desk-svg.is-panning { cursor: grabbing; }
+    .desk-help {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 0.73rem; color: #94a3b8;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
     .desk-matrix {
       background: #070b14; border: 1px solid var(--border); border-radius: 12px;
       padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
@@ -42,7 +74,7 @@ DESK_CSS = """
     .mx-title { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: #cbd5e1; text-transform: uppercase; border-bottom: 1px solid #1e293b; padding-bottom: 5px; }
     .mx-row {
       display: flex; align-items: center; justify-content: space-between; font-size: 0.77rem;
-      padding: 3px 4px; border-radius: 6px; cursor: pointer;
+      padding: 3px 4px; border-radius: 6px; cursor: pointer; background: transparent; border: 0; color: inherit; width: 100%;
     }
     .mx-row:hover { background: #111827; }
     .mx-pill {
@@ -51,22 +83,25 @@ DESK_CSS = """
     .pill-bull { background: rgba(34,197,94,0.22); color: #4ade80; border: 1px solid rgba(34,197,94,0.45); }
     .pill-bear { background: rgba(239,68,68,0.22); color: #f87171; border: 1px solid rgba(239,68,68,0.45); }
     .pill-neut { background: rgba(234,179,8,0.18); color: #facc15; border: 1px solid rgba(234,179,8,0.35); }
+    .desk-hc .pill-bull { background: rgba(56,189,248,0.25); color: #7dd3fc; border-color: #38bdf8; }
+    .desk-hc .pill-bear { background: rgba(249,115,22,0.25); color: #fdba74; border-color: #f97316; }
     .mx-setup-box {
       margin-top: auto; padding: 8px 9px; border-radius: 8px; background: #0d1320;
-      border: 1px solid #1f2937; font-size: 0.73rem; line-height: 1.45;
+      border: 1px solid #334155; font-size: 0.74rem; line-height: 1.45;
     }
     .market-map {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
       margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #0d1320; border: 1px solid var(--border);
     }
-    .mm-lbl { color: #64748b; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .mm-lbl { color: #94a3b8; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
     .mm-val { font-size: 1.05rem; font-weight: 800; margin-top: 1px; }
     .range-track { height: 5px; background: #1e293b; border-radius: 99px; overflow: hidden; margin-top: 5px; }
     .range-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #eab308, #ef4444); }
 """
 
 DESK_HTML = """
-    <div class="desk-ribbon">
+    <div id="desk-backdrop" class="desk-backdrop" aria-hidden="true"></div>
+    <div class="desk-ribbon" role="region" aria-label="Gold market session and key levels">
       <div class="rib-group">
         <span class="rib-item"><span class="rib-lbl">London</span><strong id="rib-london">—</strong></span>
         <span class="rib-item"><span class="rib-lbl">Prev Day</span><strong id="rib-pd">—</strong></span>
@@ -79,35 +114,55 @@ DESK_HTML = """
       </div>
     </div>
 
-    <section class="card" style="padding:14px;">
+    <section id="desk-section" class="card" style="padding:14px;" aria-label="Live MT5 Pro Desk">
       <div class="section-head" style="margin-bottom:10px;">
         <h2>Live MT5 Pro Desk — Chart, EMA 9/21/50 &amp; TP1/TP2/TP3 Levels</h2>
         <span id="desk-ind-strip" class="muted">Connecting to local MT5 /api/candles...</span>
       </div>
       <div class="desk-grid">
-        <div class="desk-chart-wrap">
+        <div id="desk-chart-wrap" class="desk-chart-wrap">
           <div class="desk-toolbar">
-            <div class="tf-bar" id="desk-tf-bar">
-              <button type="button" class="tf-btn" data-tf="M1">M1</button>
-              <button type="button" class="tf-btn active" data-tf="M5">M5</button>
-              <button type="button" class="tf-btn" data-tf="M15">M15</button>
-              <button type="button" class="tf-btn" data-tf="M30">M30</button>
-              <button type="button" class="tf-btn" data-tf="H1">H1</button>
-              <button type="button" class="tf-btn" data-tf="H4">H4</button>
-              <button type="button" class="tf-btn" data-tf="D1">D1</button>
+            <div class="tf-bar" id="desk-tf-bar" role="tablist" aria-label="Chart timeframe">
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="M1">M1</button>
+              <button type="button" class="tf-btn active" role="tab" aria-selected="true" data-tf="M5">M5</button>
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="M15">M15</button>
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="M30">M30</button>
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="H1">H1</button>
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="H4">H4</button>
+              <button type="button" class="tf-btn" role="tab" aria-selected="false" data-tf="D1">D1</button>
             </div>
-            <div style="display:flex;gap:4px;align-items:center;">
-              <button type="button" id="tog-e9" class="ind-btn on-e9">EMA 9</button>
-              <button type="button" id="tog-e21" class="ind-btn on-e21">EMA 21</button>
-              <button type="button" id="tog-e50" class="ind-btn on-e50">EMA 50</button>
-              <span id="desk-live-badge" class="badge badge-info" style="font-size:0.65rem;padding:2px 7px;">MT5</span>
+            <div class="ctrl-bar" aria-label="Chart indicators and view controls">
+              <button type="button" id="tog-e9" class="ind-btn on-e9" aria-pressed="true" title="Toggle EMA 9">EMA 9</button>
+              <button type="button" id="tog-e21" class="ind-btn on-e21" aria-pressed="true" title="Toggle EMA 21">EMA 21</button>
+              <button type="button" id="tog-e50" class="ind-btn on-e50" aria-pressed="true" title="Toggle EMA 50">EMA 50</button>
+              <button type="button" id="tog-lv" class="ind-btn" aria-pressed="false" title="Show PDH/PDL and London H/L lines">Levels</button>
+              <button type="button" id="tog-hc" class="ind-btn" aria-pressed="false" title="Colorblind-safe blue/amber palette">CB Mode</button>
+              <span id="desk-live-badge" class="badge badge-info" style="font-size:0.66rem;padding:2px 7px;">MT5</span>
             </div>
           </div>
-          <svg id="desk-svg" viewBox="0 0 760 365" style="width:100%;height:auto;display:block;cursor:crosshair;background:#070b14;border-radius:8px;" role="img" aria-label="Live MT5 multi-timeframe candlestick chart"></svg>
-          <div id="desk-tooltip" class="muted" style="font-size:0.74rem;min-height:18px;">Hover any candle for IST time, OHLC, and EMA 9/21/50.</div>
+          <div class="desk-toolbar" style="justify-content:space-between;">
+            <div class="ctrl-bar" aria-label="Zoom and navigation">
+              <button type="button" id="desk-zoom-in" class="ind-btn" aria-label="Zoom in" title="Zoom in (+)">Zoom +</button>
+              <button type="button" id="desk-zoom-out" class="ind-btn" aria-label="Zoom out" title="Zoom out (-)">Zoom −</button>
+              <button type="button" id="desk-pan-left" class="ind-btn" aria-label="Pan earlier" title="Pan left (Shift+←)">◀</button>
+              <button type="button" id="desk-pan-right" class="ind-btn" aria-label="Pan newer" title="Pan right (Shift+→)">▶</button>
+              <button type="button" id="desk-fit-setup" class="ind-btn" aria-label="Zoom to active trade setup" title="Zoom tightly to active Entry/SL/TP1-3 (F)">Fit Setup</button>
+              <button type="button" id="desk-reset" class="ind-btn" aria-label="Reset zoom and return to live candle" title="Reset view (R)">Reset</button>
+            </div>
+            <div class="ctrl-bar">
+              <span id="desk-view-info" class="muted" style="font-size:0.71rem;font-variant-numeric:tabular-nums;">—</span>
+              <button type="button" id="desk-expand" class="ind-btn" aria-pressed="false" aria-label="Expand chart" title="Expand / collapse chart (E or Esc)">⛶ Expand</button>
+            </div>
+          </div>
+          <svg id="desk-svg" viewBox="0 0 820 400" tabindex="0" role="img" aria-label="Interactive live MT5 XAUUSD candlestick chart. Use wheel or plus/minus to zoom, drag or Shift+arrows to pan, arrows to inspect candles, F to fit setup, R to reset, E to expand."></svg>
+          <div class="desk-help">
+            <div id="desk-tooltip" style="min-height:18px;color:#cbd5e1;">Hover or focus chart + use ←/→ for IST time, OHLC, EMA 9/21/50 · Wheel to zoom · Drag to pan.</div>
+            <div class="muted" style="font-size:0.69rem;">Keys: <strong>+/−</strong> zoom · <strong>←/→</strong> inspect · <strong>Shift+←/→</strong> pan · <strong>F</strong> fit · <strong>R</strong> reset · <strong>E/Esc</strong> expand</div>
+          </div>
+          <div id="desk-a11y-status" class="sr-only" aria-live="polite"></div>
         </div>
 
-        <aside class="desk-matrix">
+        <aside class="desk-matrix" aria-label="Multi-timeframe trend matrix">
           <div class="mx-title">MTF Trend Matrix</div>
           <div class="mx-row" style="cursor:default;"><span style="color:#cbd5e1;font-weight:700;">Current Position</span><span id="mx-cur-pos" class="mx-pill pill-neut">—</span></div>
           <div class="mx-row" style="cursor:default;border-bottom:1px solid #1e293b;padding-bottom:6px;margin-bottom:2px;"><span style="color:#cbd5e1;font-weight:700;">Current Trend</span><span id="mx-cur-trend" class="mx-pill pill-neut">—</span></div>
@@ -116,7 +171,7 @@ DESK_HTML = """
         </aside>
       </div>
 
-      <div class="market-map">
+      <div class="market-map" role="region" aria-label="24-hour market map">
         <div>
           <div class="mm-lbl">Support (24H Low)</div>
           <div id="mm-sup" class="mm-val" style="color:#4ade80;">—</div>
@@ -146,20 +201,39 @@ DESK_JS = """
 <script>
 (() => {
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const W = 760, H = 365, PL = 10, PR = 98, PT = 18, PB = 26;
+  const W = 820, H = 400, PL = 12, PR = 112, PT = 18, PB = 28;
   const CW = W - PL - PR, CH = H - PT - PB;
+  const FETCH_BARS = 320, MIN_VIEW = 24, DEFAULT_VIEW = 110;
 
   const svg = document.getElementById("desk-svg");
   if (!svg) return;
+  const wrap = document.getElementById("desk-chart-wrap");
+  const backdrop = document.getElementById("desk-backdrop");
+  const section = document.getElementById("desk-section");
   const tip = document.getElementById("desk-tooltip");
+  const a11y = document.getElementById("desk-a11y-status");
   const indStrip = document.getElementById("desk-ind-strip");
+  const viewInfo = document.getElementById("desk-view-info");
   const mxRows = document.getElementById("mx-rows");
   const mxSetup = document.getElementById("mx-setup-box");
   const badge = document.getElementById("desk-live-badge");
 
   let activeTf = "M5";
-  let showE9 = true, showE21 = true, showE50 = true;
+  let showE9 = true, showE21 = true, showE50 = true, showLevels = false, cbMode = false, expanded = false;
+  let viewCount = DEFAULT_VIEW;
+  let panOffset = 0; // 0 = pinned to live right edge
+  let fitSetupOnly = false;
+  let hoverIdx = -1; // index within visible slice
+  let hoverPrice = null;
   let lastData = null;
+  let lastDesk = null;
+  let isDragging = false, dragStartX = 0, dragStartOffset = 0;
+  let lastPMin = 0, lastPMax = 1;
+
+  try {
+    cbMode = localStorage.getItem("desk_cb_mode") === "1";
+    showLevels = localStorage.getItem("desk_show_levels") === "1";
+  } catch {}
 
   const el = (t, a, txt) => {
     const n = document.createElementNS(SVG_NS, t);
@@ -168,12 +242,32 @@ DESK_JS = """
     return n;
   };
   const pillCls = t => t === "Bullish" ? "pill-bull" : (t === "Bearish" ? "pill-bear" : "pill-neut");
+  const upCol = () => cbMode ? "#38bdf8" : "#22c55e";
+  const dnCol = () => cbMode ? "#f97316" : "#ef4444";
+  const tpBg = () => cbMode ? "#082f49" : "#052e16";
+  const slBg = () => cbMode ? "#431407" : "#450a0a";
   const fmtP = v => (v === null || v === undefined || !Number.isFinite(Number(v))) ? "—" : Number(v).toFixed(2);
   const fmtIST = iso => {
     try {
       return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     } catch { return String(iso || "").slice(11, 16); }
   };
+  const announce = msg => { if (a11y) a11y.textContent = msg; };
+
+  function applyThemeButtons() {
+    if (section) section.classList.toggle("desk-hc", cbMode);
+    const bHc = document.getElementById("tog-hc");
+    if (bHc) { bHc.classList.toggle("on-hc", cbMode); bHc.setAttribute("aria-pressed", String(cbMode)); }
+    const bLv = document.getElementById("tog-lv");
+    if (bLv) { bLv.classList.toggle("on-lv", showLevels); bLv.setAttribute("aria-pressed", String(showLevels)); }
+    const bEx = document.getElementById("desk-expand");
+    if (bEx) {
+      bEx.setAttribute("aria-pressed", String(expanded));
+      bEx.textContent = expanded ? "✕ Close" : "⛶ Expand";
+    }
+    if (wrap) wrap.classList.toggle("is-expanded", expanded);
+    if (backdrop) backdrop.classList.toggle("open", expanded);
+  }
 
   function tickClock() {
     const clk = document.getElementById("rib-clock");
@@ -184,142 +278,218 @@ DESK_JS = """
     clk.textContent = `${ist} IST · ${utc} UTC`;
   }
 
-  function drawChart(data, hoverIdx = -1) {
+  function getVisibleSlice(allCs) {
+    const total = allCs.length;
+    const cnt = Math.max(MIN_VIEW, Math.min(total, viewCount));
+    const maxOff = Math.max(0, total - cnt);
+    panOffset = Math.max(0, Math.min(maxOff, Math.round(panOffset)));
+    const end = total - panOffset;
+    const start = Math.max(0, end - cnt);
+    return { cs: allCs.slice(start, end), start, end, total, cnt };
+  }
+
+  function updateTipForIndex(cs, idx) {
+    if (!tip || idx < 0 || idx >= cs.length) return;
+    const c = cs[idx];
+    const dir = c.c >= c.o ? "Bull" : "Bear";
+    const tTxt = c.live ? "LIVE" : `${fmtIST(c.t)} IST`;
+    tip.innerHTML = `${c.live ? '<strong style="color:#38bdf8">LIVE</strong>' : fmtIST(c.t) + " IST"} (${dir}) · O:${c.o.toFixed(2)} H:${c.h.toFixed(2)} L:${c.l.toFixed(2)} C:<strong>${c.c.toFixed(2)}</strong> · E9:${fmtP(c.ema9)} E21:${fmtP(c.ema21)} E50:${fmtP(c.ema50)}`;
+    announce(`${activeTf} ${tTxt}, ${dir}, open ${c.o.toFixed(2)}, high ${c.h.toFixed(2)}, low ${c.l.toFixed(2)}, close ${c.c.toFixed(2)}`);
+  }
+
+  function drawChart(data) {
     if (!data || !data.candles || data.candles.length < 5) return;
-    const cs = data.candles;
+    const slice = getVisibleSlice(data.candles);
+    const cs = slice.cs;
     const setup = data.setup;
     const tickMid = data.tick ? Number(data.tick.mid) : null;
+    if (viewInfo) {
+      viewInfo.textContent = `${slice.cnt} bars${panOffset > 0 ? ` · -${panOffset} back` : " · LIVE"}`;
+    }
 
     const vals = [];
-    cs.forEach(c => { vals.push(c.l, c.h); });
-    if (setup) {
+    if (fitSetupOnly && setup) {
       for (const lv of [setup.entry, setup.sl, setup.tp1, setup.tp2, setup.tp3]) {
-        if (lv !== null && lv !== undefined && Math.abs(lv - cs[cs.length - 1].c) / cs[cs.length - 1].c < 0.04) vals.push(lv);
+        if (lv !== null && lv !== undefined && Number.isFinite(Number(lv))) vals.push(Number(lv));
+      }
+      cs.slice(-30).forEach(c => vals.push(c.l, c.h));
+    } else {
+      cs.forEach(c => { vals.push(c.l, c.h); });
+      if (setup) {
+        const ref = cs[cs.length - 1].c;
+        for (const lv of [setup.entry, setup.sl, setup.tp1, setup.tp2, setup.tp3]) {
+          if (lv !== null && lv !== undefined && Math.abs(lv - ref) / ref < 0.04) vals.push(lv);
+        }
       }
     }
-    if (tickMid !== null && Number.isFinite(tickMid)) vals.push(tickMid);
+    if (tickMid !== null && Number.isFinite(tickMid) && panOffset === 0) vals.push(tickMid);
     let pMin = Math.min(...vals), pMax = Math.max(...vals);
     if (pMax <= pMin) pMax = pMin + 1;
-    const pad = (pMax - pMin) * 0.08;
+    const pad = (pMax - pMin) * 0.09;
     pMin -= pad; pMax += pad;
+    lastPMin = pMin; lastPMax = pMax;
 
-    const xp = i => PL + (i / (cs.length - 1)) * CW;
+    const rightSlots = panOffset === 0 ? 4 : 0;
+    const xp = i => PL + (i / Math.max(1, cs.length - 1 + rightSlots)) * CW;
     const yp = p => PT + (1 - (p - pMin) / (pMax - pMin)) * CH;
 
     while (svg.firstChild) svg.removeChild(svg.firstChild);
 
-    // Subtle grid
+    // Clip path so candles/EMAs never bleed into right axis
+    const defs = el("defs", {});
+    const clip = el("clipPath", { id: "desk-plot-clip" });
+    clip.appendChild(el("rect", { x: PL, y: PT - 4, width: CW + 2, height: CH + 8 }));
+    defs.appendChild(clip);
+    svg.appendChild(defs);
+
+    // Grid
     for (let s = 0; s <= 5; s++) {
       const v = pMin + (pMax - pMin) * s / 5;
       const y = yp(v);
-      svg.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#131c2e", "stroke-width": 1 }));
-      svg.appendChild(el("text", { x: W - PR + 6, y: y + 3.5, fill: "#475569", "font-size": 9.5 }, v.toFixed(1)));
+      svg.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: "#182235", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: W - PR + 7, y: y + 3.8, fill: "#94a3b8", "font-size": 10.2 }, v.toFixed(1)));
     }
 
-    // Active causal setup horizontal lines (Entry, SL, TP1, TP2, TP3)
+    const plotG = el("g", { "clip-path": "url(#desk-plot-clip)" });
+    svg.appendChild(plotG);
+
+    // Optional real key levels (PDH, PDL, London H/L) from /api/desk
+    if (showLevels && lastDesk && lastDesk.levels) {
+      const lv = lastDesk.levels;
+      const kSpecs = [
+        ["PDH", lv.pdh, "#f59e0b"],
+        ["PDL", lv.pdl, "#f59e0b"],
+        ["LDN H", lv.london && lv.london.high, "#38bdf8"],
+        ["LDN L", lv.london && lv.london.low, "#38bdf8"],
+      ];
+      for (const [nm, val, col] of kSpecs) {
+        if (!val || val < pMin || val > pMax) continue;
+        const y = yp(val);
+        plotG.appendChild(el("line", { x1: PL, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": 0.9, "stroke-dasharray": "6,4", opacity: 0.55 }));
+        plotG.appendChild(el("text", { x: PL + 4, y: y - 3, fill: col, "font-size": 9.5, "font-weight": 700, opacity: 0.85 }, `${nm} ${Number(val).toFixed(2)}`));
+      }
+    }
+
+    // Active setup lines + right pills
     const pills = [];
     if (setup) {
+      const cUp = upCol(), cDn = dnCol();
       const specs = [
-        ["Entry", setup.entry, "#cbd5e1", "#1e293b", "3,3"],
-        ["TP1", setup.tp1, "#4ade80", "#052e16", ""],
-        ["TP2", setup.tp2, "#22c55e", "#052e16", ""],
-        ["TP3", setup.tp3, "#16a34a", "#052e16", ""],
-        ["SL", setup.sl, "#f87171", "#450a0a", "4,3"],
+        ["Entry", setup.entry, "#e2e8f0", "#1e293b", "3,3"],
+        ["TP1", setup.tp1, cUp, tpBg(), ""],
+        ["TP2", setup.tp2, cUp, tpBg(), ""],
+        ["TP3", setup.tp3, cUp, tpBg(), ""],
+        ["SL", setup.sl, cDn, slBg(), "4,3"],
       ];
       for (const [lbl, val, col, bg, dash] of specs) {
         if (val === null || val === undefined || val < pMin || val > pMax) continue;
         const y = yp(val);
-        const lineAttrs = { x1: PL, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": lbl === "Entry" ? 1 : 1.15, opacity: 0.78 };
-        if (dash) lineAttrs["stroke-dasharray"] = dash;
-        svg.appendChild(el("line", lineAttrs));
+        const la = { x1: PL, y1: y, x2: W - PR, y2: y, stroke: col, "stroke-width": lbl === "Entry" ? 1.1 : 1.3, opacity: 0.82 };
+        if (dash) la["stroke-dasharray"] = dash;
+        plotG.appendChild(el("line", la));
         pills.push({ lbl: `${lbl} ${Number(val).toFixed(2)}`, y, py: y, col, bg });
       }
     }
 
     // Candlesticks
-    const bw = Math.max(2, Math.min(6.2, (CW / cs.length) * 0.64));
+    const bw = Math.max(2, Math.min(11, (CW / Math.max(1, cs.length + rightSlots)) * 0.66));
     const idxByT = new Map();
     cs.forEach((c, i) => {
       idxByT.set(c.t, i);
       const x = xp(i);
-      const col = c.c >= c.o ? "#22c55e" : "#ef4444";
-      svg.appendChild(el("line", { x1: x, y1: yp(c.h), x2: x, y2: yp(c.l), stroke: col, "stroke-width": c.live ? 1.5 : 1 }));
+      const col = c.c >= c.o ? upCol() : dnCol();
+      plotG.appendChild(el("line", { x1: x, y1: yp(c.h), x2: x, y2: yp(c.l), stroke: col, "stroke-width": c.live ? 1.6 : 1.1 }));
       const top = Math.min(yp(c.o), yp(c.c));
-      const bh = Math.max(1.4, Math.abs(yp(c.c) - yp(c.o)));
-      svg.appendChild(el("rect", {
-        x: x - bw / 2, y: top, width: bw, height: bh, fill: col, rx: 0.5,
-        stroke: c.live ? "#f8fafc" : "none", "stroke-width": c.live ? 0.8 : 0
+      const bh = Math.max(1.5, Math.abs(yp(c.c) - yp(c.o)));
+      plotG.appendChild(el("rect", {
+        x: x - bw / 2, y: top, width: bw, height: bh, fill: col, rx: 0.6,
+        stroke: c.live ? "#f8fafc" : "none", "stroke-width": c.live ? 0.9 : 0
       }));
     });
 
-    // EMA overlays
+    // EMAs
     const drawLine = (key, col) => {
       const pts = [];
       cs.forEach((c, i) => {
-        if (c[key] !== null && c[key] !== undefined && c[key] >= pMin && c[key] <= pMax) pts.push(`${xp(i).toFixed(1)},${yp(c[key]).toFixed(1)}`);
+        if (c[key] !== null && c[key] !== undefined && Number.isFinite(Number(c[key]))) {
+          pts.push(`${xp(i).toFixed(1)},${yp(Number(c[key])).toFixed(1)}`);
+        }
       });
-      if (pts.length > 2) svg.appendChild(el("polyline", { fill: "none", stroke: col, "stroke-width": 1.35, opacity: 0.9, points: pts.join(" ") }));
+      if (pts.length > 1) plotG.appendChild(el("polyline", { fill: "none", stroke: col, "stroke-width": 1.45, opacity: 0.92, points: pts.join(" ") }));
     };
     if (showE9) drawLine("ema9", "#facc15");
     if (showE21) drawLine("ema21", "#38bdf8");
     if (showE50) drawLine("ema50", "#c084fc");
 
-    // Causal signal entry & TP1/TP2/TP3/SL hit markers
+    // Signal arrow & TP/BE/SL hit dots
     if (setup && idxByT.has(setup.signal_time)) {
       const si = idxByT.get(setup.signal_time);
       const sx = xp(si);
       const sy = setup.direction === "BUY" ? yp(cs[si].l) + 12 : yp(cs[si].h) - 12;
-      const scol = setup.direction === "BUY" ? "#22c55e" : "#ef4444";
+      const scol = setup.direction === "BUY" ? upCol() : dnCol();
       const pts = setup.direction === "BUY"
-        ? `${sx},${sy - 7} ${sx - 5},${sy + 2} ${sx + 5},${sy + 2}`
-        : `${sx},${sy + 7} ${sx - 5},${sy - 2} ${sx + 5},${sy - 2}`;
-      svg.appendChild(el("polygon", { points: pts, fill: scol }));
+        ? `${sx},${sy - 8} ${sx - 5.5},${sy + 2} ${sx + 5.5},${sy + 2}`
+        : `${sx},${sy + 8} ${sx - 5.5},${sy - 2} ${sx + 5.5},${sy - 2}`;
+      plotG.appendChild(el("polygon", { points: pts, fill: scol, stroke: "#070b14", "stroke-width": 0.7 }));
     }
     if (setup && Array.isArray(setup.hits)) {
       for (const h of setup.hits) {
         if (!idxByT.has(h.time)) continue;
         const hi = idxByT.get(h.time);
         const hx = xp(hi), hy = yp(h.price);
-        const hcol = h.label === "SL" ? "#ef4444" : "#22c55e";
-        svg.appendChild(el("circle", { cx: hx, cy: hy, r: 3.6, fill: hcol, stroke: "#070b14", "stroke-width": 1 }));
-        svg.appendChild(el("text", { x: hx - 9, y: hy + (h.label === "SL" ? -6 : 12), fill: "#f8fafc", "font-size": 8.5, "font-weight": 800 }, h.label));
+        const hcol = (h.label === "SL") ? dnCol() : (h.label === "BE" ? "#facc15" : upCol());
+        plotG.appendChild(el("circle", { cx: hx, cy: hy, r: 4, fill: hcol, stroke: "#070b14", "stroke-width": 1 }));
+        plotG.appendChild(el("text", { x: hx - 9, y: hy + (h.label === "SL" ? -7 : 13), fill: "#f8fafc", "font-size": 9.5, "font-weight": 800 }, h.label));
       }
     }
 
-    // Live price line + white pill
+    // Live price line + pill
     if (tickMid !== null && Number.isFinite(tickMid) && tickMid >= pMin && tickMid <= pMax) {
       const ly = yp(tickMid);
-      svg.appendChild(el("line", { x1: PL, y1: ly, x2: W - PR, y2: ly, stroke: "#f8fafc", "stroke-width": 1, "stroke-dasharray": "2,2", opacity: 0.7 }));
+      plotG.appendChild(el("line", { x1: PL, y1: ly, x2: W - PR, y2: ly, stroke: "#f8fafc", "stroke-width": 1.1, "stroke-dasharray": "2,2", opacity: 0.75 }));
       pills.push({ lbl: tickMid.toFixed(2), y: ly, py: ly, col: "#0b0f19", bg: "#f8fafc", bold: true });
     }
 
-  // De-overlap right-axis pills within SVG height
+    // Crosshair (vertical + horizontal + floating price pill)
+    if (hoverIdx >= 0 && hoverIdx < cs.length) {
+      const cx = xp(hoverIdx);
+      plotG.appendChild(el("line", { x1: cx, y1: PT, x2: cx, y2: H - PB, stroke: "#94a3b8", "stroke-width": 1, "stroke-dasharray": "3,3" }));
+      plotG.appendChild(el("circle", { cx, cy: yp(cs[hoverIdx].c), r: 3.5, fill: "#f8fafc", stroke: "#0b0f19", "stroke-width": 1 }));
+    }
+    if (hoverPrice !== null && Number.isFinite(hoverPrice) && hoverPrice >= pMin && hoverPrice <= pMax) {
+      const hy = yp(hoverPrice);
+      plotG.appendChild(el("line", { x1: PL, y1: hy, x2: W - PR, y2: hy, stroke: "#64748b", "stroke-width": 0.9, "stroke-dasharray": "3,3" }));
+      svg.appendChild(el("rect", { x: W - PR + 2, y: hy - 9, width: 64, height: 18, rx: 3, fill: "#334155" }));
+      svg.appendChild(el("text", { x: W - PR + 6, y: hy + 3.8, fill: "#f8fafc", "font-size": 10, "font-weight": 700 }, hoverPrice.toFixed(2)));
+    }
+
+    // De-overlap right-axis pills within SVG height
     pills.sort((a, b) => a.py - b.py);
     for (let i = 1; i < pills.length; i++) {
-      if (pills[i].py - pills[i - 1].py < 17) pills[i].py = pills[i - 1].py + 17;
+      if (pills[i].py - pills[i - 1].py < 18) pills[i].py = pills[i - 1].py + 18;
     }
     const maxPy = H - 10;
     for (let i = pills.length - 1; i >= 0; i--) {
       if (pills[i].py > maxPy) pills[i].py = maxPy;
-      if (i > 0 && pills[i].py - pills[i - 1].py < 17) pills[i - 1].py = pills[i].py - 17;
+      if (i > 0 && pills[i].py - pills[i - 1].py < 18) pills[i - 1].py = pills[i].py - 18;
     }
     for (const p of pills) {
-      svg.appendChild(el("rect", { x: W - PR + 2, y: p.py - 8, width: 92, height: 16, rx: 4, fill: p.bg, stroke: p.bold ? "#f8fafc" : p.col, "stroke-width": 0.9 }));
-      svg.appendChild(el("text", { x: W - PR + 7, y: p.py + 3.2, fill: p.col, "font-size": 9.2, "font-weight": 800 }, p.lbl));
-    }
-
-    if (hoverIdx >= 0 && hoverIdx < cs.length) {
-      const x = xp(hoverIdx);
-      svg.appendChild(el("line", { x1: x, y1: PT, x2: x, y2: H - PB, stroke: "#64748b", "stroke-width": 0.9, "stroke-dasharray": "3,3" }));
+      svg.appendChild(el("rect", { x: W - PR + 2, y: p.py - 8.5, width: 106, height: 17, rx: 4, fill: p.bg, stroke: p.bold ? "#f8fafc" : p.col, "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: W - PR + 7, y: p.py + 3.6, fill: p.col, "font-size": 9.8, "font-weight": 800 }, p.lbl));
     }
 
     // X-axis times (IST)
-    for (const idx of [0, Math.floor(cs.length / 3), Math.floor(2 * cs.length / 3), cs.length - 1]) {
+    const ticks = [0, Math.floor(cs.length / 3), Math.floor(2 * cs.length / 3), cs.length - 1];
+    for (const idx of ticks) {
+      if (!cs[idx]) continue;
       const x = xp(idx);
       const anc = idx === 0 ? "start" : (idx === cs.length - 1 ? "end" : "middle");
-      const lbl = (cs[idx].live) ? "LIVE" : new Date(cs[idx].t).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
-      svg.appendChild(el("text", { x, y: H - 7, fill: cs[idx].live ? "#38bdf8" : "#64748b", "font-size": 9.5, "font-weight": cs[idx].live ? 700 : 400, "text-anchor": anc }, lbl));
+      const lbl = cs[idx].live ? "LIVE" : new Date(cs[idx].t).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
+      svg.appendChild(el("text", { x, y: H - 7, fill: cs[idx].live ? "#38bdf8" : "#94a3b8", "font-size": 10.2, "font-weight": cs[idx].live ? 700 : 400, "text-anchor": anc }, lbl));
     }
+
+    const lastC = cs[cs.length - 1];
+    svg.setAttribute("aria-label", `${activeTf} XAUUSD chart showing ${cs.length} candles, trend ${data.trend}, last close ${lastC.c.toFixed(2)}.${setup ? ` Setup ${setup.direction} ${setup.status} Entry ${setup.entry}, SL ${setup.sl}, TP1 ${setup.tp1}.` : ""}`);
   }
 
   function renderSetupBox(setup, tf) {
@@ -328,19 +498,64 @@ DESK_JS = """
       mxSetup.innerHTML = `<strong>${tf} Setup:</strong> No recent EMA/MACD signal in last 90 bars.`;
       return;
     }
-    const dc = setup.direction === "BUY" ? "#4ade80" : "#f87171";
+    const dc = setup.direction === "BUY" ? upCol() : dnCol();
     mxSetup.innerHTML =
       `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><strong style="color:${dc}">${tf} ${setup.direction}</strong><span style="color:#facc15;font-weight:700">${setup.status}</span></div>` +
-      `<div>Entry: <strong>${fmtP(setup.entry)}</strong> · SL: <span style="color:#f87171">${fmtP(setup.sl)}</span></div>` +
-      `<div>TP1: <span style="color:#4ade80">${fmtP(setup.tp1)}</span> · TP2: <span style="color:#4ade80">${fmtP(setup.tp2)}</span></div>` +
-      `<div>TP3: <span style="color:#4ade80">${fmtP(setup.tp3)}</span></div>` +
-      `<div class="muted" style="font-size:0.66rem;margin-top:2px;">${fmtIST(setup.signal_time)} IST (closed bar)</div>`;
+      `<div>Entry: <strong>${fmtP(setup.entry)}</strong> · SL: <span style="color:${dnCol()}">${fmtP(setup.sl)}</span></div>` +
+      `<div>TP1: <span style="color:${upCol()}">${fmtP(setup.tp1)}</span> · TP2: <span style="color:${upCol()}">${fmtP(setup.tp2)}</span></div>` +
+      `<div>TP3: <span style="color:${upCol()}">${fmtP(setup.tp3)}</span></div>` +
+      `<div class="muted" style="font-size:0.68rem;margin-top:2px;">${fmtIST(setup.signal_time)} IST (closed bar)</div>`;
+  }
+
+  function redraw() {
+    if (lastData) drawChart(lastData);
+  }
+
+  function zoomBy(factor) {
+    fitSetupOnly = false;
+    viewCount = Math.max(MIN_VIEW, Math.min(FETCH_BARS, Math.round(viewCount * factor)));
+    hoverIdx = -1;
+    redraw();
+    announce(`Zoomed to ${viewCount} candles`);
+  }
+
+  function panBy(delta) {
+    panOffset = Math.max(0, panOffset + delta);
+    hoverIdx = -1;
+    redraw();
+    announce(panOffset === 0 ? "Returned to live edge" : `Panned ${panOffset} candles back`);
+  }
+
+  function fitSetup() {
+    fitSetupOnly = true;
+    panOffset = 0;
+    viewCount = 48;
+    hoverIdx = -1;
+    redraw();
+    announce("Zoomed tightly to active trade setup");
+  }
+
+  function resetView() {
+    fitSetupOnly = false;
+    panOffset = 0;
+    viewCount = DEFAULT_VIEW;
+    hoverIdx = -1;
+    hoverPrice = null;
+    redraw();
+    announce("Reset chart to default 110 live candles");
+  }
+
+  function toggleExpand(forceState) {
+    expanded = typeof forceState === "boolean" ? forceState : !expanded;
+    applyThemeButtons();
+    if (expanded) svg.focus();
+    redraw();
   }
 
   async function loadCandles() {
     if (window.location.protocol === "file:") return;
     try {
-      const res = await fetch(`/api/candles?tf=${encodeURIComponent(activeTf)}&count=110`, { cache: "no-store" });
+      const res = await fetch(`/api/candles?tf=${encodeURIComponent(activeTf)}&count=${FETCH_BARS}`, { cache: "no-store" });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "MT5 error");
       lastData = data;
@@ -365,6 +580,7 @@ DESK_JS = """
       const res = await fetch("/api/desk", { cache: "no-store" });
       const d = await res.json();
       if (!res.ok || d.error) return;
+      lastDesk = d;
       const lv = d.levels || {};
       const setT = (id, v) => { const n = document.getElementById(id); if (n) n.textContent = v; };
       setT("rib-london", lv.london && lv.london.high ? `${lv.london.high.toFixed(2)} / ${lv.london.low.toFixed(2)}` : "—");
@@ -380,9 +596,9 @@ DESK_JS = """
 
       if (mxRows && Array.isArray(d.matrix)) {
         mxRows.innerHTML = d.matrix.map(r =>
-          `<div class="mx-row" data-tf="${r.timeframe}">` +
-          `<span style="color:${r.timeframe === activeTf ? '#facc15' : '#94a3b8'};font-weight:${r.timeframe === activeTf ? 800 : 600};">${r.timeframe} <span style="font-size:0.65rem;color:#475569;">${r.rsi !== null ? 'R' + r.rsi : ''}</span></span>` +
-          `<span class="mx-pill ${pillCls(r.trend)}">${r.trend}</span></div>`
+          `<button type="button" class="mx-row" data-tf="${r.timeframe}" aria-label="Switch chart to ${r.timeframe}, ${r.trend}, RSI ${r.rsi ?? 'N/A'}">` +
+          `<span style="color:${r.timeframe === activeTf ? '#facc15' : '#cbd5e1'};font-weight:${r.timeframe === activeTf ? 800 : 600};">${r.timeframe} <span style="font-size:0.66rem;color:#94a3b8;">${r.rsi !== null ? 'R' + r.rsi : ''}</span></span>` +
+          `<span class="mx-pill ${pillCls(r.trend)}">${r.trend}</span></button>`
         ).join("");
         mxRows.querySelectorAll(".mx-row[data-tf]").forEach(row => {
           row.addEventListener("click", () => switchTf(row.getAttribute("data-tf")));
@@ -399,48 +615,146 @@ DESK_JS = """
       setT("mm-rpos", d.range_pos_pct !== null && d.range_pos_pct !== undefined ? `${d.range_pos_pct.toFixed(1)}%` : "—");
       const rf = document.getElementById("mm-rfill");
       if (rf && d.range_pos_pct !== null && d.range_pos_pct !== undefined) rf.style.width = `${d.range_pos_pct}%`;
+      if (showLevels) redraw();
     } catch {}
   }
 
   function switchTf(tf) {
     if (!tf) return;
     activeTf = tf;
-    document.querySelectorAll("#desk-tf-bar .tf-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-tf") === tf));
+    panOffset = 0;
+    hoverIdx = -1;
+    fitSetupOnly = false;
+    document.querySelectorAll("#desk-tf-bar .tf-btn").forEach(b => {
+      const on = b.getAttribute("data-tf") === tf;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    announce(`Switched chart to ${tf}`);
     loadCandles();
   }
 
   document.querySelectorAll("#desk-tf-bar .tf-btn").forEach(b => {
     b.addEventListener("click", () => switchTf(b.getAttribute("data-tf")));
   });
-  const bindTog = (id, cls, getter, setter) => {
+
+  const bindTog = (id, cls, getter, setter, extra) => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.addEventListener("click", () => {
       const nv = !getter();
       setter(nv);
       btn.classList.toggle(cls, nv);
-      if (lastData) drawChart(lastData);
+      btn.setAttribute("aria-pressed", String(nv));
+      if (extra) extra(nv);
+      redraw();
     });
   };
   bindTog("tog-e9", "on-e9", () => showE9, v => showE9 = v);
   bindTog("tog-e21", "on-e21", () => showE21, v => showE21 = v);
   bindTog("tog-e50", "on-e50", () => showE50, v => showE50 = v);
+  bindTog("tog-lv", "on-lv", () => showLevels, v => showLevels = v, v => {
+    try { localStorage.setItem("desk_show_levels", v ? "1" : "0"); } catch {}
+  });
+  bindTog("tog-hc", "on-hc", () => cbMode, v => cbMode = v, v => {
+    try { localStorage.setItem("desk_cb_mode", v ? "1" : "0"); } catch {}
+    applyThemeButtons();
+    if (lastData) renderSetupBox(lastData.setup, activeTf);
+  });
 
-  svg.addEventListener("mousemove", ev => {
-    if (!lastData || !lastData.candles || !tip) return;
-    const cs = lastData.candles;
+  const on = (id, fn) => { const n = document.getElementById(id); if (n) n.addEventListener("click", fn); };
+  on("desk-zoom-in", () => zoomBy(0.7));
+  on("desk-zoom-out", () => zoomBy(1.4));
+  on("desk-pan-left", () => panBy(18));
+  on("desk-pan-right", () => panBy(-18));
+  on("desk-fit-setup", fitSetup);
+  on("desk-reset", resetView);
+  on("desk-expand", () => toggleExpand());
+  if (backdrop) backdrop.addEventListener("click", () => toggleExpand(false));
+
+  // Mouse wheel zoom
+  svg.addEventListener("wheel", ev => {
+    if (!lastData) return;
+    ev.preventDefault();
+    zoomBy(ev.deltaY < 0 ? 0.82 : 1.22);
+  }, { passive: false });
+
+  // Pointer drag pan
+  svg.addEventListener("pointerdown", ev => {
+    if (!lastData || ev.button !== 0) return;
+    isDragging = true;
+    dragStartX = ev.clientX;
+    dragStartOffset = panOffset;
+    svg.classList.add("is-panning");
+    try { svg.setPointerCapture(ev.pointerId); } catch {}
+  });
+  svg.addEventListener("pointermove", ev => {
+    if (!lastData || !lastData.candles) return;
     const r = svg.getBoundingClientRect();
+    const slice = getVisibleSlice(lastData.candles);
+    if (isDragging) {
+      const dx = ev.clientX - dragStartX;
+      const barPx = (r.width * (CW / W)) / Math.max(1, slice.cs.length);
+      panOffset = dragStartOffset + Math.round(dx / Math.max(2, barPx));
+      redraw();
+      return;
+    }
     const sx = ((ev.clientX - r.left) / r.width) * W;
-    const idx = Math.max(0, Math.min(cs.length - 1, Math.round(((sx - PL) / CW) * (cs.length - 1))));
-    const c = cs[idx];
-    tip.innerHTML = `${c.live ? '<strong style="color:#38bdf8">LIVE</strong>' : fmtIST(c.t)} IST · O:${c.o.toFixed(2)} H:${c.h.toFixed(2)} L:${c.l.toFixed(2)} C:<strong>${c.c.toFixed(2)}</strong> · E9:${fmtP(c.ema9)} E21:${fmtP(c.ema21)} E50:${fmtP(c.ema50)}`;
-    drawChart(lastData, idx);
+    const sy = ((ev.clientY - r.top) / r.height) * H;
+    const rightSlots = panOffset === 0 ? 4 : 0;
+    hoverIdx = Math.max(0, Math.min(slice.cs.length - 1, Math.round(((sx - PL) / CW) * (slice.cs.length - 1 + rightSlots))));
+    hoverPrice = lastPMin + (1 - Math.max(0, Math.min(1, (sy - PT) / CH))) * (lastPMax - lastPMin);
+    updateTipForIndex(slice.cs, hoverIdx);
+    drawChart(lastData);
   });
+  const endDrag = ev => {
+    if (!isDragging) return;
+    isDragging = false;
+    svg.classList.remove("is-panning");
+    try { svg.releasePointerCapture(ev.pointerId); } catch {}
+  };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("dblclick", resetView);
   svg.addEventListener("mouseleave", () => {
-    if (tip) tip.textContent = "Hover any candle for IST time, OHLC, and EMA 9/21/50.";
-    if (lastData) drawChart(lastData, -1);
+    hoverIdx = -1;
+    hoverPrice = null;
+    if (tip) tip.textContent = "Hover or focus chart + use ←/→ for IST time, OHLC, EMA 9/21/50 · Wheel to zoom · Drag to pan.";
+    redraw();
   });
 
+  // Keyboard accessibility
+  svg.addEventListener("keydown", ev => {
+    if (!lastData || !lastData.candles) return;
+    const slice = getVisibleSlice(lastData.candles);
+    if (ev.key === "ArrowLeft") {
+      ev.preventDefault();
+      if (ev.shiftKey) panBy(12);
+      else {
+        hoverIdx = hoverIdx < 0 ? slice.cs.length - 1 : Math.max(0, hoverIdx - 1);
+        updateTipForIndex(slice.cs, hoverIdx);
+        drawChart(lastData);
+      }
+    } else if (ev.key === "ArrowRight") {
+      ev.preventDefault();
+      if (ev.shiftKey) panBy(-12);
+      else {
+        hoverIdx = hoverIdx < 0 ? 0 : Math.min(slice.cs.length - 1, hoverIdx + 1);
+        updateTipForIndex(slice.cs, hoverIdx);
+        drawChart(lastData);
+      }
+    } else if (ev.key === "+" || ev.key === "=") { ev.preventDefault(); zoomBy(0.75); }
+    else if (ev.key === "-" || ev.key === "_") { ev.preventDefault(); zoomBy(1.33); }
+    else if (ev.key === "r" || ev.key === "R" || ev.key === "0") { ev.preventDefault(); resetView(); }
+    else if (ev.key === "f" || ev.key === "F") { ev.preventDefault(); fitSetup(); }
+    else if (ev.key === "e" || ev.key === "E") { ev.preventDefault(); toggleExpand(); }
+    else if (ev.key === "Escape" && expanded) { ev.preventDefault(); toggleExpand(false); }
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape" && expanded) toggleExpand(false);
+  });
+
+  applyThemeButtons();
   tickClock();
   setInterval(tickClock, 1000);
   loadCandles();

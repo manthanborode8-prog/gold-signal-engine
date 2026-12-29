@@ -359,9 +359,9 @@ def _make_server_handler(
                 qs = urllib.parse.parse_qs(parsed.query)
                 tf = (qs.get("tf") or ["M5"])[0].upper()
                 try:
-                    cnt = max(40, min(200, int((qs.get("count") or ["120"])[0])))
+                    cnt = max(40, min(400, int((qs.get("count") or ["240"])[0])))
                 except ValueError:
-                    cnt = 120
+                    cnt = 240
                 try:
                     with _MT5_LOCK:
                         payload = fetch_mt5_candles_payload(

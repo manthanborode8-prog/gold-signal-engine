@@ -196,6 +196,12 @@ class LiveDeskTests(unittest.TestCase):
         self.assertIn("EMA 50", doc)
         self.assertIn("MTF Trend Matrix", doc)
         self.assertIn("24H Range Position", doc)
+        self.assertIn("desk-zoom-in", doc)
+        self.assertIn("desk-fit-setup", doc)
+        self.assertIn("desk-expand", doc)
+        self.assertIn('aria-live="polite"', doc)
+        self.assertIn("tog-hc", doc)
+        self.assertIn("tog-lv", doc)
         self.assertNotIn("gold-api.com", doc)
         self.assertNotIn("SYNTHETIC DEMO", doc)
 
