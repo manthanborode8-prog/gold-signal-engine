@@ -696,18 +696,19 @@ DESK_JS = """
       if (pts.length > 1) plotG.appendChild(el("polyline", { fill: "none", stroke: "#cbd5e1", "stroke-width": 1.35, "stroke-dasharray": "5,4", opacity: 0.78, points: pts.join(" ") }));
     }
 
-    // Causal Bullish / Bearish trend-state flip pills (informational only)
-    if (showFlips && Array.isArray(data.flips)) {
-      for (const fl of data.flips) {
-        if (!idxByT.has(fl.time)) continue;
+    // Show ONLY the single latest causal Bullish/Bearish flip — when a new flip arrives, previous ones disappear
+    if (showFlips && Array.isArray(data.flips) && data.flips.length > 0) {
+      const visFlips = data.flips.filter(f => idxByT.has(f.time));
+      const fl = visFlips.length > 0 ? visFlips[visFlips.length - 1] : null;
+      if (fl) {
         const fi = idxByT.get(fl.time);
-        const fx = xp(fi);
+        const fx = Math.max(PL + 26, Math.min(W - PR - 26, xp(fi)));
         const isBull = fl.label === "Bullish";
         const fy = isBull ? Math.min(H - PB - 12, yp(cs[fi].l) + 18) : Math.max(PT + 12, yp(cs[fi].h) - 18);
-        const bg = isBull ? "rgba(34,197,94,0.22)" : "rgba(239,68,68,0.22)";
+        const bg = isBull ? "rgba(16,185,129,0.24)" : "rgba(244,63,94,0.24)";
         const bd = isBull ? upCol() : dnCol();
-        plotG.appendChild(el("rect", { x: fx - 24, y: fy - 8, width: 48, height: 15, rx: 4, fill: bg, stroke: bd, "stroke-width": 0.8 }));
-        plotG.appendChild(el("text", { x: fx, y: fy + 2.8, fill: "#f8fafc", "font-size": 8.6, "font-weight": 700, "text-anchor": "middle" }, fl.label));
+        plotG.appendChild(el("rect", { x: fx - 24, y: fy - 8, width: 48, height: 15, rx: 4, fill: bg, stroke: bd, "stroke-width": 0.9 }));
+        plotG.appendChild(el("text", { x: fx, y: fy + 2.8, fill: "#fafafa", "font-size": 8.6, "font-weight": 800, "text-anchor": "middle" }, fl.label));
       }
     }
 
